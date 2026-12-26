@@ -18,6 +18,7 @@ tier-b = []
 diesel = { version = "2.4", default-features = false, features = ["sqlite", "returning_clauses_for_sqlite_3_35"] }
 rayon = { version = "1.12", optional = true }
 geo = { version = "0.34", default-features = false, features = ["spade"] }
+geographiclib-rs = "0.2.7"
 geo-traits = "0.3"
 geo-types = "0.7"
 thiserror = "2"

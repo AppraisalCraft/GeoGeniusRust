@@ -24,14 +24,214 @@ fn load(name: &str) -> serde_json::Value {
     serde_json::from_str(&text).unwrap()
 }
 
+fn polygon(exterior: &[[f64; 2]], holes: &[&[[f64; 2]]]) -> MultiPolygon<f64> {
+    let ring = |points: &[[f64; 2]]| {
+        LineString(points.iter().map(|p| Coord { x: p[0], y: p[1] }).collect())
+    };
+    MultiPolygon(vec![Polygon::new(
+        ring(exterior),
+        holes.iter().map(|hole| ring(hole)).collect(),
+    )])
+}
+
+struct DistanceCase {
+    geom: MultiPolygon<f64>,
+    lon: f64,
+    lat: f64,
+    sliver: bool,
+    stated: Option<f64>,
+}
+
+fn distance_input(id: &str) -> Option<DistanceCase> {
+    let rect_45 = polygon(
+        &[
+            [-10.0, 40.0],
+            [10.0, 40.0],
+            [10.0, 45.0],
+            [-10.0, 45.0],
+            [-10.0, 40.0],
+        ],
+        &[],
+    );
+    let named = |geom, lon, lat, sliver, stated| {
+        Some(DistanceCase {
+            geom,
+            lon,
+            lat,
+            sliver,
+            stated,
+        })
+    };
+    let known = match id {
+        "competing-edge" => named(
+            polygon(
+                &[
+                    [1.0, 0.0],
+                    [2.0, 0.0],
+                    [2.0, 2.0],
+                    [0.0, 2.0],
+                    [0.0, 1.001],
+                    [1.0, 1.001],
+                    [1.0, 0.0],
+                ],
+                &[],
+            ),
+            0.0,
+            0.0,
+            false,
+            None,
+        ),
+        "antimeridian-square" => named(
+            polygon(
+                &[
+                    [179.0, 0.0],
+                    [180.0, 0.0],
+                    [180.0, 1.0],
+                    [179.0, 1.0],
+                    [179.0, 0.0],
+                ],
+                &[],
+            ),
+            -179.5,
+            0.5,
+            false,
+            None,
+        ),
+        "north-of-45" => named(rect_45.clone(), 0.0, 46.0, false, None),
+        "sliver-north-outside" => named(rect_45.clone(), 0.0, 45.2, true, Some(26511.817)),
+        "sliver-south-inside" => named(rect_45, 0.0, 40.2, true, Some(0.0)),
+        "inside-square" => named(
+            polygon(
+                &[[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0], [0.0, 0.0]],
+                &[],
+            ),
+            0.5,
+            0.5,
+            false,
+            None,
+        ),
+        "pole-near" => named(
+            polygon(
+                &[
+                    [-1.0, 89.5],
+                    [1.0, 89.5],
+                    [1.0, 89.8],
+                    [-1.0, 89.8],
+                    [-1.0, 89.5],
+                ],
+                &[],
+            ),
+            0.0,
+            89.0,
+            false,
+            None,
+        ),
+        "antimeridian-probe" => named(
+            polygon(
+                &[
+                    [179.0, -0.5],
+                    [179.5, -0.5],
+                    [179.5, 0.5],
+                    [179.0, 0.5],
+                    [179.0, -0.5],
+                ],
+                &[],
+            ),
+            180.0,
+            0.0,
+            false,
+            None,
+        ),
+        _ => None,
+    };
+    if known.is_some() {
+        return known;
+    }
+    let rest = id.strip_prefix("grid-")?;
+    let start = usize::from(rest.starts_with('-'));
+    let dash = rest[start..].find('-')? + start;
+    named(
+        polygon(
+            &[[0.0, 0.0], [2.0, 0.0], [2.0, 2.0], [0.0, 2.0], [0.0, 0.0]],
+            &[],
+        ),
+        rest[..dash].parse().ok()?,
+        rest[dash + 1..].parse().ok()?,
+        false,
+        None,
+    )
+}
+
+fn area_input(id: &str) -> Option<MultiPolygon<f64>> {
+    Some(match id {
+        "one-degree-ccw" => polygon(
+            &[[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0], [0.0, 0.0]],
+            &[],
+        ),
+        "one-degree-cw" => polygon(
+            &[[0.0, 0.0], [0.0, 1.0], [1.0, 1.0], [1.0, 0.0], [0.0, 0.0]],
+            &[],
+        ),
+        "antimeridian-band" => polygon(
+            &[
+                [-179.0, 0.0],
+                [179.0, 0.0],
+                [179.0, 1.0],
+                [-179.0, 1.0],
+                [-179.0, 0.0],
+            ],
+            &[],
+        ),
+        "antimeridian-band-reversed" => polygon(
+            &[
+                [-179.0, 0.0],
+                [-179.0, 1.0],
+                [179.0, 1.0],
+                [179.0, 0.0],
+                [-179.0, 0.0],
+            ],
+            &[],
+        ),
+        "square-with-hole" => polygon(
+            &[[0.0, 0.0], [2.0, 0.0], [2.0, 2.0], [0.0, 2.0], [0.0, 0.0]],
+            &[&[[0.5, 0.5], [0.5, 1.5], [1.5, 1.5], [1.5, 0.5], [0.5, 0.5]]],
+        ),
+        _ => return None,
+    })
+}
+
 #[test]
 fn distance_matches_postgis() {
-    require_recorded("distance.json");
+    let recorded = load("distance.json");
+    for case in recorded.as_array().unwrap() {
+        let id = case["id"].as_str().unwrap();
+        let postgis = case["distance_m"].as_f64().unwrap();
+        let input = distance_input(id).unwrap_or_else(|| panic!("unknown distance case {id}"));
+        let ours = geogenius::geom::geodesic::distance_to_m(&input.geom, input.lon, input.lat);
+        if input.sliver {
+            println!("{id}: library {ours}, PostGIS {postgis}");
+            let expected = input.stated.expect("sliver case has a stated answer");
+            assert!((ours - expected).abs() <= 1.0, "{id}: {ours} vs {expected}");
+        } else {
+            let tol = 1.0_f64.max(postgis.abs() * 0.00001);
+            assert!((ours - postgis).abs() <= tol, "{id}: {ours} vs {postgis}");
+        }
+    }
 }
 
 #[test]
 fn area_matches_postgis() {
-    require_recorded("area.json");
+    let recorded = load("area.json");
+    for case in recorded.as_array().unwrap() {
+        let id = case["id"].as_str().unwrap();
+        let postgis = case["area_m2"].as_f64().unwrap();
+        let geom = area_input(id).unwrap_or_else(|| panic!("unknown area case {id}"));
+        let ours = geogenius::geom::geodesic::area_m2(&geom);
+        assert!(
+            (ours - postgis).abs() <= postgis.abs() * 1e-6,
+            "{id}: {ours} vs {postgis}"
+        );
+    }
 }
 
 #[test]

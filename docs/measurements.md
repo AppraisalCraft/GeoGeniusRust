@@ -78,3 +78,21 @@ Local checks on this machine, Rust 1.97.0:
 Tier B `covers.json` and `display.json` comparisons are written and still fail with `tier B not recorded: run conformance/record.sql`.
 
 Windows and macOS: not yet confirmed on Windows/macOS.
+
+## Task 5
+
+Local checks on this machine, Rust 1.97.0:
+
+| Check | Result |
+|---|---|
+| `cargo test -p geogenius --test geom_envelope --test geom_geodesic` | pass (12 envelope tests, 11 geodesic tests) |
+| `cargo test --workspace` | pass |
+| clippy `-D warnings` and `cargo fmt --check` | pass |
+| wasm32 build, `--no-default-features` | pass |
+| `cargo test -p geogenius --features tier-b --test golden_postgis` | fail, as required while tier B is absent: `tier B not recorded: run conformance/record.sql` |
+
+Closest-point path: `geo::HaversineClosestPoint` per ring, candidates compared by haversine distance. The great-circle fallback was not used. Worst error of `closest_point_matches_a_spherical_oracle` against the 1 m slerp oracle: 0.0000000003396962711121887 m.
+
+`distance.json` and `area.json` comparison bodies are written. They still fail until tier B is recorded. No result is claimed to agree with PostGIS.
+
+Windows and macOS: not yet confirmed on Windows/macOS.

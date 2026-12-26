@@ -386,7 +386,7 @@ Spec 8.3 and the area rule of 8.4.
   - `geom::geodesic::closest_point(geom: &MultiPolygon<f64>, lon: f64, lat: f64) -> (f64, f64)` — the one closest point on the sphere over all rings of all parts
   - `geom::geodesic::distance_to_m(geom: &MultiPolygon<f64>, lon: f64, lat: f64) -> f64` — 0 when covered, else `inverse_m(probe, closest_point(..))`
 
-- [ ] **Step 1: Write the failing tests.** `tests/geom_geodesic.rs`:
+- [x] **Step 1: Write the failing tests.** `tests/geom_geodesic.rs`:
 
 ```rust
 #[test] fn golden_geodesic_cases() { /* geodesic.json */ }
@@ -431,15 +431,15 @@ Spec 8.3 and the area rule of 8.4.
 #[test] fn radius_boxes_never_miss() { /* proptest: any point within radius_m (by inverse_m) of the centre lies in some box */ }
 ```
 
-- [ ] **Step 2: Run to see them fail.**
-- [ ] **Step 3: Implement.**
+- [x] **Step 2: Run to see them fail.**
+- [x] **Step 3: Implement.**
   - Area: build a hole-less `Polygon` from one ring and call `geo::GeodesicArea::geodesic_area_signed`; take the absolute value. Never call `geodesic_area_unsigned`.
   - Inverse: `geographiclib-rs`.
   - Closest point: for each ring, `geo::HaversineClosestPoint`; compare candidates across rings by `geo::Haversine` distance; keep one. `Closest::Intersection(p)` is that point; `Closest::Indeterminate` (a degenerate ring) falls back to that ring's nearest vertex by haversine distance.
   - Envelope: per edge, the table of spec 8.3. For an edge that does not wrap, the extreme latitude of its great circle counts only when that point of the circle lies between the endpoints. For Δλ > 180, compute the same on the short arc (shift one longitude by 360°) and set longitudes to −180..180.
   - Fill in `distance.json` and `area.json` in `golden_postgis.rs`.
-- [ ] **Step 4: Run.** PASS. **Stop and report** if `closest_point_matches_a_spherical_oracle` fails by more than 1 m: give the worst case. The fallback is a great-circle point-to-arc projection written in `geodesic.rs`, judged by the same tests. Record under "Task 5" which path was used and its worst error.
-- [ ] **Step 5: Checkpoint.** Suggested message: `feat: Add geographic envelopes, geodesic area and distance to a boundary`.
+- [x] **Step 4: Run.** PASS. **Stop and report** if `closest_point_matches_a_spherical_oracle` fails by more than 1 m: give the worst case. The fallback is a great-circle point-to-arc projection written in `geodesic.rs`, judged by the same tests. Record under "Task 5" which path was used and its worst error.
+- [x] **Step 5: Checkpoint.** Suggested message: `feat: Add geographic envelopes, geodesic area and distance to a boundary`.
 
 ---
 

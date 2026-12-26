@@ -61,3 +61,20 @@ Local checks on this machine, Rust 1.97.0:
 Tier B was not recorded. This environment has no PostgreSQL, PostGIS, or Docker, and Docker was not installed. Step 5 stays open for the owner. No result is claimed to agree with PostGIS.
 
 Windows and macOS: not yet confirmed on Windows/macOS.
+
+## Task 4
+
+Local checks on this machine, Rust 1.97.0:
+
+| Check | Result |
+|---|---|
+| `cargo test -p geogenius --test geom_prepare --test geom_covers` | pass |
+| `cargo test --workspace` | pass |
+| clippy `-D warnings` and `cargo fmt --check` | pass |
+| wasm32 build | pass |
+
+`display_geometry_repaired_after_rounding`: the Broadmoor precondition held. The accepted geometry was marked repaired, `round6` of the canonical geometry was invalid, `display_repaired` was true, and the display geometry was valid. The second fixture was not needed.
+
+Tier B `covers.json` and `display.json` comparisons are written and still fail with `tier B not recorded: run conformance/record.sql`.
+
+Windows and macOS: not yet confirmed on Windows/macOS.

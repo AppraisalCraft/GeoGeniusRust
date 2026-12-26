@@ -315,7 +315,7 @@ Ports the final Elixir boundary write (spec 8.1, 8.2; `SQL2:150-180`).
   - `geom::prepare::round6(geom: &MultiPolygon<f64>) -> MultiPolygon<f64>`
   - `geom::covers::covers_point(geom: &MultiPolygon<f64>, lon: f64, lat: f64) -> bool`
 
-- [ ] **Step 1: Write the failing tests.** `tests/geom_prepare.rs`:
+- [x] **Step 1: Write the failing tests.** `tests/geom_prepare.rs`:
 
 ```rust
 #[test] fn rejects_non_polygonal_with_exact_message() { /* LineString -> "geometry must be POLYGON or MULTIPOLYGON, got LINESTRING" */ }
@@ -356,10 +356,10 @@ Ports the final Elixir boundary write (spec 8.1, 8.2; `SQL2:150-180`).
 }
 ```
 
-- [ ] **Step 2: Run to see them fail.**
-- [ ] **Step 3: Implement** with `geo::Validation`, `geo::MakeValid`, `geo::Orient`, `geo::InteriorPoint`, `geo::Covers` and the `wkb` crate. Do not write a point-in-polygon or a repair routine in `src/`. Fill in the `covers.json` and `display.json` bodies of `golden_postgis.rs`.
-- [ ] **Step 4: Run.** PASS. If a precondition of `display_geometry_repaired_after_rounding` does not hold (this library repairs the shape differently, so rounding no longer invalidates it), do not weaken the test: keep the Broadmoor case as a plain acceptance test (stored, valid display) and construct a second fixture in the test that does satisfy the precondition. Record which happened.
-- [ ] **Step 5: Checkpoint.** Suggested message: `feat: Accept, repair, orient and encode boundaries`.
+- [x] **Step 2: Run to see them fail.**
+- [x] **Step 3: Implement** with `geo::Validation`, `geo::MakeValid`, `geo::Orient`, `geo::InteriorPoint`, `geo::Covers` and the `wkb` crate. Do not write a point-in-polygon or a repair routine in `src/`. Fill in the `covers.json` and `display.json` bodies of `golden_postgis.rs`.
+- [x] **Step 4: Run.** PASS. If a precondition of `display_geometry_repaired_after_rounding` does not hold (this library repairs the shape differently, so rounding no longer invalidates it), do not weaken the test: keep the Broadmoor case as a plain acceptance test (stored, valid display) and construct a second fixture in the test that does satisfy the precondition. Record which happened.
+- [x] **Step 5: Checkpoint.** Suggested message: `feat: Accept, repair, orient and encode boundaries`.
 
 ---
 

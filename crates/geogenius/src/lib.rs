@@ -1,6 +1,7 @@
 //! GeoGenius: a versioned catalog of named geographic areas.
 
 pub mod error;
+pub mod geom;
 pub mod ids;
 pub mod keys;
 pub mod store;

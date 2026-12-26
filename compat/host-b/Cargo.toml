@@ -9,12 +9,12 @@ publish = false
 geogenius = { path = "../../crates/geogenius" }
 diesel = { version = "=2.4.0", features = ["sqlite", "returning_clauses_for_sqlite_3_35"] }
 diesel_migrations = "2.4"
+# Only for the synthetic release that the program builds.
+geo-types = "0.7"
+tempfile = "3.27"
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 libsqlite3-sys = { version = "=0.38.2", features = ["bundled"] }
-
-[dev-dependencies]
-tempfile = "3.27"
 
 [[test]]
 name = "sqlite_capabilities"

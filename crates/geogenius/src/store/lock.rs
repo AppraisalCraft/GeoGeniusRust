@@ -26,6 +26,11 @@ pub fn lock_shared(_path: &Path) -> Result<ShareGuard> {
 }
 
 #[cfg(target_arch = "wasm32")]
+pub fn lock_shared_existing(_path: &Path) -> Result<Option<ShareGuard>> {
+    Ok(None)
+}
+
+#[cfg(target_arch = "wasm32")]
 pub fn try_lock_exclusive(_path: &Path) -> Result<Option<ExclusiveGuard>> {
     Ok(Some(ExclusiveGuard {}))
 }
@@ -45,6 +50,17 @@ pub fn lock_shared(path: &Path) -> Result<ShareGuard> {
     let file = open_create(path)?;
     file.lock_shared()?;
     Ok(ShareGuard { _file: file })
+}
+
+/// Like `lock_shared`, but creates nothing. `None` when there is no lock file.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn lock_shared_existing(path: &Path) -> Result<Option<ShareGuard>> {
+    if !path.exists() {
+        return Ok(None);
+    }
+    let file = OpenOptions::new().read(true).open(path)?;
+    file.lock_shared()?;
+    Ok(Some(ShareGuard { _file: file }))
 }
 
 #[cfg(not(target_arch = "wasm32"))]

@@ -213,9 +213,19 @@ pub fn small_fixture(path: &Path) -> ReleaseWriter {
         .collect();
     writer.put_boundaries(&prepared).unwrap();
 
+    measure_pairs(&mut writer, &shapes, rank_of);
+    writer
+}
+
+/// Measure every pair whose parent ranks above its child, leaving out near-threshold ones.
+pub fn measure_pairs(
+    writer: &mut ReleaseWriter,
+    shapes: &[(String, MultiPolygon<f64>)],
+    rank_of: impl Fn(&str) -> i32,
+) {
     let mut measured = Vec::new();
-    for (parent_key, parent) in &shapes {
-        for (child_key, child) in &shapes {
+    for (parent_key, parent) in shapes {
+        for (child_key, child) in shapes {
             if parent_key == child_key {
                 continue;
             }
@@ -243,14 +253,13 @@ pub fn small_fixture(path: &Path) -> ReleaseWriter {
         }
     }
     writer.put_measured_relations(&measured).unwrap();
-    writer
 }
 
 fn rank_of(area_key: &str) -> i32 {
     if area_key.contains(":state:") { 10 } else { 20 }
 }
 
-fn accept_geom(geometry: &Geometry<f64>) -> MultiPolygon<f64> {
+pub fn accept_geom(geometry: &Geometry<f64>) -> MultiPolygon<f64> {
     geogenius::geom::prepare::accept(geometry).unwrap().geom
 }
 

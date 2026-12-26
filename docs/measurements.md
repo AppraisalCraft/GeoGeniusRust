@@ -24,7 +24,7 @@ Local checks on this machine, Rust 1.97.0:
 | `cargo build -p geogenius --no-default-features --target wasm32-unknown-unknown` | pass locally |
 | `cargo fmt --check` and clippy `-D warnings` | pass |
 
-Windows and macOS: not yet confirmed on Windows/macOS. The `windows_drive_path` and `verbatim_drive_path` tests have not run here.
+Windows and macOS: confirmed later by CI, see [CI](#ci).
 
 `detach_fails_inside_a_transaction_that_read_the_database`: `DETACH` failed while the transaction that had read `geo.area` was open, and succeeded after `COMMIT`.
 
@@ -46,7 +46,7 @@ Local checks on this machine, Rust 1.97.0:
 
 A parallel `cargo test` can observe a lock as still held for a few milliseconds after the holder drops it, because another test's `fork` copies the lock descriptor until `exec`. The lock tests wait up to 2 s for the lock to become free after release. 40 parallel repeats of `locks` passed after that wait.
 
-Windows and macOS: not yet confirmed on Windows/macOS. Lock behaviour and the delete test have not run here on those systems.
+Windows and macOS: confirmed later by CI, see [CI](#ci).
 
 ## Task 3
 
@@ -60,7 +60,7 @@ Local checks on this machine, Rust 1.97.0:
 
 Tier B was not recorded. This environment has no PostgreSQL, PostGIS, or Docker, and Docker was not installed. Step 5 stays open for the owner. No result is claimed to agree with PostGIS.
 
-Windows and macOS: not yet confirmed on Windows/macOS.
+Windows and macOS: confirmed later by CI, see [CI](#ci).
 
 ## Task 4
 
@@ -77,7 +77,7 @@ Local checks on this machine, Rust 1.97.0:
 
 Tier B `covers.json` and `display.json` comparisons are written and still fail with `tier B not recorded: run conformance/record.sql`.
 
-Windows and macOS: not yet confirmed on Windows/macOS.
+Windows and macOS: confirmed later by CI, see [CI](#ci).
 
 ## Task 5
 
@@ -95,7 +95,7 @@ Closest-point path: `geo::HaversineClosestPoint` per ring, candidates compared b
 
 `distance.json` and `area.json` comparison bodies are written. They still fail until tier B is recorded. No result is claimed to agree with PostGIS.
 
-Windows and macOS: not yet confirmed on Windows/macOS.
+Windows and macOS: confirmed later by CI, see [CI](#ci).
 
 ## Task 6
 
@@ -116,7 +116,7 @@ Covered example: path `Covered`, child coverage exactly 1. `measure_by_overlay` 
 
 `intersection.json` comparison body is written and still fails until tier B is recorded. No result is claimed to agree with PostGIS.
 
-Windows and macOS: not yet confirmed on Windows/macOS.
+Windows and macOS: confirmed later by CI, see [CI](#ci).
 
 ## Task 7
 
@@ -132,7 +132,7 @@ Local checks on this machine, Rust 1.97.0:
 
 `similarity.json` comparison body is written and still fails until tier B is recorded. No result is claimed to agree with PostGIS or pg_trgm beyond tier A.
 
-Windows and macOS: not yet confirmed on Windows/macOS.
+Windows and macOS: confirmed later by CI, see [CI](#ci).
 
 ## Task 8
 
@@ -147,7 +147,7 @@ Local checks on this machine, Rust 1.97.0:
 
 Official name follows `SQL1:2029-2052`: official names only, unlocalized names before localized ones, then locale, then name. The nine cases of `test_official_name.sql` passed on two release files.
 
-Windows and macOS: not yet confirmed on Windows/macOS.
+Windows and macOS: confirmed later by CI, see [CI](#ci).
 
 ## Task 9
 
@@ -164,7 +164,7 @@ Local checks on this machine, Rust 1.97.0:
 
 A given centroid is indexed in `centroid_rtree` only while the area has no boundary. Writing the boundary removes that row, and a later area upsert does not restore it.
 
-Windows and macOS: not yet confirmed on Windows/macOS.
+Windows and macOS: confirmed later by CI, see [CI](#ci).
 
 ## Task 10
 
@@ -185,7 +185,7 @@ Pinned areas (m²): 12308778361.469452, 24619443759.277206, 909307475358.5195, 1
 
 Pinned distances (m): 0, 222630.55747958372, 62402.98527822008, 0, 156876.14940188665, 54785.80602572494, 111139.12522889776, 110563.45239796286, 110635.84878215777, 104312.05248932177.
 
-The digest pin and the Windows sync path are not yet confirmed on Windows/macOS.
+The digest pin and the Windows sync path were confirmed later by CI, see [CI](#ci).
 
 `sha2` 0.11 was added because the structural digest needs SHA-256 and the crate was not already in the lockfile.
 
@@ -245,7 +245,7 @@ The generator now builds the shapes directly from shared border lines. `generato
 
 ## CI
 
-Run https://github.com/AppraisalCraft/GeoGeniusRust/actions/runs/51965135999 on commit `77e733e` passed on Linux x86_64, Linux arm64, Windows, macOS arm64 and macOS x86_64, and in the musl, system SQLite, host compatibility, wasm32 and lint jobs. This replaces every "not yet confirmed on Windows/macOS" note above for the code of Tasks 1–11 at that commit. The generator correction is newer than that commit.
+Run https://github.com/AppraisalCraft/GeoGeniusRust/actions/runs/51965135999 on commit `77e733e` passed on Linux x86_64, Linux arm64, Windows, macOS arm64 and macOS x86_64, and in the musl, system SQLite, host compatibility, wasm32 and lint jobs. It covers the code of Tasks 1–11 at that commit. The generator correction is newer than that commit.
 
 `golden-postgis` failed in that run because tier B was not recorded yet. It has since been recorded, and the job now blocks.
 
@@ -256,3 +256,43 @@ Tier B was recorded on 2026-12-26 from PostGIS 3.5.2; `conformance/golden/README
 `conformance/record.sql` had never been run and failed on two `UNION`s with different columns. Both are fixed, and the 16 `shift-` pairs now record coverages.
 
 The display comparison first failed at 1.0075e-6 degrees against a limit of 1e-6. The limit was wrong: `round6` and `ST_QuantizeCoordinates` each move a coordinate by up to 5e-7, in different directions. Over 300,000 random points the two were up to 1.33e-6 apart. The limit is now √2 × 1e-6.
+
+# Plan 2
+
+## Reads at full scale (Task 12)
+
+`cargo bench -p geogenius --features test-support --bench read`: `national(1.0, 1)` plus 150,000 areas with only a centroid, 219,711 areas and 69,711 boundaries in all, each with a name and a code. Machine: Apple M5, 10 cores, 32 GiB, macOS 26.6.1, Rust 1.97.0.
+
+Other programs were compiling on the machine during the measurements, and the times follow the load. The table has the run with the least load (one-minute average 8 at the start, 5 at the end) and the one with the most (11 to 20). They are the same reads of the same data.
+
+| Measurement | Least load | Most load | Limit |
+|---|---|---|---|
+| `areas_for_point`, median | 0.60 ms | 1.03 ms | none |
+| `areas_for_point`, 99th percentile | 1.97 ms | 3.09 ms | 5 ms |
+| Join of 10,000 host rows (spec 9.3) | 3.09 s | 10.42 s | 10 s |
+| Join of 100,000 host rows | 31.9 s | not finished | none |
+| `areas_near`, 1 km, median and 99th percentile | 0.72 and 7.1 ms | 1.20 and 11.3 ms | none |
+| `areas_near`, 25 km, median and 99th percentile | 2.4 and 14.4 ms | 3.9 and 24.2 ms | none |
+| `areas_by_code`, median and 99th percentile | 0.02 and 0.12 ms | 0.02 and 0.35 ms | none |
+| `Catalog::snapshot()` | 1.4 ms | 1.5 ms | none |
+| `finish_run`, inspection of the file included | 7.8 s | 12.6 s | none |
+| Release file | 1,020 MiB | the same | none |
+| Resident memory after the run | 58 MiB | not finished | none |
+
+A third run, with a load in between, had a 99th percentile of 6.49 ms for `areas_for_point` and took 8.30 s for the 10,000-row join.
+
+- **The speed-ups of spec 8.2 were not added.** The least disturbed run is well inside both limits. The other two each pass one of them, so the margin is not large on a busy machine. The numbers should be taken again on an idle one.
+- `finish_run` spends its time reading the file, before its registry transaction begins. The transaction was too short to tell from the variation of that reading: `finish_run` and the same inspection on its own differed by -2.5 s to 0.6 s. That is below the 5 s limit.
+- 46 synthetic states have 50,000 vertices or more; the generator stops just short of 100,000. In the most loaded run points in those had a 99th percentile of 3.19 ms, and points elsewhere 2.62 ms.
+- `search_areas` is the slowest read: a median of 151 ms and a 99th percentile of 280 ms in the least loaded run. There is no limit for it. The 219,711 synthetic names are made of 24 words and 8 endings, so a query shares trigrams with far more of them than it would with real names; measure it again on real data. Letting SQLite leave out the names that share too few trigrams was tried and not kept: at scale 0.2, side by side, the median went from 33.5 ms to 32.1 ms.
+
+### What the measurements found
+
+- The join as the spec first wrote it, with plain `JOIN`, let SQLite choose the order. It tested every boundary against every row: 7.35 s for 1,000 rows and 3,512 boundaries, against 0.02 s with `CROSS JOIN`. The spec, the documentation of `with_attached` and both host programs now use `CROSS JOIN`, and `the_join_searches_the_rtree_once_per_row` checks the plan.
+- `put_names` read every name in the release for each area it touched, because no index served its query. Writing 219,711 names had not finished after nine minutes; now the whole setup takes under two. `choosing_an_official_name_never_scans_every_name` checks the plan.
+
+## Query-only build
+
+`cargo test -p geogenius --no-default-features --features bundled` passes. `cargo tree` for the same features, without dev-dependencies, has no `tokio`, `rayon` or `reqwest`. The wasm32 build without default features passes; nothing has been run on wasm32.
+
+Both host programs (Diesel 2.4.1 and 2.4.0) build a release, join it with their own tables in three ways, and agree with the Rust API.

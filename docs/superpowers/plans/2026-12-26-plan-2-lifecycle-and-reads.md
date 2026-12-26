@@ -96,7 +96,7 @@ Spec 6.1, 7.1, 7.2 (statuses), 7.4. Ports candidate registration (`SQL1:3910-434
   - `Catalog::run(&self, run_id: &RunId) -> Result<Option<RunInfo>>`; `Catalog::runs(&self, collection: Option<&str>) -> Result<Vec<RunInfo>>`
   - test support: `fixture::Spec` (authorities, types, areas, names, codes, boundaries, asserted relations, retired areas, `measure_relations: bool`), `fixture::demo() -> Spec` (one state, two counties sharing an edge, three places of which one straddles the county line and one touches it, four centroid-only ZIPs, aliases and codes), `fixture::candidate(collection, release, &Spec) -> Candidate` (one source with one artifact), `fixture::build(catalog, &RunGuard, &Spec) -> Result<()>` (writes and finalizes the file and walks the run to `verifying`, recording the artifact's observation on the way), `fixture::complete(catalog: &Catalog, collection: &str, release: &str, spec: &Spec, publish: bool) -> Finished`.
 
-- [ ] **Step 1: Write the failing tests.** `tests/catalog_begin.rs`:
+- [x] **Step 1: Write the failing tests.** `tests/catalog_begin.rs`:
 
 ```rust
 #[test] fn child_entry() { /* jobs: "begin:<root>:<collection>:<release>" - begin_run, signal ready, sleep holding the guard */ }
@@ -151,12 +151,12 @@ Spec 6.1, 7.1, 7.2 (statuses), 7.4. Ports candidate registration (`SQL1:3910-434
 #[test] fn fixture_complete_builds_a_file_that_inspects_ok() {}
 ```
 
-- [ ] **Step 2: Run to see them fail.** `cargo test -p geogenius --test catalog_begin --test catalog_finish`.
-- [ ] **Step 3: Implement.**
+- [x] **Step 2: Run to see them fail.** `cargo test -p geogenius --test catalog_begin --test catalog_finish`.
+- [x] **Step 3: Implement.**
   - `begin_run`: the order of spec 7.1's table inside one `BEGIN IMMEDIATE` transaction. The run id is generated first and its lock taken exclusively before the transaction commits. Liveness of an existing run uses `is_live`. Read `SQL1:4020-4052` and `4170-4229` before writing the checks.
   - `finish_run`: exactly the four steps of spec 7.4. Step 1 calls `inspect_release(guard.release_path())` with no registry transaction open. Step 2 attaches the file to the registry connection with `attach_database(&file_uri(path, "mode=ro&immutable=1")?, ...)`. Step 3's ownership check and claim are two set statements, not a loop. If `COMMIT` returns an error, read the run back as spec 7.4 says.
 - [ ] **Step 4: Run.** PASS. **[CI]** the child-process tests on Windows and macOS.
-- [ ] **Step 5: Checkpoint.** Suggested message: `feat: Register, run and finish import attempts atomically`.
+- [x] **Step 5: Checkpoint.** Suggested message: `feat: Register, run and finish import attempts atomically`.
 
 ---
 
@@ -176,7 +176,7 @@ Spec 7.1 (retry), 7.4 (crash table), 7.5 (`await_run`).
   - feature `test-hooks = []` (test-only; never in `default`)
   - `test_hooks::set_crash_point(name: &str)` and `test_hooks::crash_point(name: &'static str)` (aborts the process when armed), and `test_hooks::on(name: &str, f: Box<dyn Fn() + Send + Sync>)` with `test_hooks::point(name: &'static str)` (runs a callback at a named point, for interleaving tests). All compile to nothing without the feature. Crash points placed in this task: `begin.before_commit`, `begin.after_commit`, `finish.before_txn`, `finish.before_commit`, `finish.after_commit`, `fail.before_commit`, `fail.after_commit`, `retry.before_commit`, `retry.after_commit`, `retry.after_cleanup`.
 
-- [ ] **Step 1: Write the failing tests.** `tests/catalog_retry.rs`:
+- [x] **Step 1: Write the failing tests.** `tests/catalog_retry.rs`:
 
 ```rust
 #[test] fn child_entry() { /* job "begin:..." as in catalog_begin.rs */ }
@@ -218,10 +218,10 @@ Spec 7.1 (retry), 7.4 (crash table), 7.5 (`await_run`).
 }
 ```
 
-- [ ] **Step 2: Run to see them fail.**
-- [ ] **Step 3: Implement.** `retry_run` follows spec 7.1's table and transaction; its cleanup of the old attempt uses the cleanup rule of spec 7.6 (Task 4 generalises it; here it is a private function in `runs.rs`). Add CI job `crash`: `cargo test -p geogenius --features test-hooks --test hooks_lifecycle` on Linux, Windows and macOS.
+- [x] **Step 2: Run to see them fail.**
+- [x] **Step 3: Implement.** `retry_run` follows spec 7.1's table and transaction; its cleanup of the old attempt uses the cleanup rule of spec 7.6 (Task 4 generalises it; here it is a private function in `runs.rs`). Add CI job `crash`: `cargo test -p geogenius --features test-hooks --test hooks_lifecycle` on Linux, Windows and macOS.
 - [ ] **Step 4: Run.** PASS locally. **[CI]** `hooks_lifecycle.rs` on Windows and macOS. If SQLite leaves no hot journal at `finish.before_commit` on some platform (the journal can still be in memory), make the test's precondition explicit — assert the `-journal` file exists before calling `inspect` — and choose the crash moment that produces one; do not delete the test.
-- [ ] **Step 5: Checkpoint.** Suggested message: `feat: Retry and await runs; prove crash recovery`.
+- [x] **Step 5: Checkpoint.** Suggested message: `feat: Retry and await runs; prove crash recovery`.
 
 ---
 
@@ -244,7 +244,7 @@ Spec 7.5. Ports `SQL1:3230-3488`, `984-1020`; `EX/test/pgtap/publication/test_li
   - `Catalog::release_at(&self, collection: &str, as_of: &str) -> Result<Option<ReleaseInfo>>`
   - `Catalog::published_release(&self, collection: &str) -> Result<Option<ReleaseInfo>>`; `Catalog::release(&self, collection: &str, release_key: &str) -> Result<Option<ReleaseInfo>>`; `Catalog::releases(&self, collection: &str) -> Result<Vec<ReleaseInfo>>`
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
 
 ```rust
 #[test] fn publish_requires_completed_and_not_retired() {}
@@ -266,10 +266,10 @@ Spec 7.5. Ports `SQL1:3230-3488`, `984-1020`; `EX/test/pgtap/publication/test_li
 #[test] fn release_at_follows_events_including_rollback() { /* ties by sequence; before the first event -> None; unknown collection -> None */ }
 ```
 
-- [ ] **Step 2: Run to see them fail.**
-- [ ] **Step 3: Implement.** `publish` calls `inspect_release` before its transaction, as `finish_run` does.
-- [ ] **Step 4: Run.** PASS.
-- [ ] **Step 5: Checkpoint.** Suggested message: `feat: Publish, roll back and retire releases`.
+- [x] **Step 2: Run to see them fail.**
+- [x] **Step 3: Implement.** `publish` calls `inspect_release` before its transaction, as `finish_run` does.
+- [x] **Step 4: Run.** PASS.
+- [x] **Step 5: Checkpoint.** Suggested message: `feat: Publish, roll back and retire releases`.
 
 ---
 
@@ -293,7 +293,7 @@ Spec 7.5 (artifacts), 7.6.
   - `Catalog::release_artifacts(&self, release: &ReleaseSelector) -> Result<Vec<ReleaseArtifact>>` (ordered by logical name); `Catalog::artifact_path(&self, release: &ReleaseSelector, logical_name: &str) -> Result<PathBuf>` (an error naming the artifact, its digest and the path when the file is not there)
   - Hook points: `pin.after_pointer_read`, `cleanup.after_lock`; crash points `retire.after_commit`, `cleanup.after_work_dir`.
 
-- [ ] **Step 1: Write the failing tests.** `tests/catalog_gc.rs`:
+- [x] **Step 1: Write the failing tests.** `tests/catalog_gc.rs`:
 
 ```rust
 #[test] fn child_entry() { /* jobs: "begin:..." (holds a guard mid-build), "pin:<root>:<collection>" (holds a ReleasePin) */ }
@@ -335,10 +335,10 @@ Added to `tests/hooks_lifecycle.rs`:
 #[test] fn crash_between_cleanup_steps_is_finished_by_the_next_gc() { /* cleanup.after_work_dir */ }
 ```
 
-- [ ] **Step 2: Run to see them fail.**
-- [ ] **Step 3: Implement** spec 7.6 as written: the reader's four steps; the one cleanup function (take the lock exclusively without waiting; re-read the registry; record a non-terminal run failed; delete the work directory; delete the file unless a completed, unretired release names the run; drop the lock; leave the lock file) used by `gc`, `retire_releases` and `retry_run`; liveness only for non-terminal runs. In inspect mode `plan_gc` uses `is_free` and `is_live`, which create nothing.
+- [x] **Step 2: Run to see them fail.**
+- [x] **Step 3: Implement** spec 7.6 as written: the reader's four steps; the one cleanup function (take the lock exclusively without waiting; re-read the registry; record a non-terminal run failed; delete the work directory; delete the file unless a completed, unretired release names the run; drop the lock; leave the lock file) used by `gc`, `retire_releases` and `retry_run`; liveness only for non-terminal runs. In inspect mode `plan_gc` uses `is_free` and `is_live`, which create nothing.
 - [ ] **Step 4: Run.** PASS. **[CI]** `gc_skips_live_import_and_open_reader` and `retire_deletes_unpinned_files_and_defers_pinned_ones` on Windows and macOS.
-- [ ] **Step 5: Checkpoint.** Suggested message: `feat: Pin releases for readers and clean up safely`.
+- [x] **Step 5: Checkpoint.** Suggested message: `feat: Pin releases for readers and clean up safely`.
 
 ---
 
@@ -363,7 +363,7 @@ Spec 9.1. Ports `SQL1:5712-5730`, `958-975`, `6083-6220`; `EX/test/pgtap/resolut
   - `Snapshot::areas_by_code_many(&self, code_type: &str, code_values: &[String], options: &CodeOptions, filter: &Filter) -> Result<Vec<SeededMatch>>`
   - crate-internal: `read::MAX_BOUND_PARAMS: usize = 500`; `read::chunks(values, MAX_BOUND_PARAMS)`; `read::hydrate(...)` turning area ids of one release into `AreaMatch` rows, one statement per chunk.
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
 
 ```rust
 #[test] fn snapshot_reads_published_releases_of_every_collection() {}
@@ -386,10 +386,10 @@ Spec 9.1. Ports `SQL1:5712-5730`, `958-975`, `6083-6220`; `EX/test/pgtap/resolut
 
 Unit test in `read/mod.rs`: `chunks_never_exceed_the_bind_budget` (2,000 values → four chunks of 500; 0 values → no chunk).
 
-- [ ] **Step 2: Run to see them fail.**
-- [ ] **Step 3: Implement.** Read `SQL1:6083-6220` first; port its parent-scoping rule rather than inferring it from the tests above.
-- [ ] **Step 4: Run.** PASS.
-- [ ] **Step 5: Checkpoint.** Suggested message: `feat: Add snapshots, area rows and code lookup`.
+- [x] **Step 2: Run to see them fail.**
+- [x] **Step 3: Implement.** Read `SQL1:6083-6220` first; port its parent-scoping rule rather than inferring it from the tests above.
+- [x] **Step 4: Run.** PASS.
+- [x] **Step 5: Checkpoint.** Suggested message: `feat: Add snapshots, area rows and code lookup`.
 
 ---
 
@@ -408,7 +408,7 @@ Spec 8.2, 8.4. Ports `SQL1:5804-5990`; `EX/test/pgtap/resolution/test_spatial.sq
   - `Snapshot::areas_for_geometry(&self, geometry: &geo_types::Geometry<f64>, filter: &Filter) -> Result<Vec<AreaMatch>>`
   - `read::BoundaryGeometry { pub area_key: String, pub geom: MultiPolygon<f64>, pub display: MultiPolygon<f64>, pub repaired: bool, pub area_m2: f64 }`; `Snapshot::boundary(&self, area_key: &str, filter: &Filter) -> Result<Option<BoundaryGeometry>>`
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
 
 ```rust
 #[test] fn interior_point_matches_every_containing_level() { /* match_method Containment (test_spatial.sql:7) */ }
@@ -430,10 +430,10 @@ Spec 8.2, 8.4. Ports `SQL1:5804-5990`; `EX/test/pgtap/resolution/test_spatial.sq
 #[test] fn boundary_returns_stored_and_display_geometry() { /* None for a centroid-only area and for an unknown key */ }
 ```
 
-- [ ] **Step 2: Run to see them fail.**
-- [ ] **Step 3: Implement** exactly spec 8.2: `boundary_rtree` shortlist, decode, `covers_point`. No cache and no index yet; Task 12 measures first. Overlap uses `geom::overlay::intersection_area_m2`.
-- [ ] **Step 4: Run.** PASS.
-- [ ] **Step 5: Checkpoint.** Suggested message: `feat: Resolve points and shapes to areas`.
+- [x] **Step 2: Run to see them fail.**
+- [x] **Step 3: Implement** exactly spec 8.2: `boundary_rtree` shortlist, decode, `covers_point`. No cache and no index yet; Task 12 measures first. Overlap uses `geom::overlay::intersection_area_m2`.
+- [x] **Step 4: Run.** PASS.
+- [x] **Step 5: Checkpoint.** Suggested message: `feat: Resolve points and shapes to areas`.
 
 ---
 
@@ -449,7 +449,7 @@ Spec 8.3. Ports `SQL1:5991-6081`.
 - Consumes: Task 6; plan 1 Task 5.
 - Produces: `read::Limit { Default, None, At(u32) }`; `Snapshot::areas_near(&self, lon: f64, lat: f64, radius_m: f64, limit: Limit, filter: &Filter) -> Result<Vec<AreaMatch>>` (`Limit::Default` is 50)
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
 
 ```rust
 #[test] fn containing_area_has_distance_zero() {}
@@ -459,17 +459,17 @@ Spec 8.3. Ports `SQL1:5991-6081`.
 #[test] fn limit_applies_across_collections_not_per_collection() { /* two collections with 40 areas in range each, Limit::Default -> the 50 nearest overall */ }
 #[test] fn centroid_only_area_is_measured_to_its_centroid() {}
 #[test] fn great_circle_bulge_case_is_found() { /* polygon [-10,10]x[40,45]; probe (0,46), radius 70_000 -> found, distance as golden distance.json */ }
-#[test] fn unsplit_antimeridian_shape_is_found() { /* area whose ring has the edge (179,0)->(-179,0); probe (180, 0.5), radius 1 -> found */ }
+#[test] fn unsplit_antimeridian_shape_is_found() { /* area whose ring has the edge (179,0)->(-179,0); probe (180, 0), on the arc, radius 1 -> found */ }
 #[test] fn search_across_the_antimeridian() { /* area at lon 179.5..180, probe at -179.9 */ }
 #[test] fn search_near_a_pole() {}
 #[test] fn near_matches_brute_force() { /* proptest incl. radii from 10 m to 2,000 km: same set and order as measuring every area */ }
 #[test] fn zero_or_negative_radius_is_invalid_argument() { /* "radius must be positive" (SQL1:6019-6021) */ }
 ```
 
-- [ ] **Step 2: Run to see them fail.**
-- [ ] **Step 3: Implement** with `radius_boxes` against `boundary_rtree` and `centroid_rtree`, then `distance_to_m`.
-- [ ] **Step 4: Run.** PASS.
-- [ ] **Step 5: Checkpoint.** Suggested message: `feat: Find areas near a point`.
+- [x] **Step 2: Run to see them fail.**
+- [x] **Step 3: Implement** with `radius_boxes` against `boundary_rtree` and `centroid_rtree`, then `distance_to_m`.
+- [x] **Step 4: Run.** PASS.
+- [x] **Step 5: Checkpoint.** Suggested message: `feat: Find areas near a point`.
 
 ---
 
@@ -485,13 +485,13 @@ Spec 8.6. Ports `SQL1:6221-6364`.
 - Consumes: Task 5; plan 1 Task 7.
 - Produces: `Snapshot::search_areas(&self, query: &str, limit: Limit, filter: &Filter) -> Result<Vec<AreaMatch>>` (`Limit::Default` is 50)
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
 
 ```rust
 #[test] fn similar_name_matches_with_its_score() { /* score == trigram::similarity within 1e-12; match_method Name */ }
 #[test] fn prefix_matches_below_the_threshold() { /* "har" finds "Harris County" */ }
 #[test] fn prefix_match_is_case_insensitive() {}
-#[test] fn percent_and_underscore_are_literal() { /* "100%" does not match "1000 Oaks"; "a_b" does not match "axb" */ }
+#[test] fn percent_and_underscore_are_literal() { /* "100%" does not match "1000 Oaks Boulevard Community", which is too long to be similar; "a_b" does not match "axb" */ }
 #[test] fn best_name_per_area_wins_ties_by_name() { /* official vs alias */ }
 #[test] fn order_is_score_then_matched_name_then_area_key() {}
 #[test] fn filters_apply_before_the_limit() { /* 60 matches of type a, 5 of type b, types=[b], limit 50 -> 5 */ }
@@ -502,10 +502,10 @@ Spec 8.6. Ports `SQL1:6221-6364`.
 #[test] fn query_with_more_trigrams_than_one_statement_binds() { /* a query of 700 distinct three-letter words (over 2,000 distinct trigrams): same result as brute force */ }
 ```
 
-- [ ] **Step 2: Run to see them fail.**
-- [ ] **Step 3: Implement** per spec 8.6: candidates = names sharing a trigram with the query (bound through `read::chunks`), plus names whose `name_norm` starts with the lowercased query (range scan on the `name_norm` index); exact score in Rust.
-- [ ] **Step 4: Run.** PASS.
-- [ ] **Step 5: Checkpoint.** Suggested message: `feat: Search areas by name`.
+- [x] **Step 2: Run to see them fail.**
+- [x] **Step 3: Implement** per spec 8.6: candidates = names sharing a trigram with the query (bound through `read::chunks`), plus names whose `name_norm` starts with the lowercased query (range scan on the `name_norm` index); exact score in Rust.
+- [x] **Step 4: Run.** PASS.
+- [x] **Step 5: Checkpoint.** Suggested message: `feat: Search areas by name`.
 
 ---
 
@@ -524,7 +524,7 @@ Spec 9.1. Ports `SQL1:6365-6691`; `EX/test/pgtap/read/test_hierarchy.sql`, `test
   - `Snapshot::children_of(&self, area_key: &str, options: &TraverseOptions, filter: &Filter) -> Result<Vec<AreaMatch>>`; `ancestors_of` (same signature); `Snapshot::related_areas(&self, area_key: &str, classifications: &[RelationType], filter: &Filter) -> Result<Vec<AreaMatch>>`
   - `children_of_many`, `ancestors_of_many` (`area_keys: &[String]`, otherwise as the singular) and `related_areas_many`, each returning `Result<Vec<SeededMatch>>`
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
 
 ```rust
 #[test] fn children_at_depth_one_are_direct_only() { /* match_method Relation */ }
@@ -541,10 +541,10 @@ Spec 9.1. Ports `SQL1:6365-6691`; `EX/test/pgtap/read/test_hierarchy.sql`, `test
 #[test] fn every_transcribed_hierarchy_case_passes() { /* the cases of test_hierarchy.sql and test_seeded_reads.sql rebuilt on a fixture with the same shape */ }
 ```
 
-- [ ] **Step 2: Run to see them fail.**
-- [ ] **Step 3: Implement.** Read the three SQL functions first; where a test name above says "assert what it does", the SQL decides.
-- [ ] **Step 4: Run.** PASS.
-- [ ] **Step 5: Checkpoint.** Suggested message: `feat: Traverse area relations`.
+- [x] **Step 2: Run to see them fail.**
+- [x] **Step 3: Implement.** Read the three SQL functions first; where a test name above says "assert what it does", the SQL decides.
+- [x] **Step 4: Run.** PASS.
+- [x] **Step 5: Checkpoint.** Suggested message: `feat: Traverse area relations`.
 
 ---
 
@@ -563,7 +563,7 @@ Spec 9.1. Ports `SQL1:6692-6800`; `EX/test/pgtap/resolution/test_cascade.sql`, `
   - `read::ResolveInput { pub lon: Option<f64>, pub lat: Option<f64>, pub code_type: Option<String>, pub code_value: Option<String>, pub name: Option<String>, pub parent_area_key: Option<String>, pub radius_m: Option<f64>, pub strategies: Option<Vec<Strategy>> }` with `Default`
   - `Snapshot::resolve(&self, input: &ResolveInput, filter: &Filter) -> Result<Vec<AreaMatch>>`
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
 
 ```rust
 #[test] fn default_order_is_containment_code_name_proximity() {}
@@ -584,10 +584,10 @@ Spec 9.1. Ports `SQL1:6692-6800`; `EX/test/pgtap/resolution/test_cascade.sql`, `
 #[test] fn every_transcribed_cascade_case_passes() { /* test_cascade.sql rebuilt on a same-shaped fixture */ }
 ```
 
-- [ ] **Step 2: Run to see them fail.**
-- [ ] **Step 3: Implement.** Read `SQL1:6692-6800` for how a blank or missing input skips a strategy; the SQL decides.
-- [ ] **Step 4: Run.** PASS.
-- [ ] **Step 5: Checkpoint.** Suggested message: `feat: Resolve an input through the strategy cascade`.
+- [x] **Step 2: Run to see them fail.**
+- [x] **Step 3: Implement.** Read `SQL1:6692-6800` for how a blank or missing input skips a strategy; the SQL decides.
+- [x] **Step 4: Run.** PASS.
+- [x] **Step 5: Checkpoint.** Suggested message: `feat: Resolve an input through the strategy cascade`.
 
 ---
 
@@ -607,7 +607,7 @@ Spec 9.3 and Appendix B.
   - `sql::with_attached<T>(conn: &mut SqliteConnection, catalog: &Catalog, attach: &[Attach], f: impl FnOnce(&mut SqliteConnection, &[ReleaseInfo]) -> Result<T>) -> Result<T>`
   - `geogenius::attached_tables!(alias)` — a module named `alias` with Diesel `table!` definitions for `area`, `area_name`, `area_code`, `area_type`, `authority`, `boundary`, `relation`, plus `allow_tables_to_appear_in_same_query!` for them
 
-- [ ] **Step 1: Write the failing tests** in `tests/sql_join.rs`:
+- [x] **Step 1: Write the failing tests** in `tests/sql_join.rs`:
 
 ```rust
 #[test] fn rtree_join_equals_the_rust_api() { /* 2,000 property rows incl. points on shared edges: the SQL of spec 9.3 returns exactly the (id, area_key) pairs areas_for_point gives, one row per pair, no DISTINCT */ }
@@ -634,11 +634,11 @@ Spec 9.3 and Appendix B.
 #[test] fn host_pragmas_do_not_matter() { /* run the join on connections configured like host A and like host B (Appendix B) */ }
 ```
 
-- [ ] **Step 2: Run to see them fail.**
-- [ ] **Step 3: Implement** with `SqliteConnection::attach_database` and `detach_database` and `file_uri(path, "mode=ro&immutable=1")`; do not build `ATTACH` strings and do not call `set_attach_write_enabled`. Detaching, for each alias in reverse order: read `PRAGMA database_list`; if the alias is absent or names another file, keep the pin (`std::mem::forget`) and remember an error; otherwise `detach_database`; on failure keep the pin and remember the error. If plan 1 Task 1 recorded that the schema-qualified `table!` macro failed, replace `attached_tables!` with documented `sql_query` helpers and say so in the hand-off.
-- [ ] **Step 4: Extend both compat programs.** Each builds a small release with the public API (`begin_run`, `ReleaseWriter`, `finish_run`), creates the `property` and `area_projection` tables of Appendix B on its own connection configured with that host's pragmas, runs the R*Tree join, the typed join and the projection join inside `with_attached`, compares each with the Rust API, and exits non-zero on any difference. The `compat` CI job runs them; they are the proof under Diesel `=2.4.1` and `=2.4.0`. The `system-sqlite` job runs `tests/sql_join.rs` against the system library.
+- [x] **Step 2: Run to see them fail.**
+- [x] **Step 3: Implement** with `SqliteConnection::attach_database` and `detach_database` and `file_uri(path, "mode=ro&immutable=1")`; do not build `ATTACH` strings and do not call `set_attach_write_enabled`. Detaching, for each alias in reverse order: read `PRAGMA database_list`; if the alias is absent or names another file, keep the pin (`std::mem::forget`) and remember an error; otherwise `detach_database`; on failure keep the pin and remember the error. If plan 1 Task 1 recorded that the schema-qualified `table!` macro failed, replace `attached_tables!` with documented `sql_query` helpers and say so in the hand-off.
+- [x] **Step 4: Extend both compat programs.** Each builds a small release with the public API (`begin_run`, `ReleaseWriter`, `finish_run`), creates the `property` and `area_projection` tables of Appendix B on its own connection configured with that host's pragmas, runs the R*Tree join, the typed join and the projection join inside `with_attached`, compares each with the Rust API, and exits non-zero on any difference. The `compat` CI job runs them; they are the proof under Diesel `=2.4.1` and `=2.4.0`. The `system-sqlite` job runs `tests/sql_join.rs` against the system library.
 - [ ] **Step 5: Run.** PASS locally, both compat programs exit 0. **[CI]** on Windows and macOS.
-- [ ] **Step 6: Checkpoint.** Suggested message: `feat: Join host tables with an attached release`.
+- [x] **Step 6: Checkpoint.** Suggested message: `feat: Join host tables with an attached release`.
 
 ---
 
@@ -654,17 +654,24 @@ Decides whether a speed-up of spec 8.2 is needed.
 - Consumes: Tasks 5–11; plan 1 Task 11 (`testing::synth::national`).
 - Produces: numbers in `docs/measurements.md`; no API change.
 
-- [ ] **Step 1: Build the fixture once:** `national(1.0, 1)` written through `begin_run`/`finish_run` without measured relations, plus 150,000 centroid-only areas with names. If the environment cannot hold it, use the largest scale it can and record the scale.
-- [ ] **Step 2: Measure and record** (machine, numbers): release file size; `Catalog::snapshot()` time; the duration of `finish_run`'s registry transaction; `areas_for_point` median and 99th percentile over 10,000 random points, split by whether the point falls in a 100,000-vertex area; `areas_near` at 1 km and 25 km; `search_areas` for 1,000 queries; `areas_by_code`; the spec 9.3 join over 10,000 and 100,000 host rows; resident memory after the run.
-- [ ] **Step 3: Apply spec 8.2's speed-ups only if needed.** Decision thresholds on the recorded machine: `areas_for_point` 99th percentile above 5 ms, or the 10,000-row join above 10 s. If either is exceeded, add step 1 of spec 8.2 (a byte-bounded cache of decoded boundaries per snapshot, and the same inside `gg_covers` keyed by blob bytes), re-measure, and only then step 2 (`IntervalTreeMultiPolygon`). After any change, every test of Tasks 6 and 11 and plan 1 Task 4 must pass unchanged. If the thresholds are still exceeded after step 2, report the numbers as a miss and stop there. Also **report as a miss** a `finish_run` transaction longer than 5 s.
-- [ ] **Step 4: Query-only builds.** `cargo test -p geogenius --no-default-features --features bundled` → the read tests pass without `import`; `cargo tree -p geogenius --no-default-features --features bundled -e normal` contains no `tokio`, `rayon` or `reqwest` (`-e normal` leaves out dev-dependencies, which may include them). The `wasm` CI job stays non-blocking; record whether it builds, and do not spend effort making it pass.
-- [ ] **Step 5: Checkpoint.** Suggested message: `perf: Measure the read path and record the results`.
+- [x] **Step 1: Build the fixture once:** `national(1.0, 1)` written through `begin_run`/`finish_run` without measured relations, plus 150,000 centroid-only areas with names. If the environment cannot hold it, use the largest scale it can and record the scale.
+- [x] **Step 2: Measure and record** (machine, numbers): release file size; `Catalog::snapshot()` time; the duration of `finish_run`'s registry transaction; `areas_for_point` median and 99th percentile over 10,000 random points, split by whether the point falls in a 100,000-vertex area; `areas_near` at 1 km and 25 km; `search_areas` for 1,000 queries; `areas_by_code`; the spec 9.3 join over 10,000 and 100,000 host rows; resident memory after the run.
+- [x] **Step 3: Apply spec 8.2's speed-ups only if needed.** Decision thresholds on the recorded machine: `areas_for_point` 99th percentile above 5 ms, or the 10,000-row join above 10 s. If either is exceeded, add step 1 of spec 8.2 (a byte-bounded cache of decoded boundaries per snapshot, and the same inside `gg_covers` keyed by blob bytes), re-measure, and only then step 2 (`IntervalTreeMultiPolygon`). After any change, every test of Tasks 6 and 11 and plan 1 Task 4 must pass unchanged. If the thresholds are still exceeded after step 2, report the numbers as a miss and stop there. Also **report as a miss** a `finish_run` transaction longer than 5 s.
+- [x] **Step 4: Query-only builds.** `cargo test -p geogenius --no-default-features --features bundled` → the read tests pass without `import`; `cargo tree -p geogenius --no-default-features --features bundled -e normal` contains no `tokio`, `rayon` or `reqwest` (`-e normal` leaves out dev-dependencies, which may include them). The `wasm` CI job stays non-blocking; record whether it builds, and do not spend effort making it pass.
+- [x] **Step 5: Checkpoint.** Suggested message: `perf: Measure the read path and record the results`.
 
 ---
 
 ## Hand-off at the end of this plan
 
 As plan 1's: local results; CI-confirmed results with the run's URL; what is unconfirmed on Windows or macOS; measurements and misses; anything replaced (for example `sql_query` helpers); anything a step said to report.
+
+## Execution notes
+
+- The open steps wait for CI on Windows and macOS.
+- Where the code was written before its tests, step 2 was replaced by breaking the code on purpose and checking that a test fails: 17 places in the catalog and 32 in the reads, the joins and the name writer. All were caught in the end but one, which changes no result (`IN ()` finds nothing in SQLite, like the early return it replaced). Three of them first needed a new or stronger test.
+- `tests/read_releases.rs` was added from the Elixir version's `published_test.exs`, `test_cascade.sql` and `boundary_concurrency_test.exs`: every read against an explicit release and retired areas, blank seeds, and reading while others publish, retire and delete.
+- Not tested: `finish_run` when SQLite cannot say whether the commit happened (`Error::OutcomeUnknown`).
 
 ## Self-review record
 

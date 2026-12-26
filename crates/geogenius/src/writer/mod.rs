@@ -380,19 +380,25 @@ pub(crate) fn scalar_i64(conn: &mut SqliteConnection, sql: &str, key: &str) -> R
         .ok_or_else(|| Error::NotFound(key.to_string()))
 }
 
-fn utc_now() -> Result<String> {
+pub(crate) fn utc_now() -> Result<String> {
+    stored_time(time::OffsetDateTime::now_utc())
+}
+
+/// A moment as every stored timestamp is written, so that text order is time order.
+pub(crate) fn stored_time(moment: time::OffsetDateTime) -> Result<String> {
     let format = time::macros::format_description!(
         "[year]-[month]-[day]T[hour]:[minute]:[second].[subsecond digits:6]Z"
     );
-    time::OffsetDateTime::now_utc()
+    moment
+        .to_offset(time::UtcOffset::UTC)
         .format(format)
-        .map_err(|error| Error::Io(std::io::Error::other(error)))
+        .map_err(|error| Error::InvalidArgument(error.to_string()))
 }
 
 /// JSON text with sorted keys and one spelling per number. A host can turn on `serde_json`
 /// features that keep the input's key order and number text, and those must not reach the
 /// file or its digest.
-fn canonical_json(object: serde_json::Map<String, serde_json::Value>) -> String {
+pub(crate) fn canonical_json(object: serde_json::Map<String, serde_json::Value>) -> String {
     fn plain_numbers(value: &mut serde_json::Value) {
         match value {
             serde_json::Value::Number(number) => {

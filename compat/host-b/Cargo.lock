@@ -463,6 +463,7 @@ version = "0.0.0"
 dependencies = [
  "diesel",
  "diesel_migrations",
+ "geo-types",
  "geogenius",
  "libsqlite3-sys",
  "tempfile",

@@ -247,4 +247,12 @@ The generator now builds the shapes directly from shared border lines. `generato
 
 Run https://github.com/AppraisalCraft/GeoGeniusRust/actions/runs/51965135999 on commit `77e733e` passed on Linux x86_64, Linux arm64, Windows, macOS arm64 and macOS x86_64, and in the musl, system SQLite, host compatibility, wasm32 and lint jobs. This replaces every "not yet confirmed on Windows/macOS" note above for the code of Tasks 1–11 at that commit. The generator correction is newer than that commit.
 
-`golden-postgis` fails, as expected, until tier B is recorded. It does not block the run.
+`golden-postgis` failed in that run because tier B was not recorded yet. It has since been recorded, and the job now blocks.
+
+## PostGIS comparison (Task 3 Step 5)
+
+Tier B was recorded on 2026-12-26 from PostGIS 3.5.2; `conformance/golden/README.md` has the versions and the three cases that differ on purpose. All six comparisons pass on macOS arm64: distance (57 cases), area (5), intersection (28), containment (60), similarity (60) and display geometry (2).
+
+`conformance/record.sql` had never been run and failed on two `UNION`s with different columns. Both are fixed, and the 16 `shift-` pairs now record coverages.
+
+The display comparison first failed at 1.0075e-6 degrees against a limit of 1e-6. The limit was wrong: `round6` and `ST_QuantizeCoordinates` each move a coordinate by up to 5e-7, in different directions. Over 300,000 random points the two were up to 1.33e-6 apart. The limit is now √2 × 1e-6.

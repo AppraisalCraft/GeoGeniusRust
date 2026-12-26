@@ -5,6 +5,7 @@ pub mod geom;
 pub mod ids;
 pub mod keys;
 pub mod store;
+pub mod trigram;
 pub mod uri;
 
 pub use error::{Error, GeometryError, Result};

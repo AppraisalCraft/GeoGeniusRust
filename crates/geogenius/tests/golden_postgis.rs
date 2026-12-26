@@ -425,7 +425,22 @@ fn covers_matches_postgis() {
 
 #[test]
 fn similarity_matches_postgis() {
-    require_recorded("similarity.json");
+    let recorded = load("similarity.json");
+    for case in recorded["cases"].as_array().unwrap() {
+        let id = case["id"].as_str().unwrap();
+        let a = case["a"].as_str().unwrap();
+        let b = case["b"].as_str().unwrap();
+        let postgis = case["similarity"].as_f64().unwrap();
+        let ours = geogenius::trigram::similarity(a, b);
+        let differs = (ours - postgis).abs() > 1e-6;
+        if case["tag"].as_str() == Some("non_ascii") {
+            if differs {
+                println!("{id}: {a:?} vs {b:?}: library {ours}, PostGIS {postgis}");
+            }
+        } else {
+            assert!(!differs, "{id}: {ours} vs {postgis}");
+        }
+    }
 }
 
 #[test]

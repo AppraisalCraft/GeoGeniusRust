@@ -117,3 +117,19 @@ Covered example: path `Covered`, child coverage exactly 1. `measure_by_overlay` 
 `intersection.json` comparison body is written and still fails until tier B is recorded. No result is claimed to agree with PostGIS.
 
 Windows and macOS: not yet confirmed on Windows/macOS.
+
+## Task 7
+
+Local checks on this machine, Rust 1.97.0:
+
+| Check | Result |
+|---|---|
+| `cargo test -p geogenius --test trigram_golden --lib` | pass |
+| `cargo test --workspace` | pass |
+| clippy `-D warnings` and `cargo fmt --check` | pass |
+| wasm32 build, `--no-default-features` | pass |
+| `similarity("word", "two words")` | 4/11 |
+
+`similarity.json` comparison body is written and still fails until tier B is recorded. No result is claimed to agree with PostGIS or pg_trgm beyond tier A.
+
+Windows and macOS: not yet confirmed on Windows/macOS.

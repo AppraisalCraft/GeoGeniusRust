@@ -527,7 +527,7 @@ Spec 8.6.
 **Interfaces:**
 - Produces: `trigram::normalize(s: &str) -> String` (lowercase); `trigram::trigrams(s: &str) -> BTreeSet<String>`; `trigram::similarity(a: &str, b: &str) -> f64`; `trigram::SIMILARITY_THRESHOLD: f64 = 0.3`.
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
 
 ```rust
 #[test] fn golden_trigram_cases() { /* trigram.json; scores within 1e-6 */ }
@@ -538,10 +538,10 @@ Spec 8.6.
 #[test] fn accented_letters_are_letters() { /* "Cañon City" keeps ñ inside a word */ }
 ```
 
-- [ ] **Step 2: Run to see them fail.**
-- [ ] **Step 3: Implement** per spec 8.6 (`char::is_alphanumeric`, `str::to_lowercase`). Fill in `similarity.json` in `golden_postgis.rs`: an `ascii` pair that differs by more than 1e-6 fails; a `non_ascii` pair that differs is printed with its strings.
-- [ ] **Step 4: Run.** PASS.
-- [ ] **Step 5: Checkpoint.** Suggested message: `feat: Add pg_trgm-compatible trigram similarity`.
+- [x] **Step 2: Run to see them fail.**
+- [x] **Step 3: Implement** per spec 8.6 (`char::is_alphanumeric`, `str::to_lowercase`). Fill in `similarity.json` in `golden_postgis.rs`: an `ascii` pair that differs by more than 1e-6 fails; a `non_ascii` pair that differs is printed with its strings.
+- [x] **Step 4: Run.** PASS.
+- [x] **Step 5: Checkpoint.** Suggested message: `feat: Add pg_trgm-compatible trigram similarity`.
 
 ---
 

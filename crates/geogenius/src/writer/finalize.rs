@@ -1,7 +1,8 @@
 //! Finalizing a release file.
 
 use super::{ReleaseMeta, ReleaseWriter};
-use crate::error::Result;
+use crate::error::{Error, Result};
+use crate::store::conn::pragma_text;
 use diesel::connection::SimpleConnection;
 #[cfg(unix)]
 use std::fs::File;
@@ -36,6 +37,13 @@ pub(crate) fn finalize(writer: ReleaseWriter) -> Result<FinalizedRelease> {
     } = writer;
     conn.batch_execute("ANALYZE")?;
     conn.batch_execute("PRAGMA journal_mode = DELETE")?;
+    // SQLite reports a refused change in the result row, not as an error.
+    let mode = pragma_text(&mut conn, "journal_mode")?;
+    if mode != "delete" {
+        return Err(Error::Constraint(format!(
+            "journal_mode is {mode}, expected delete"
+        )));
+    }
     drop(conn);
     sync_file(&path)?;
     #[cfg(unix)]
@@ -46,9 +54,7 @@ pub(crate) fn finalize(writer: ReleaseWriter) -> Result<FinalizedRelease> {
 fn sync_file(path: &Path) -> Result<()> {
     #[cfg(test)]
     if FAIL_FILE_SYNC.with(|flag| flag.get()) {
-        return Err(crate::error::Error::Io(std::io::Error::other(
-            "file sync failed",
-        )));
+        return Err(Error::Io(std::io::Error::other("file sync failed")));
     }
     let file = OpenOptions::new().write(true).open(path)?;
     file.sync_all()?;
@@ -59,9 +65,7 @@ fn sync_file(path: &Path) -> Result<()> {
 fn sync_dir(path: &Path) -> Result<()> {
     #[cfg(test)]
     if FAIL_DIR_SYNC.with(|flag| flag.get()) {
-        return Err(crate::error::Error::Io(std::io::Error::other(
-            "directory sync failed",
-        )));
+        return Err(Error::Io(std::io::Error::other("directory sync failed")));
     }
     let dir = path.parent().unwrap_or_else(|| Path::new("."));
     File::open(dir)?.sync_all()?;

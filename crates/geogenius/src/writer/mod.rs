@@ -16,7 +16,6 @@ use diesel::connection::SimpleConnection;
 use diesel::prelude::*;
 use diesel::sql_types::{BigInt, Nullable, Text};
 use std::path::Path;
-use std::time::{SystemTime, UNIX_EPOCH};
 
 pub use areas::{AreaInput, CodeInput, NameInput, NameKind};
 pub use boundaries::{BoundaryInput, BoundaryStats, PreparedBoundary, prepare_boundary};
@@ -196,18 +195,16 @@ impl ReleaseWriter {
         }
         self.conn.batch_execute("BEGIN")?;
         self.in_transaction = true;
-        match f(self) {
-            Ok(value) => {
-                self.conn.batch_execute("COMMIT")?;
-                self.in_transaction = false;
-                Ok(value)
-            }
-            Err(error) => {
-                let _ = self.conn.batch_execute("ROLLBACK");
-                self.in_transaction = false;
-                Err(error)
-            }
+        let result = f(self).and_then(|value| {
+            self.conn.batch_execute("COMMIT")?;
+            Ok(value)
+        });
+        if result.is_err() {
+            // A failed COMMIT can leave the transaction open too.
+            let _ = self.conn.batch_execute("ROLLBACK");
         }
+        self.in_transaction = false;
+        result
     }
 
     pub(crate) fn with_transaction<T>(
@@ -225,7 +222,7 @@ impl ReleaseWriter {
             ("release_id", meta.release_id.to_string()),
             ("run_id", meta.run_id.to_string()),
             ("manifest_sha256", meta.manifest_sha256.clone()),
-            ("built_at", utc_now()),
+            ("built_at", utc_now()?),
             ("library_version", env!("CARGO_PKG_VERSION").to_string()),
         ];
         self.transaction(|writer| {
@@ -383,39 +380,25 @@ pub(crate) fn scalar_i64(conn: &mut SqliteConnection, sql: &str, key: &str) -> R
         .ok_or_else(|| Error::NotFound(key.to_string()))
 }
 
-fn utc_now() -> String {
-    let duration = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .unwrap_or_default();
-    let secs = duration.as_secs() as i64;
-    let micros = duration.subsec_micros();
-    let days = secs.div_euclid(86_400);
-    let tod = secs.rem_euclid(86_400);
-    let (year, month, day) = civil_from_days(days);
-    let hour = tod / 3600;
-    let minute = (tod % 3600) / 60;
-    let second = tod % 60;
-    format!("{year:04}-{month:02}-{day:02}T{hour:02}:{minute:02}:{second:02}.{micros:06}Z")
+pub(crate) fn utc_now() -> Result<String> {
+    stored_time(time::OffsetDateTime::now_utc())
 }
 
-fn civil_from_days(days: i64) -> (i32, u32, u32) {
-    let z = days + 719_468;
-    let era = z.div_euclid(146_097);
-    let doe = z.rem_euclid(146_097);
-    let yoe = (doe - doe / 1460 + doe / 36524 - doe / 146_096) / 365;
-    let y = yoe + era * 400;
-    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
-    let mp = (5 * doy + 2) / 153;
-    let d = doy - (153 * mp + 2) / 5 + 1;
-    let m = if mp < 10 { mp + 3 } else { mp - 9 };
-    let year = if m <= 2 { y + 1 } else { y };
-    (year as i32, m as u32, d as u32)
+/// A moment as every stored timestamp is written, so that text order is time order.
+pub(crate) fn stored_time(moment: time::OffsetDateTime) -> Result<String> {
+    let format = time::macros::format_description!(
+        "[year]-[month]-[day]T[hour]:[minute]:[second].[subsecond digits:6]Z"
+    );
+    moment
+        .to_offset(time::UtcOffset::UTC)
+        .format(format)
+        .map_err(|error| Error::InvalidArgument(error.to_string()))
 }
 
 /// JSON text with sorted keys and one spelling per number. A host can turn on `serde_json`
 /// features that keep the input's key order and number text, and those must not reach the
 /// file or its digest.
-fn canonical_json(object: serde_json::Map<String, serde_json::Value>) -> String {
+pub(crate) fn canonical_json(object: serde_json::Map<String, serde_json::Value>) -> String {
     fn plain_numbers(value: &mut serde_json::Value) {
         match value {
             serde_json::Value::Number(number) => {

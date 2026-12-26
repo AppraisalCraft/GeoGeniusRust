@@ -13,6 +13,8 @@ bundled = ["libsqlite3-sys/bundled"]
 import = ["dep:rayon"]
 test-support = ["import"]
 tier-b = []
+# Test only: named crash points and callbacks inside catalog operations.
+test-hooks = []
 
 [dependencies]
 diesel = { version = "2.4", default-features = false, features = ["sqlite", "returning_clauses_for_sqlite_3_35"] }
@@ -23,6 +25,7 @@ geographiclib-rs = "0.2.7"
 geo-traits = "0.3"
 geo-types = "0.7"
 thiserror = "2"
+time = { version = "0.3.55", features = ["formatting", "macros", "parsing"] }
 uuid = { version = "1", features = ["v4"] }
 wkb = "0.9"
 serde_json = "1"
@@ -44,6 +47,15 @@ rayon = "1.12"
 [[test]]
 name = "golden_postgis"
 required-features = ["tier-b"]
+
+[[test]]
+name = "hooks_lifecycle"
+required-features = ["test-hooks"]
+
+[[bench]]
+name = "read"
+harness = false
+required-features = ["test-support"]
 
 [[test]]
 name = "relate"

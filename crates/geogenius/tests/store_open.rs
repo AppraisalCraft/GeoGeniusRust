@@ -266,16 +266,12 @@ fn seed_valid(conn: &mut SqliteConnection) {
     .expect("valid fixture");
 }
 
-fn assert_refused(conn: &mut SqliteConnection, sql: &str) {
+fn assert_refused(conn: &mut SqliteConnection, sql: &str, constraint: &str) {
     let err = conn.batch_execute(sql).expect_err(sql);
-    let text = err.to_string().to_lowercase();
     assert!(
-        text.contains("constraint")
-            || text.contains("unique")
-            || text.contains("foreign key")
-            || text.contains("check")
-            || text.contains("not null"),
-        "expected a constraint failure for {sql}, got {err}"
+        err.to_string()
+            .contains(&format!("{constraint} constraint failed")),
+        "expected {constraint} to fail for {sql}, got {err}"
     );
 }
 
@@ -287,6 +283,46 @@ fn release_ddl_enforces_constraints() {
         (
             "missing authority fk",
             "INSERT INTO area (area_key, authority_id, area_type_id, code, attributes, centroid_given) VALUES ('census:county:x', 99, 1, 'x', '{}', 0)",
+        ),
+        (
+            "missing area type fk",
+            "INSERT INTO area (area_key, authority_id, area_type_id, code, attributes, centroid_given) VALUES ('census:county:x', 1, 99, 'x', '{}', 0)",
+        ),
+        (
+            "missing source fk",
+            "INSERT INTO source_release (source_id, release_key) VALUES (99, 'x')",
+        ),
+        (
+            "missing artifact release fk",
+            "UPDATE artifact SET source_release_id = 99 WHERE id = 1",
+        ),
+        (
+            "missing name area fk",
+            "UPDATE area_name SET area_id = 99 WHERE id = 1",
+        ),
+        (
+            "missing trigram name fk",
+            "INSERT INTO name_trigram (trigram, name_id) VALUES ('abc', 99)",
+        ),
+        (
+            "missing code area fk",
+            "UPDATE area_code SET area_id = 99 WHERE area_id = 1",
+        ),
+        (
+            "missing boundary area fk",
+            "UPDATE boundary SET area_id = 99 WHERE area_id = 1",
+        ),
+        (
+            "missing boundary source fk",
+            "UPDATE boundary SET source_release_id = 99 WHERE area_id = 1",
+        ),
+        (
+            "missing relation parent fk",
+            "UPDATE relation SET parent_area_id = 99 WHERE parent_area_id = 1",
+        ),
+        (
+            "missing relation child fk",
+            "UPDATE relation SET child_area_id = 99 WHERE parent_area_id = 1",
         ),
         (
             "null required",
@@ -385,7 +421,13 @@ fn release_ddl_enforces_constraints() {
             "SELECT count(*) AS v FROM pragma_foreign_key_check",
         );
         assert_eq!(fk, 0, "{label}");
-        assert_refused(&mut conn, sql);
+        let constraint = match *label {
+            "null required" => "NOT NULL",
+            label if label.ends_with(" fk") => "FOREIGN KEY",
+            label if label.starts_with("duplicate") => "UNIQUE",
+            _ => "CHECK",
+        };
+        assert_refused(&mut conn, sql, constraint);
     }
 }
 
@@ -436,4 +478,23 @@ fn open_registry_refuses_and_leaves_a_foreign_database() {
         Err(Error::NotAGeoGeniusFile { .. })
     ));
     assert_eq!(std::fs::read(&path).unwrap(), before);
+}
+
+#[test]
+fn relative_root_is_refused() {
+    assert!(matches!(
+        Layout::new("some/dir"),
+        Err(Error::InvalidArgument(_))
+    ));
+}
+
+/// `std::fs::canonicalize` returns the `\\\\?\\C:\\` form on Windows.
+#[cfg(windows)]
+#[test]
+fn canonicalized_root_opens() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = std::fs::canonicalize(dir.path()).unwrap();
+    assert!(root.to_string_lossy().starts_with(r"\\?\"));
+    open_registry(&Layout::new(&root).unwrap()).unwrap();
+    assert!(Layout::new(r"\\?\UNC\server\share\geo").is_err());
 }

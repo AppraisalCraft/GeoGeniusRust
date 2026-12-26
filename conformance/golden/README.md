@@ -16,17 +16,27 @@ Each case has `id`, `source`, and `expected`. Tolerances are fields on the case.
 
 ## Tier B
 
-Tier B is recorded from PostgreSQL with PostGIS and `pg_trgm`. It has not been recorded in this repository.
+Tier B is recorded from PostgreSQL with PostGIS and `pg_trgm`, in `postgis/`. The `golden-postgis` CI job compares this library with it.
 
-Recipe, when a database is available:
+Recorded on 2026-12-26 from `postgis/postgis:17-3.5` (`sha256:01a6a70e41e6c4467c8f55f6063555ed72db2d6662cd0d571040d42eadaeb6f6`, linux/amd64): PostgreSQL 17.5, PostGIS 3.5.2, GEOS 3.9.0, PROJ 7.2.1, database locale `en_US.utf8`.
+
+To record it again:
 
 ```text
-docker run --rm -e POSTGRES_PASSWORD=postgres -p 5432:5432 postgis/postgis
+docker run --rm -e POSTGRES_PASSWORD=postgres -p 5432:5432 postgis/postgis:17-3.5
+mkdir -p conformance/golden/postgis
 psql -X -v ON_ERROR_STOP=1 -h localhost -U postgres -d postgres -f conformance/record.sql
+cargo test -p geogenius --features tier-b --test golden_postgis
 ```
 
-Write down the image tag and the output of `SELECT version(), postgis_full_version()`. Create `conformance/golden/postgis/` first. The script writes `distance.json`, `area.json`, `intersection.json`, `covers.json`, `similarity.json` and `display.json` there.
+Write down the image tag and the output of `SELECT version(), postgis_full_version()` here.
 
-Until those files exist and the `tier-b` test is green, results are compared with tier A only.
+Results that differ from PostGIS on purpose (spec 8.3 and 8.4):
 
-Non-ASCII `similarity` cases that differ from this library, once recorded, are listed here rather than failed.
+| Case | This library | PostGIS |
+|---|---|---|
+| `sliver-north-outside`, distance | 26,511.817 m | 0 |
+| `sliver-south-inside`, distance | 0 | 25,812.645 m |
+| `covered-example`, child coverage | 1 | 0.95765 |
+
+No recorded `similarity` case differs, `non_ascii` ones included. A `non_ascii` case that differs in a later recording is listed here rather than failed.

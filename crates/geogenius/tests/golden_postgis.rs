@@ -484,7 +484,12 @@ fn display_matches_postgis() {
         let postgis = polygon_wkt(case["display"]["wkt"].as_str().unwrap());
         assert!(postgis.is_valid());
         let distance = accepted.display.hausdorff_distance(&postgis);
-        assert!(distance <= 1e-6, "{id} Hausdorff {distance}");
+        // `round6` and `ST_QuantizeCoordinates(.., 6)` each move a coordinate by up to 5e-7, in
+        // different directions, so the two can be 1e-6 apart on each axis.
+        assert!(
+            distance <= std::f64::consts::SQRT_2 * 1e-6,
+            "{id} Hausdorff {distance}"
+        );
         assert_eq!(
             accepted.display_fell_back,
             case["display"]["fell_back"].as_bool().unwrap(),

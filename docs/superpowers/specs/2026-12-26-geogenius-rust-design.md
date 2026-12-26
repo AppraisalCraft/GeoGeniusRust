@@ -996,13 +996,18 @@ out retired areas unless the caller removes that line:
 ```sql
 SELECT p.id, a.area_key
 FROM   property p
-JOIN   geo.boundary_rtree r
+CROSS JOIN geo.boundary_rtree r
        ON r.min_x <= p.lon AND r.max_x >= p.lon AND r.min_y <= p.lat AND r.max_y >= p.lat
-JOIN   geo.boundary b ON b.area_id = r.id AND b.display_tier = 0
+CROSS JOIN geo.boundary b ON b.area_id = r.id AND b.display_tier = 0
                       AND gg_covers(b.geom, p.lon, p.lat)
-JOIN   geo.area a ON a.id = b.area_id
+CROSS JOIN geo.area a ON a.id = b.area_id
 WHERE  a.retired_at IS NULL;
 ```
+
+`CROSS JOIN` is not decoration. SQLite gives the same rows for a plain `JOIN` but may then
+choose the order itself, and it has no way to know that `gg_covers` is expensive: measured on
+1,000 host rows and 3,512 boundaries it tested every boundary against every row and took 7.35 s,
+against 0.02 s in the order written here.
 
 `geogenius::attached_tables!(alias)` expands to Diesel `table!` definitions (schema-qualified
 tables and joins across attached databases are supported by both Diesel versions), so typed joins

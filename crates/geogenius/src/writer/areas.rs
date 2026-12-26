@@ -94,6 +94,13 @@ pub(crate) fn upsert_areas(writer: &mut ReleaseWriter, areas: &[AreaInput]) -> R
             )));
         }
         let key = compose_area_key(&area.authority_key, &area.area_type_key, &area.code);
+        if let Some((lon, lat)) = area.centroid
+            && !((-180.0..=180.0).contains(&lon) && (-90.0..=90.0).contains(&lat))
+        {
+            return Err(Error::InvalidArgument(format!(
+                "centroid ({lon}, {lat}) of {key} is not a longitude and latitude"
+            )));
+        }
         let entry = reduced.entry(key).or_insert_with(|| ReducedArea {
             authority_key: area.authority_key.clone(),
             area_type_key: area.area_type_key.clone(),
@@ -249,23 +256,31 @@ pub(crate) fn put_codes(writer: &mut ReleaseWriter, codes: &[CodeInput]) -> Resu
     Ok(())
 }
 
+/// Asks for names with and without a locale separately, because each has an index of its own
+/// and SQLite can use neither for a query that covers both.
+const OFFICIAL_NAME: &str = "
+    SELECT name AS v FROM (
+        SELECT locale, name FROM area_name
+        WHERE area_id = ? AND kind = 'official' AND locale IS NULL
+        UNION ALL
+        SELECT locale, name FROM area_name
+        WHERE area_id = ? AND kind = 'official' AND locale IS NOT NULL
+    )
+    ORDER BY locale IS NOT NULL, locale, name LIMIT 1";
+
 fn refresh_official_name(writer: &mut ReleaseWriter, area_id: i64) -> Result<()> {
     #[derive(QueryableByName)]
     struct Row {
         #[diesel(sql_type = Text)]
         v: String,
     }
-    let selected = diesel::sql_query(
-        "SELECT name AS v FROM area_name
-         WHERE area_id = ? AND kind = 'official'
-         ORDER BY locale IS NOT NULL, locale, name
-         LIMIT 1",
-    )
-    .bind::<BigInt, _>(area_id)
-    .load::<Row>(writer.connection())?
-    .into_iter()
-    .next()
-    .map(|row| row.v);
+    let selected = diesel::sql_query(OFFICIAL_NAME)
+        .bind::<BigInt, _>(area_id)
+        .bind::<BigInt, _>(area_id)
+        .load::<Row>(writer.connection())?
+        .into_iter()
+        .next()
+        .map(|row| row.v);
     diesel::sql_query("UPDATE area SET official_name = ? WHERE id = ?")
         .bind::<Nullable<Text>, _>(selected.as_deref())
         .bind::<BigInt, _>(area_id)
@@ -359,4 +374,34 @@ fn last_id(writer: &mut ReleaseWriter) -> Result<i64> {
         .next()
         .unwrap()
         .v)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::store::schema_release::DDL;
+    use diesel::connection::SimpleConnection;
+
+    #[test]
+    fn choosing_an_official_name_never_scans_every_name() {
+        #[derive(QueryableByName)]
+        struct Row {
+            #[diesel(sql_type = Text)]
+            detail: String,
+        }
+        let mut conn = SqliteConnection::establish(":memory:").unwrap();
+        conn.batch_execute(DDL).unwrap();
+        let sql = format!("EXPLAIN QUERY PLAN {}", OFFICIAL_NAME.replace('?', "1"));
+        let plan: Vec<Row> = diesel::sql_query(sql).load(&mut conn).unwrap();
+        let steps: Vec<_> = plan.iter().map(|row| row.detail.as_str()).collect();
+        let searches = steps
+            .iter()
+            .filter(|step| step.starts_with("SEARCH area_name USING"))
+            .count();
+        assert_eq!(searches, 2, "{steps:?}");
+        assert!(
+            !steps.iter().any(|step| step.starts_with("SCAN area_name")),
+            "{steps:?}"
+        );
+    }
 }

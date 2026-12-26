@@ -1,12 +1,19 @@
 //! GeoGenius: a versioned catalog of named geographic areas.
 
+pub mod catalog;
 pub mod error;
 pub mod geom;
 pub mod ids;
 pub mod keys;
+pub mod read;
 #[cfg(feature = "import")]
 pub mod relate;
+pub mod sql;
 pub mod store;
+#[cfg(feature = "test-hooks")]
+pub mod test_hooks;
+#[cfg(not(feature = "test-hooks"))]
+mod test_hooks;
 #[cfg(feature = "test-support")]
 pub mod testing;
 pub mod trigram;

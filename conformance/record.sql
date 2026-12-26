@@ -11,7 +11,7 @@ CREATE EXTENSION IF NOT EXISTS pg_trgm;
 SELECT json_agg(row_to_json(q) ORDER BY q.id)::text
 FROM (
   SELECT id, sliver, ST_Distance(probe::geography, geom::geography) AS distance_m
-  FROM (VALUES
+  FROM (SELECT * FROM (VALUES
     ('competing-edge', false, ST_SetSRID(ST_MakePoint(0,0),4326), ST_GeomFromText('POLYGON((1 0,2 0,2 2,0 2,0 1.001,1 1.001,1 0))',4326)),
     ('antimeridian-square', false, ST_SetSRID(ST_MakePoint(-179.5,0.5),4326), ST_GeomFromText('POLYGON((179 0,180 0,180 1,179 1,179 0))',4326)),
     ('north-of-45', false, ST_SetSRID(ST_MakePoint(0,46),4326), ST_GeomFromText('POLYGON((-10 40,10 40,10 45,-10 45,-10 40))',4326)),
@@ -20,12 +20,13 @@ FROM (
     ('inside-square', false, ST_SetSRID(ST_MakePoint(0.5,0.5),4326), ST_GeomFromText('POLYGON((0 0,1 0,1 1,0 1,0 0))',4326)),
     ('pole-near', false, ST_SetSRID(ST_MakePoint(0,89),4326), ST_GeomFromText('POLYGON((-1 89.5,1 89.5,1 89.8,-1 89.8,-1 89.5))',4326)),
     ('antimeridian-probe', false, ST_SetSRID(ST_MakePoint(180,0),4326), ST_GeomFromText('POLYGON((179 -0.5,179.5 -0.5,179.5 0.5,179 0.5,179 -0.5))',4326))
-  ) AS t(id, sliver, probe, geom)
+  ) AS named(id, sliver, probe, geom)
   UNION ALL
   SELECT 'grid-' || lon || '-' || lat, false,
          ST_SetSRID(ST_MakePoint(lon, lat),4326),
          ST_GeomFromText('POLYGON((0 0,2 0,2 2,0 2,0 0))',4326)
   FROM generate_series(-2, 4) AS lon, generate_series(-2, 4) AS lat
+  ) AS input
 ) AS q;
 \o
 
@@ -55,7 +56,7 @@ FROM (
               ELSE ST_Area(ST_CollectionExtract(ST_Intersection(a, b), 3)::geography) / ST_Area(b::geography) END AS child_coverage,
          ST_Covers(a, b) AS covers,
          ST_Relate(a, b) AS relate
-  FROM (VALUES
+  FROM (SELECT * FROM (VALUES
     ('covered-example', true,
       ST_GeomFromText('POLYGON((-11 30,11 30,11 45,0 45,-11 45,-11 30))',4326),
       ST_GeomFromText('POLYGON((-10 40,10 40,10 45,-10 45,-10 40))',4326)),
@@ -92,22 +93,13 @@ FROM (
     ('gap-shifted', false,
       ST_GeomFromText('POLYGON((100 45,100.99999999988358 45,100.99999999988358 46,100 46,100 45))',4326),
       ST_GeomFromText('POLYGON((101 45,102 45,102 46,101 46,101 45))',4326))
-  ) AS base(id, covered, a, b)
+  ) AS named(id, covered, a, b)
   UNION ALL
   SELECT 'shift-' || dx, false,
          ST_Translate(ST_GeomFromText('POLYGON((0 0,2 0,2 1,0 1,0 0))',4326), dx, 0),
-         ST_Translate(ST_GeomFromText('POLYGON((1 0,3 0,3 1,1 1,1 0))',4326), dx, 0),
-         ST_Area(ST_CollectionExtract(ST_Intersection(
-            ST_Translate(ST_GeomFromText('POLYGON((0 0,2 0,2 1,0 1,0 0))',4326), dx, 0),
-            ST_Translate(ST_GeomFromText('POLYGON((1 0,3 0,3 1,1 1,1 0))',4326), dx, 0)), 3)::geography),
-         NULL, NULL,
-         ST_Covers(
-            ST_Translate(ST_GeomFromText('POLYGON((0 0,2 0,2 1,0 1,0 0))',4326), dx, 0),
-            ST_Translate(ST_GeomFromText('POLYGON((1 0,3 0,3 1,1 1,1 0))',4326), dx, 0)),
-         ST_Relate(
-            ST_Translate(ST_GeomFromText('POLYGON((0 0,2 0,2 1,0 1,0 0))',4326), dx, 0),
-            ST_Translate(ST_GeomFromText('POLYGON((1 0,3 0,3 1,1 1,1 0))',4326), dx, 0))
+         ST_Translate(ST_GeomFromText('POLYGON((1 0,3 0,3 1,1 1,1 0))',4326), dx, 0)
   FROM generate_series(1, 16) AS dx
+  ) AS input
 ) AS q;
 \o
 

@@ -1,6 +1,7 @@
 //! Library errors.
 
-use crate::ids::ReleaseId;
+use crate::catalog::CandidateError;
+use crate::ids::{ReleaseId, RunId};
 use crate::uri::UriError;
 use std::path::PathBuf;
 
@@ -21,6 +22,22 @@ pub enum Error {
     Geometry(#[from] GeometryError),
     #[error("verification failed: {}", .0.join("; "))]
     Verification(Vec<String>),
+    #[error(transparent)]
+    Candidate(#[from] CandidateError),
+    #[error("{count} area keys belong to another collection (first: {area_key}, owned by {owner})")]
+    AreaKeyConflict {
+        area_key: String,
+        owner: String,
+        count: u64,
+    },
+    #[error("the catalog was opened read-only")]
+    ReadOnly,
+    #[error("the outcome of import run {run_id} is unknown: {cause}")]
+    OutcomeUnknown { run_id: RunId, cause: String },
+    #[error(
+        "an interrupted write must be rolled back first: open the catalog normally once, then try again"
+    )]
+    RecoveryRequired,
     #[error("release {release_id} is retired")]
     ReleaseRetired { release_id: ReleaseId },
     #[error("unsupported format version {found} (supported {supported})")]

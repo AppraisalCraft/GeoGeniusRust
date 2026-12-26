@@ -214,6 +214,10 @@ pub fn geographic_envelope(geom: &MultiPolygon<f64>) -> BBox {
 /// Boxes covering the geodesic circle. Two boxes when the circle crosses ±180.
 pub fn radius_boxes(lon: f64, lat: f64, radius_m: f64) -> Vec<BBox> {
     let geodesic = Geodesic::wgs84();
+    // The rim is sampled at whole degrees, so its widest longitude can fall half a degree
+    // between two samples. Samples of a circle wider by 1 / cos(0.5 degrees) reach past it;
+    // a whole degree leaves room for the ellipsoid.
+    let radius_m = radius_m / 1f64.to_radians().cos();
     let mut points = vec![(lon, lat)];
     let to_north: f64 = geodesic.inverse(lat, lon, 90.0, lon);
     let to_south: f64 = geodesic.inverse(lat, lon, -90.0, lon);

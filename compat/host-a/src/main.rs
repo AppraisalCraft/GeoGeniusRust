@@ -1,12 +1,10 @@
-use diesel::prelude::*;
+#[path = "../../join.rs"]
+mod join;
 
 fn main() {
-    let mut conn = SqliteConnection::establish(":memory:").expect("open :memory:");
-    diesel::sql_query(
-        "CREATE TABLE property (id INTEGER PRIMARY KEY, lon DOUBLE NOT NULL, lat DOUBLE NOT NULL, zip TEXT)",
-    )
-    .execute(&mut conn)
-    .expect("create property");
-    let version = geogenius::sqlite_version(&mut conn).expect("sqlite_version");
-    println!("{version}");
+    join::run(
+        "PRAGMA foreign_keys = ON;
+         PRAGMA busy_timeout = 5000;
+         PRAGMA journal_mode = WAL;",
+    );
 }

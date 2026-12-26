@@ -228,29 +228,61 @@ fn oracle_closest_haversine(geom: &MultiPolygon<f64>, probe: (f64, f64)) -> f64 
     best
 }
 
+/// Probes on every side, from the tropics to 80 degrees, against a plain polygon, one with
+/// a hole (probed from inside the hole as well) and one with two parts.
 #[test]
 fn closest_point_matches_a_spherical_oracle() {
-    let mut worst: f64 = 0.0;
-    for i in 0..200 {
-        let lon = -20.0 + (i % 20) as f64;
-        let lat = -10.0 + (i / 20) as f64 * 2.0;
-        let geom = polygon(&[
-            [lon, lat],
-            [lon + 0.05, lat],
-            [lon + 0.05, lat + 0.04],
-            [lon, lat + 0.04],
-            [lon, lat],
-        ]);
-        let probe = (lon - 0.02, lat - 0.02);
-        assert!(!covers_point(&geom, probe.0, probe.1));
-        let closest = closest_point(&geom, probe.0, probe.1);
-        let got = haversine_m(probe, closest);
-        let oracle = oracle_closest_haversine(&geom, probe);
-        let err = (got - oracle).abs();
-        worst = worst.max(err);
-        assert!(err <= 1.0, "case {i}: error {err} m, closest {closest:?}");
+    let square = |lon: f64, lat: f64, w: f64, h: f64| {
+        LineString(vec![
+            Coord { x: lon, y: lat },
+            Coord { x: lon + w, y: lat },
+            Coord {
+                x: lon + w,
+                y: lat + h,
+            },
+            Coord { x: lon, y: lat + h },
+            Coord { x: lon, y: lat },
+        ])
+    };
+    let mut checked = 0;
+    for lat in [-80.0, -45.0, 0.0, 30.0, 60.0, 80.0] {
+        let lon = 10.0;
+        let plain = Polygon::new(square(lon, lat, 0.05, 0.04), Vec::new());
+        let holed = Polygon::new(
+            square(lon, lat, 0.05, 0.04),
+            vec![square(lon + 0.01, lat + 0.01, 0.03, 0.02)],
+        );
+        let second = Polygon::new(square(lon + 0.07, lat, 0.02, 0.04), Vec::new());
+        for geom in [
+            MultiPolygon(vec![plain.clone()]),
+            MultiPolygon(vec![holed]),
+            MultiPolygon(vec![plain, second]),
+        ] {
+            for (dx, dy) in [
+                (-0.02, -0.02),
+                (0.02, -0.03),
+                (0.063, 0.013),
+                (0.11, 0.05),
+                (0.031, 0.06),
+                (-0.03, 0.021),
+                (0.017, 0.022),
+            ] {
+                let probe = (lon + dx, lat + dy);
+                if covers_point(&geom, probe.0, probe.1) {
+                    continue;
+                }
+                let closest = closest_point(&geom, probe.0, probe.1);
+                let err = haversine_m(probe, closest) - oracle_closest_haversine(&geom, probe);
+                assert!(
+                    err.abs() <= 1.0,
+                    "{probe:?}: error {err} m, closest {closest:?}"
+                );
+                checked += 1;
+            }
+        }
     }
-    assert!(worst <= 1.0, "worst spherical error {worst} m");
+    // Six probes are outside every shape, and one more is in the hole.
+    assert_eq!(checked, 6 * (6 * 3 + 1));
 }
 
 proptest! {

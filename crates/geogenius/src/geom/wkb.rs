@@ -50,7 +50,7 @@ fn polygon_from_trait(polygon: &impl geo_traits::PolygonTrait<T = f64>) -> Optio
 }
 
 fn ring_from_trait(ring: impl geo_traits::LineStringTrait<T = f64>) -> Option<LineString<f64>> {
-    let mut coords = Vec::new();
+    let mut coords = Vec::with_capacity(ring.num_coords());
     for coord in ring.coords() {
         coords.push(Coord {
             x: coord.x(),

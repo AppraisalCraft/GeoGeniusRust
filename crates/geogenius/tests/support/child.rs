@@ -14,6 +14,28 @@ pub fn ready() {
     }
 }
 
+fn command(job: &str) -> Command {
+    let mut command = Command::new(std::env::current_exe().unwrap());
+    command
+        .args(["--exact", "child_entry", "--nocapture"])
+        .env("GG_CHILD", job)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null());
+    command
+}
+
+/// Run a job that must end by aborting at a crash point.
+pub fn run_until_crash(job: &str) {
+    // An aborted process has no exit code on Unix, and 0xC0000409 on Windows. A failed test
+    // exits with 101 everywhere.
+    let status = command(job).status().expect("run child test process");
+    assert!(
+        !status.success() && status.code() != Some(101),
+        "{job} ended with {status} instead of crashing"
+    );
+}
+
 // The caller owns the child and kills or waits it; spawn only waits for readiness.
 #[allow(clippy::zombie_processes)]
 pub fn spawn(job: &str) -> Child {
@@ -26,13 +48,8 @@ pub fn spawn(job: &str) -> Child {
             .as_nanos()
     ));
     let _ = std::fs::remove_file(&ready_path);
-    let mut child = Command::new(std::env::current_exe().unwrap())
-        .args(["--exact", "child_entry", "--nocapture"])
-        .env("GG_CHILD", job)
+    let mut child = command(job)
         .env("GG_CHILD_READY", &ready_path)
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
         .spawn()
         .expect("spawn child test process");
     let start = Instant::now();

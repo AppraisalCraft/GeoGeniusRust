@@ -175,6 +175,55 @@ fn assertion_overwrites_measurement_for_the_same_pair() {
 }
 
 #[test]
+fn a_measurement_never_replaces_an_assertion() {
+    let (_dir, mut writer) = ready();
+    let parent = area_id(writer.connection(), "census:state:TX");
+    let child = area_id(writer.connection(), "census:county:201");
+    writer
+        .put_asserted_relations(&[AssertedRelation {
+            parent_area_key: "census:state:TX".into(),
+            child_area_key: "census:county:201".into(),
+            relation_type: RelationType::Contains,
+        }])
+        .unwrap();
+    let written = writer
+        .put_measured_relations(&[MeasuredRelation {
+            parent_area_id: parent,
+            child_area_id: child,
+            measurement: Measurement {
+                intersection_area_m2: 10.0,
+                parent_coverage: 0.2,
+                child_coverage: 0.4,
+                relation_type: RelationType::Overlaps,
+            },
+        }])
+        .unwrap();
+    assert_eq!(written, 0);
+    assert_eq!(
+        scalar_i64(
+            writer.connection(),
+            "SELECT count(*) AS v FROM relation
+             WHERE relation_type = 'contains' AND intersection_area_m2 IS NULL"
+        ),
+        1
+    );
+}
+
+#[test]
+fn artifact_origins_round_trip_as_text() {
+    use geogenius::writer::ArtifactOrigin;
+    for (origin, text) in [
+        (ArtifactOrigin::Downloaded, "downloaded"),
+        (ArtifactOrigin::Cached, "cached"),
+        (ArtifactOrigin::OperatorSupplied, "operator_supplied"),
+    ] {
+        assert_eq!(origin.as_str(), text);
+        assert_eq!(text.parse::<ArtifactOrigin>(), Ok(origin));
+    }
+    assert!("elsewhere".parse::<ArtifactOrigin>().is_err());
+}
+
+#[test]
 fn repeated_assertions_converge_to_one_row() {
     let (_dir, mut writer) = ready();
     let edge = AssertedRelation {

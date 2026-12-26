@@ -408,3 +408,40 @@ fn digest_ignores_attribute_order_and_number_spelling() {
     );
     assert_ne!(with(r#"{"a": 1}"#), with(r#"{"a": 2}"#));
 }
+
+#[test]
+fn finalize_refuses_when_the_journal_mode_does_not_change() {
+    let dir = TempDir::new().unwrap();
+    let mut writer = build(&dir.path().join("r1.ggr"), false);
+    // SQLite reports a refused change in its result row, not as an error.
+    writer.connection().batch_execute("BEGIN").unwrap();
+    let error = writer.finalize().unwrap_err();
+    assert!(error.to_string().contains("journal_mode"), "{error}");
+}
+
+#[test]
+fn digest_changes_with_one_coordinate_bit() {
+    let base = digest_with(|_| {});
+    let flipped = digest_with(|writer| {
+        #[derive(QueryableByName)]
+        struct Row {
+            #[diesel(sql_type = diesel::sql_types::Binary)]
+            geom: Vec<u8>,
+        }
+        let mut geom = diesel::sql_query("SELECT geom FROM boundary ORDER BY area_id LIMIT 1")
+            .load::<Row>(writer.connection())
+            .unwrap()
+            .remove(0)
+            .geom;
+        // The lowest bit of the last little-endian coordinate.
+        let at = geom.len() - 8;
+        geom[at] ^= 1;
+        diesel::sql_query(
+            "UPDATE boundary SET geom = ? WHERE area_id = (SELECT min(area_id) FROM boundary)",
+        )
+        .bind::<diesel::sql_types::Binary, _>(geom)
+        .execute(writer.connection())
+        .unwrap();
+    });
+    assert_ne!(flipped, base);
+}

@@ -236,3 +236,25 @@ proptest! {
         }
     }
 }
+
+/// Whole-degree bearings miss the widest longitude, by more the larger the circle.
+#[test]
+fn radius_boxes_cover_the_whole_rim() {
+    use geographiclib_rs::{DirectGeodesic, Geodesic};
+    let geodesic = Geodesic::wgs84();
+    for lon in [0.0, 100.0, 179.9] {
+        for lat in [0.0, 30.0, -45.0, 60.0, -75.0, 80.0, 89.0] {
+            for radius in [1.0, 25_000.0, 1_000_000.0, 2_000_000.0, 9_000_000.0] {
+                let boxes = radius_boxes(lon, lat, radius);
+                for step in 0..3_600 {
+                    let bearing = f64::from(step) * 0.1 + 0.03;
+                    let (y, x): (f64, f64) = geodesic.direct(lat, lon, bearing, radius);
+                    assert!(
+                        boxes.iter().any(|b| b.contains_point(x, y)),
+                        "centre ({lon}, {lat}) radius {radius} bearing {bearing}: ({x}, {y}) {boxes:?}"
+                    );
+                }
+            }
+        }
+    }
+}

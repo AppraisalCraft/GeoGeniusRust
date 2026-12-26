@@ -103,7 +103,7 @@ fn exact_covers(poly: &Polygon<i64>, x: i64, y: i64) -> bool {
         && poly
             .interiors()
             .iter()
-            .all(|hole| !ring_covers_strict(hole, x, y))
+            .all(|hole| on_ring(hole, x, y) || !ring_covers_strict(hole, x, y))
 }
 
 fn ring_covers(ring: &LineString<i64>, x: i64, y: i64) -> bool {
@@ -133,37 +133,40 @@ fn on_ring(ring: &LineString<i64>, x: i64, y: i64) -> bool {
 }
 
 proptest! {
+    /// Triangles of any slope, with and without a hole, probed on a half-unit lattice that
+    /// includes vertices and points exactly on edges.
     #[test]
     fn covers_agrees_with_exact_reference(
-        x0 in 0i64..4,
-        y0 in 0i64..4,
-        w in 1i64..4,
-        h in 1i64..4,
-        px in 0i64..16,
-        py in 0i64..16,
+        corners in proptest::array::uniform3((0i64..12, 0i64..12)),
+        hole in any::<bool>(),
+        px in 0i64..26,
+        py in 0i64..26,
     ) {
-        let ring = LineString(vec![
-            Coord { x: x0, y: y0 },
-            Coord { x: x0 + w, y: y0 },
-            Coord { x: x0 + w, y: y0 + h },
-            Coord { x: x0, y: y0 + h },
-            Coord { x: x0, y: y0 },
-        ]);
-        let poly = Polygon::new(ring, Vec::new());
-        let probe_x = px as f64 + 0.5;
-        let probe_y = py as f64 + 0.5;
+        let [a, b, c] = corners;
+        let twice_area = (b.0 - a.0) * (c.1 - a.1) - (c.0 - a.0) * (b.1 - a.1);
+        prop_assume!(twice_area != 0);
+        let ring = |points: [(i64, i64); 3]| {
+            let mut coords: Vec<_> = points.iter().map(|p| Coord { x: p.0, y: p.1 }).collect();
+            coords.push(coords[0]);
+            LineString(coords)
+        };
+        // Everything times six, so that a hole halfway to the centroid has whole coordinates.
+        let outer = corners.map(|p| (p.0 * 6, p.1 * 6));
+        let centre = (2 * (a.0 + b.0 + c.0), 2 * (a.1 + b.1 + c.1));
+        let inner = corners.map(|p| (3 * p.0 + centre.0 / 2, 3 * p.1 + centre.1 / 2));
+        let holes = if hole { vec![ring(inner)] } else { Vec::new() };
+        let exact = Polygon::new(ring(outer), holes);
+        let floats = |ring: &LineString<i64>| {
+            LineString(ring.0.iter().map(|c| Coord { x: c.x as f64, y: c.y as f64 }).collect())
+        };
         let geom = MultiPolygon(vec![Polygon::new(
-            LineString(poly.exterior().coords().map(|c| Coord { x: c.x as f64, y: c.y as f64 }).collect()),
-            Vec::new(),
+            floats(exact.exterior()),
+            exact.interiors().iter().map(floats).collect(),
         )]);
-        // Half-integer probes are never on an integer edge, so strict interior equals covers.
-        let expected = exact_covers(&poly, px, py) || on_ring(poly.exterior(), px, py);
-        let _ = expected;
-        let scaled = Polygon::new(
-            LineString(poly.exterior().coords().map(|c| Coord { x: c.x * 2, y: c.y * 2 }).collect()),
-            Vec::new(),
+        let probe = (px * 3 - 3, py * 3 - 3);
+        prop_assert_eq!(
+            covers_point(&geom, probe.0 as f64, probe.1 as f64),
+            exact_covers(&exact, probe.0, probe.1)
         );
-        let expected = exact_covers(&scaled, px * 2 + 1, py * 2 + 1);
-        prop_assert_eq!(covers_point(&geom, probe_x, probe_y), expected);
     }
 }

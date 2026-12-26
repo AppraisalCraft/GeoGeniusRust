@@ -420,11 +420,11 @@ fn rules_agree_with_plain_overlay_where_they_must() {
                     ])],
                 )]),
             };
-            let child = if kind == 5 {
-                rect(0.7, 0.7, 1.2, 1.2)
-            } else {
-                child
-            };
+            // The holed square as a child, and as a parent of a square over its hole.
+            let over_hole = rect(shift, 0.7, shift + 0.5, 1.2);
+            if kind == 5 {
+                rules_case(child.clone(), over_hole)?;
+            }
             rules_case(parent, child)
         })
         .unwrap();

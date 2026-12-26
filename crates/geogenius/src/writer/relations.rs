@@ -31,11 +31,24 @@ pub enum ArtifactOrigin {
 }
 
 impl ArtifactOrigin {
-    fn as_str(self) -> &'static str {
+    pub fn as_str(self) -> &'static str {
         match self {
             Self::Downloaded => "downloaded",
             Self::Cached => "cached",
             Self::OperatorSupplied => "operator_supplied",
+        }
+    }
+}
+
+impl std::str::FromStr for ArtifactOrigin {
+    type Err = ();
+
+    fn from_str(value: &str) -> std::result::Result<Self, Self::Err> {
+        match value {
+            "downloaded" => Ok(Self::Downloaded),
+            "cached" => Ok(Self::Cached),
+            "operator_supplied" => Ok(Self::OperatorSupplied),
+            _ => Err(()),
         }
     }
 }
@@ -102,7 +115,8 @@ pub(crate) fn put_measured_relations(
                 "a relation cannot name the same area twice".into(),
             ));
         }
-        diesel::sql_query(
+        // An asserted relation has no measurements and always wins.
+        written += diesel::sql_query(
             "INSERT INTO relation (
                 parent_area_id, child_area_id, relation_type,
                 intersection_area_m2, parent_coverage, child_coverage
@@ -111,7 +125,8 @@ pub(crate) fn put_measured_relations(
                 relation_type = excluded.relation_type,
                 intersection_area_m2 = excluded.intersection_area_m2,
                 parent_coverage = excluded.parent_coverage,
-                child_coverage = excluded.child_coverage",
+                child_coverage = excluded.child_coverage
+             WHERE relation.intersection_area_m2 IS NOT NULL",
         )
         .bind::<BigInt, _>(row.parent_area_id)
         .bind::<BigInt, _>(row.child_area_id)
@@ -119,8 +134,7 @@ pub(crate) fn put_measured_relations(
         .bind::<Double, _>(row.measurement.intersection_area_m2)
         .bind::<Double, _>(row.measurement.parent_coverage)
         .bind::<Double, _>(row.measurement.child_coverage)
-        .execute(writer.connection())?;
-        written += 1;
+        .execute(writer.connection())? as u64;
     }
     Ok(written)
 }

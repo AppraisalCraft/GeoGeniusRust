@@ -182,7 +182,7 @@ fn pragma_i64(conn: &mut SqliteConnection, name: &str) -> Result<i64> {
     Ok(diesel::sql_query(sql).load::<Row>(conn)?.remove(0).v)
 }
 
-fn pragma_text(conn: &mut SqliteConnection, name: &str) -> Result<String> {
+pub(crate) fn pragma_text(conn: &mut SqliteConnection, name: &str) -> Result<String> {
     #[derive(QueryableByName)]
     struct Row {
         #[diesel(sql_type = Text)]

@@ -94,6 +94,13 @@ pub(crate) fn upsert_areas(writer: &mut ReleaseWriter, areas: &[AreaInput]) -> R
             )));
         }
         let key = compose_area_key(&area.authority_key, &area.area_type_key, &area.code);
+        if let Some((lon, lat)) = area.centroid
+            && !((-180.0..=180.0).contains(&lon) && (-90.0..=90.0).contains(&lat))
+        {
+            return Err(Error::InvalidArgument(format!(
+                "centroid ({lon}, {lat}) of {key} is not a longitude and latitude"
+            )));
+        }
         let entry = reduced.entry(key).or_insert_with(|| ReducedArea {
             authority_key: area.authority_key.clone(),
             area_type_key: area.area_type_key.clone(),

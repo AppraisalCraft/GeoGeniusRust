@@ -730,3 +730,64 @@ fn sources_record_every_declared_field() {
             .is_err()
     );
 }
+
+#[test]
+fn impossible_centroids_are_refused_by_area_key() {
+    let dir = TempDir::new().unwrap();
+    let (mut writer, _) = open_writer(&dir);
+    declare(&mut writer);
+    for centroid in [
+        (200.0, 40.0),
+        (40.0, -100.0),
+        (f64::NAN, 1.0),
+        (1.0, f64::INFINITY),
+    ] {
+        let error = writer
+            .upsert_areas(&[area("bad", Some(centroid), serde_json::json!({}))])
+            .unwrap_err();
+        assert!(matches!(error, geogenius::Error::InvalidArgument(_)));
+        assert!(error.to_string().contains("acme:county:bad"), "{error}");
+    }
+}
+
+#[test]
+fn a_failed_commit_leaves_the_writer_usable() {
+    use diesel::connection::SimpleConnection;
+    let dir = TempDir::new().unwrap();
+    let (mut writer, _) = open_writer(&dir);
+    declare(&mut writer);
+    let failed = writer.transaction(|writer| {
+        writer
+            .connection()
+            .batch_execute(
+                "PRAGMA defer_foreign_keys = ON;
+                 INSERT INTO area_code (area_id, code_type, code_value) VALUES (999, 'x', '1');",
+            )
+            .map_err(Into::into)
+    });
+    assert!(failed.is_err());
+    // A writer still inside the failed transaction would refuse to finalize.
+    writer.finalize().unwrap();
+}
+
+#[test]
+fn built_at_is_utc_with_microseconds() {
+    let dir = TempDir::new().unwrap();
+    let (mut writer, _) = open_writer(&dir);
+    #[derive(QueryableByName)]
+    struct Row {
+        #[diesel(sql_type = diesel::sql_types::Text)]
+        value: String,
+        #[diesel(sql_type = diesel::sql_types::Double)]
+        age_seconds: f64,
+    }
+    let row = diesel::sql_query(
+        "SELECT value, (julianday('now') - julianday(value)) * 86400.0 AS age_seconds
+         FROM meta WHERE key = 'built_at'",
+    )
+    .get_result::<Row>(writer.connection())
+    .unwrap();
+    assert_eq!(row.value.len(), "2026-01-02T03:04:05.000006Z".len());
+    assert!(row.value.ends_with('Z'));
+    assert!(row.age_seconds.abs() < 60.0, "{}", row.value);
+}

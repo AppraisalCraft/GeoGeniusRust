@@ -1,7 +1,8 @@
 //! Paths under a catalog root.
 
-use crate::error::{Error, Result};
+use crate::error::Result;
 use crate::ids::RunId;
+use crate::uri::file_uri;
 use std::path::{Path, PathBuf};
 
 /// A catalog directory and its artifact cache.
@@ -14,16 +15,8 @@ pub struct Layout {
 impl Layout {
     pub fn new(root: impl AsRef<Path>) -> Result<Self> {
         let root = root.as_ref();
-        if is_unc(root) {
-            return Err(Error::InvalidArgument(
-                "UNC paths are not supported".to_string(),
-            ));
-        }
-        if !root.is_absolute() {
-            return Err(Error::InvalidArgument(
-                "catalog root must be an absolute path".to_string(),
-            ));
-        }
+        // Refuses exactly the paths SQLite could not be given later.
+        file_uri(root, "")?;
         let root = root.to_path_buf();
         let cache = root.join("cache");
         Ok(Self { root, cache })
@@ -74,10 +67,4 @@ impl Layout {
         }
         Ok(())
     }
-}
-
-fn is_unc(path: &Path) -> bool {
-    let text = path.to_string_lossy();
-    let slashed = text.replace('\\', "/");
-    slashed.starts_with("//")
 }

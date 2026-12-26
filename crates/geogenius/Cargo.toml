@@ -18,6 +18,7 @@ tier-b = []
 diesel = { version = "2.4", default-features = false, features = ["sqlite", "returning_clauses_for_sqlite_3_35"] }
 rayon = { version = "1.12", optional = true }
 geo = { version = "0.34", default-features = false, features = ["spade"] }
+i_overlay = "9.5"
 geographiclib-rs = "0.2.7"
 geo-traits = "0.3"
 geo-types = "0.7"
@@ -34,7 +35,7 @@ libsqlite3-sys = { version = ">=0.38.2, <0.41", default-features = false }
 [dev-dependencies]
 tempfile = "3.27"
 serde = { version = "1", features = ["derive"] }
-serde_json = "1"
+serde_json = { version = "1", features = ["arbitrary_precision"] }
 proptest = "1.12"
 
 [[test]]

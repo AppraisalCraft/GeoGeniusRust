@@ -466,7 +466,7 @@ Spec 8.4.
   - `geom::overlay::measure_pair(parent: &MultiPolygon<f64>, parent_area_m2: f64, child: &MultiPolygon<f64>, child_area_m2: f64) -> (Option<Measurement>, MeasurePath)` — the same rules without preparing
   - `geom::overlay::measure_by_overlay(parent, parent_area_m2, child, child_area_m2) -> Option<Measurement>` — the third rule only, always intersecting; for tests and tier B
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
 
 ```rust
 #[test] fn golden_classification_cases() { /* classification.json: thresholds, near_threshold, the three pair cases */ }
@@ -505,14 +505,14 @@ Spec 8.4.
 #[test] fn parent_measurer_is_usable_from_many_threads_when_each_builds_its_own() { /* std::thread::scope, 8 threads, same results */ }
 ```
 
-- [ ] **Step 2: Run to see them fail.**
-- [ ] **Step 3: Implement.**
+- [x] **Step 2: Run to see them fail.**
+- [x] **Step 3: Implement.**
   - Intersection: `i_overlay::core::overlay::Overlay::<i64>` with `IntOverlayOptions { preserve_input_collinear: true, preserve_output_collinear: true, ogc: true, output_direction: CounterClockwise, min_output_area: 0 }`, the intersect rule, and the fill rule `geo`'s own `BooleanOps::intersection` uses (`geo 0.34.0, src/algorithm/bool_ops/mod.rs`). Coordinates in: `(degrees * SCALE_UNITS_PER_DEGREE).round() as i64`; out: divide by the scale; then `geo::Orient`. Do not call `geo::BooleanOps` (32-bit engine, per-call scale, collinear vertices dropped).
   - Measuring a pair, in this order: either area ≤ 0 → `(None, ZeroArea)`; `geo::Relate` — interiors do not intersect → `(None, NoInteriorContact)`; parent covers child → `Covered` with intersection = child area, child coverage = 1.0, parent coverage = (child area / parent area) clamped; otherwise intersect, measure with `area_m2`, clamp both coverages to 0..1 (`Overlay`). When that area is 0, intersect once more at `RETRY_UNITS_PER_DEGREE`: a positive area is measured the same way (`OverlayRetried`), otherwise `(None, Unresolved)` (spec 8.4). `intersection`, `intersection_area_m2` and `measure_by_overlay` apply the same retry.
   - `ParentMeasurer` holds a `geo::PreparedGeometry` of the parent; `measure_pair` relates without preparing.
   - Fill in `intersection.json` in `golden_postgis.rs`.
-- [ ] **Step 4: Run.** PASS. **Stop and report** if the 64-bit engine cannot be driven as described, or `golden_overlay_cases` or `intersection_keeps_collinear_vertices` cannot pass with it: give the failing case. Do not fall back to `BooleanOps` silently.
-- [ ] **Step 5: Checkpoint.** Suggested message: `feat: Measure and classify how two boundaries overlap`.
+- [x] **Step 4: Run.** PASS. **Stop and report** if the 64-bit engine cannot be driven as described, or `golden_overlay_cases` or `intersection_keeps_collinear_vertices` cannot pass with it: give the failing case. Do not fall back to `BooleanOps` silently.
+- [x] **Step 5: Checkpoint.** Suggested message: `feat: Measure and classify how two boundaries overlap`.
 
 ---
 

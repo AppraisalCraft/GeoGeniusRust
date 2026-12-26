@@ -234,9 +234,169 @@ fn area_matches_postgis() {
     }
 }
 
+fn rect_poly(min_x: f64, min_y: f64, max_x: f64, max_y: f64) -> MultiPolygon<f64> {
+    polygon(
+        &[
+            [min_x, min_y],
+            [max_x, min_y],
+            [max_x, max_y],
+            [min_x, max_y],
+            [min_x, min_y],
+        ],
+        &[],
+    )
+}
+
+fn intersection_input(id: &str) -> Option<(MultiPolygon<f64>, MultiPolygon<f64>, bool)> {
+    let known = match id {
+        "covered-example" => Some((
+            polygon(
+                &[
+                    [-11.0, 30.0],
+                    [11.0, 30.0],
+                    [11.0, 45.0],
+                    [0.0, 45.0],
+                    [-11.0, 45.0],
+                    [-11.0, 30.0],
+                ],
+                &[],
+            ),
+            polygon(
+                &[
+                    [-10.0, 40.0],
+                    [10.0, 40.0],
+                    [10.0, 45.0],
+                    [-10.0, 45.0],
+                    [-10.0, 40.0],
+                ],
+                &[],
+            ),
+            true,
+        )),
+        "half-overlap" => Some((
+            rect_poly(0.0, 0.0, 2.0, 1.0),
+            rect_poly(1.0, 0.0, 3.0, 1.0),
+            false,
+        )),
+        "exact-touch" => Some((
+            rect_poly(0.0, 0.0, 1.0, 1.0),
+            rect_poly(1.0, 0.0, 2.0, 1.0),
+            false,
+        )),
+        "contained" => Some((
+            rect_poly(0.0, 0.0, 4.0, 4.0),
+            rect_poly(1.0, 1.0, 2.0, 2.0),
+            false,
+        )),
+        "overlap-strip" => Some((
+            rect_poly(0.0, 0.0, 1.0000000001164153, 1.0),
+            rect_poly(1.0, 0.0, 2.0, 1.0),
+            false,
+        )),
+        "gap" => Some((
+            rect_poly(0.0, 0.0, 0.9999999998835847, 1.0),
+            rect_poly(1.0, 0.0, 2.0, 1.0),
+            false,
+        )),
+        "overlap-strip-wide" => Some((
+            rect_poly(-59.0, 0.0, 1.0000000001164153, 1.0),
+            rect_poly(1.0, 0.0, 2.0, 1.0),
+            false,
+        )),
+        "exact-touch-wide" => Some((
+            rect_poly(-59.0, 0.0, 1.0, 1.0),
+            rect_poly(1.0, 0.0, 2.0, 1.0),
+            false,
+        )),
+        "gap-wide" => Some((
+            rect_poly(-59.0, 0.0, 0.9999999998835847, 1.0),
+            rect_poly(1.0, 0.0, 2.0, 1.0),
+            false,
+        )),
+        "overlap-strip-shifted" => Some((
+            rect_poly(100.0, 45.0, 101.00000000011642, 46.0),
+            rect_poly(101.0, 45.0, 102.0, 46.0),
+            false,
+        )),
+        "exact-touch-shifted" => Some((
+            rect_poly(100.0, 45.0, 101.0, 46.0),
+            rect_poly(101.0, 45.0, 102.0, 46.0),
+            false,
+        )),
+        "gap-shifted" => Some((
+            rect_poly(100.0, 45.0, 100.99999999988358, 46.0),
+            rect_poly(101.0, 45.0, 102.0, 46.0),
+            false,
+        )),
+        _ => None,
+    };
+    if known.is_some() {
+        return known;
+    }
+    let dx: f64 = id.strip_prefix("shift-")?.parse().ok()?;
+    Some((
+        rect_poly(dx, 0.0, dx + 2.0, 1.0),
+        rect_poly(dx + 1.0, 0.0, dx + 3.0, 1.0),
+        false,
+    ))
+}
+
 #[test]
 fn intersection_matches_postgis() {
-    require_recorded("intersection.json");
+    let recorded = load("intersection.json");
+    for case in recorded.as_array().unwrap() {
+        let id = case["id"].as_str().unwrap();
+        let (parent, child, covered) =
+            intersection_input(id).unwrap_or_else(|| panic!("unknown intersection case {id}"));
+        let parent_area = geogenius::geom::geodesic::area_m2(&parent);
+        let child_area = geogenius::geom::geodesic::area_m2(&child);
+        let (measurement, _) =
+            geogenius::geom::overlay::measure_pair(&parent, parent_area, &child, child_area);
+        let postgis_area = case["intersection_area_m2"].as_f64();
+        if covered {
+            let measurement = measurement.expect(id);
+            println!(
+                "{id}: library coverage {}, PostGIS coverage {:?}, relate {}",
+                measurement.child_coverage,
+                case["child_coverage"].as_f64(),
+                case["relate"]
+            );
+            assert_eq!(measurement.relation_type.as_str(), "contains");
+            assert_eq!(measurement.child_coverage, 1.0);
+            continue;
+        }
+        let postgis_area = postgis_area.unwrap_or(0.0);
+        if postgis_area == 0.0 {
+            assert!(measurement.is_none(), "{id}");
+            continue;
+        }
+        let measurement = measurement.unwrap_or_else(|| panic!("{id} expected a relation"));
+        let area_tol = 1.0_f64.max(postgis_area.abs() * 1e-6);
+        assert!(
+            (measurement.intersection_area_m2 - postgis_area).abs() <= area_tol,
+            "{id} area"
+        );
+        if let Some(parent_coverage) = case["parent_coverage"].as_f64() {
+            let tol = 1e-6_f64.max(1.0 / parent_area);
+            assert!(
+                (measurement.parent_coverage - parent_coverage).abs() <= tol,
+                "{id} parent coverage"
+            );
+        }
+        if let Some(child_coverage) = case["child_coverage"].as_f64() {
+            let tol = 1e-6_f64.max(1.0 / child_area);
+            assert!(
+                (measurement.child_coverage - child_coverage).abs() <= tol,
+                "{id} child coverage"
+            );
+            if !geogenius::geom::overlay::near_threshold(measurement.child_coverage)
+                && measurement.intersection_area_m2 >= 1.0
+            {
+                let expected = geogenius::geom::overlay::classify(child_coverage);
+                assert_eq!(measurement.relation_type, expected, "{id} class");
+            }
+        }
+    }
 }
 
 #[test]

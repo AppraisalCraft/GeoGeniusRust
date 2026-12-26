@@ -96,3 +96,24 @@ Closest-point path: `geo::HaversineClosestPoint` per ring, candidates compared b
 `distance.json` and `area.json` comparison bodies are written. They still fail until tier B is recorded. No result is claimed to agree with PostGIS.
 
 Windows and macOS: not yet confirmed on Windows/macOS.
+
+## Task 6
+
+Local checks on this machine, Rust 1.97.0:
+
+| Check | Result |
+|---|---|
+| `cargo test -p geogenius --test geom_overlay` | pass (17 tests) |
+| `cargo test --workspace` | pass |
+| clippy `-D warnings` and `cargo fmt --check` | pass |
+| wasm32 build, `--no-default-features` | pass |
+
+The 64-bit `i_overlay` 9.5.0 engine was driven as the plan describes. `golden_overlay_cases` and `intersection_keeps_collinear_vertices` passed. No `BooleanOps` fallback was used.
+
+Covered example: path `Covered`, child coverage exactly 1. `measure_by_overlay` child coverage was 0.9576510428146944.
+
+`classification.json` case `coverage-below-0.999` is the decimal `0.9989999999999999`. `serde_json`'s default float parser reads that token as `0.999`. The test parses the raw token with Rust's `f64` parser, which yields the largest `f64` below `0.999`. The golden file was not changed.
+
+`intersection.json` comparison body is written and still fails until tier B is recorded. No result is claimed to agree with PostGIS.
+
+Windows and macOS: not yet confirmed on Windows/macOS.

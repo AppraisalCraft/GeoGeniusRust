@@ -414,6 +414,7 @@ dependencies = [
  "geo-traits",
  "geo-types",
  "geographiclib-rs",
+ "i_overlay",
  "libsqlite3-sys",
  "proptest",
  "rayon",

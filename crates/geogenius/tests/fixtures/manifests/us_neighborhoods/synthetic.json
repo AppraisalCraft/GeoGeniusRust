@@ -1,0 +1,41 @@
+{
+  "collection": "us_neighborhoods",
+  "release": "synthetic",
+  "provider": "zillow_neighborhoods",
+  "requires_geometry": true,
+  "authorities": [
+    {
+      "key": "zillow",
+      "name": "Zillow"
+    }
+  ],
+  "area_types": [
+    {
+      "key": "neighborhood",
+      "rank": 50
+    }
+  ],
+  "sources": [
+    {
+      "source_key": "zillow:neighborhoods",
+      "license": "CC-BY-SA-3.0",
+      "release_key": "synthetic",
+      "artifacts": [
+        {
+          "logical_name": "aa",
+          "format": "shapefile",
+          "url": "https://example.invalid/neighborhoods-aa.zip",
+          "sha256": "8888888888888888888888888888888888888888888888888888888888888888",
+          "bytes": 1000
+        },
+        {
+          "logical_name": "bb",
+          "format": "shapefile",
+          "url": "https://example.invalid/neighborhoods-bb.zip",
+          "sha256": "9999999999999999999999999999999999999999999999999999999999999999",
+          "bytes": 1000
+        }
+      ]
+    }
+  ]
+}

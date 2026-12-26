@@ -10,12 +10,18 @@ mod armed {
 
     thread_local! {
         static CRASH: RefCell<Option<String>> = const { RefCell::new(None) };
+        static FAIL: RefCell<Option<String>> = const { RefCell::new(None) };
         static CALLBACKS: RefCell<HashMap<String, Callback>> = RefCell::new(HashMap::new());
     }
 
     /// Abort the process when this thread reaches the named crash point.
     pub fn set_crash_point(name: &str) {
         CRASH.with(|crash| *crash.borrow_mut() = Some(name.to_string()));
+    }
+
+    /// Make the named operation fail the next time this thread starts it, once.
+    pub fn set_fail_point(name: &str) {
+        FAIL.with(|fail| *fail.borrow_mut() = Some(name.to_string()));
     }
 
     /// Run `f` the next time this thread reaches the named point, once.
@@ -29,6 +35,13 @@ mod armed {
         }
     }
 
+    pub fn fail_point(name: &'static str) -> std::io::Result<()> {
+        if FAIL.with(|fail| fail.borrow_mut().take_if(|armed| armed == name).is_some()) {
+            return Err(std::io::Error::other(name));
+        }
+        Ok(())
+    }
+
     pub fn point(name: &'static str) {
         // Taken out first, so that the callback may pass the same point.
         let callback = CALLBACKS.with(|callbacks| callbacks.borrow_mut().remove(name));
@@ -39,10 +52,15 @@ mod armed {
 }
 
 #[cfg(feature = "test-hooks")]
-pub use armed::{crash_point, on, point, set_crash_point};
+pub use armed::{crash_point, fail_point, on, point, set_crash_point, set_fail_point};
 
 #[cfg(not(feature = "test-hooks"))]
 pub(crate) fn crash_point(_name: &'static str) {}
 
 #[cfg(not(feature = "test-hooks"))]
 pub(crate) fn point(_name: &'static str) {}
+
+#[cfg(all(feature = "import", not(feature = "test-hooks")))]
+pub(crate) fn fail_point(_name: &'static str) -> std::io::Result<()> {
+    Ok(())
+}

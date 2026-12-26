@@ -32,7 +32,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@1.97.0
-      - run: cargo test -p geogenius --features test-hooks --test hooks_lifecycle
+      - run: >-
+          cargo test -p geogenius --features test-hooks,test-support
+          --test hooks_lifecycle --test hooks_import --test import_crash
 
   musl:
     runs-on: ubuntu-latest
@@ -53,6 +55,35 @@ jobs:
       - run: sqlite3 --version
       - run: cargo test -p geogenius --no-default-features
       - run: cargo test -p geogenius --no-default-features --features import
+
+  tls:
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - ubuntu-latest
+          - windows-latest
+          - macos-latest
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.97.0
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libssl-dev
+      - name: import alone brings no TLS and no HTTP client
+        run: |
+          tree=$(cargo tree -p geogenius --no-default-features --features bundled,import -e normal --prefix none)
+          if grep -E '^(aws-lc-sys|ring|openssl-sys|reqwest) ' <<<"$tree"; then exit 1; fi
+      - name: download-native-tls brings only the platform's TLS
+        run: |
+          tree=$(cargo tree -p geogenius --no-default-features --features bundled,download-native-tls -e normal --prefix none)
+          grep -E '^reqwest ' <<<"$tree"
+          if grep -E '^(aws-lc-sys|aws-lc-rs|rustls) ' <<<"$tree"; then exit 1; fi
+      - run: cargo test -p geogenius --no-default-features --features bundled,download-native-tls --test download
+      - run: cargo test -p geogenius --features download-native-tls --test download
 
   compat:
     runs-on: ubuntu-latest

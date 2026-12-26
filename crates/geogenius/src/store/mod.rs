@@ -1,5 +1,6 @@
 //! Catalog files on disk.
 
+pub(crate) mod cached;
 pub mod conn;
 pub mod layout;
 pub mod lock;

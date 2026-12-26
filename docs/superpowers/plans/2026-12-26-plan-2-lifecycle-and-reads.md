@@ -155,7 +155,7 @@ Spec 6.1, 7.1, 7.2 (statuses), 7.4. Ports candidate registration (`SQL1:3910-434
 - [x] **Step 3: Implement.**
   - `begin_run`: the order of spec 7.1's table inside one `BEGIN IMMEDIATE` transaction. The run id is generated first and its lock taken exclusively before the transaction commits. Liveness of an existing run uses `is_live`. Read `SQL1:4020-4052` and `4170-4229` before writing the checks.
   - `finish_run`: exactly the four steps of spec 7.4. Step 1 calls `inspect_release(guard.release_path())` with no registry transaction open. Step 2 attaches the file to the registry connection with `attach_database(&file_uri(path, "mode=ro&immutable=1")?, ...)`. Step 3's ownership check and claim are two set statements, not a loop. If `COMMIT` returns an error, read the run back as spec 7.4 says.
-- [ ] **Step 4: Run.** PASS. **[CI]** the child-process tests on Windows and macOS.
+- [x] **Step 4: Run.** PASS. **[CI]** the child-process tests on Windows and macOS.
 - [x] **Step 5: Checkpoint.** Suggested message: `feat: Register, run and finish import attempts atomically`.
 
 ---
@@ -220,7 +220,7 @@ Spec 7.1 (retry), 7.4 (crash table), 7.5 (`await_run`).
 
 - [x] **Step 2: Run to see them fail.**
 - [x] **Step 3: Implement.** `retry_run` follows spec 7.1's table and transaction; its cleanup of the old attempt uses the cleanup rule of spec 7.6 (Task 4 generalises it; here it is a private function in `runs.rs`). Add CI job `crash`: `cargo test -p geogenius --features test-hooks --test hooks_lifecycle` on Linux, Windows and macOS.
-- [ ] **Step 4: Run.** PASS locally. **[CI]** `hooks_lifecycle.rs` on Windows and macOS. If SQLite leaves no hot journal at `finish.before_commit` on some platform (the journal can still be in memory), make the test's precondition explicit — assert the `-journal` file exists before calling `inspect` — and choose the crash moment that produces one; do not delete the test.
+- [x] **Step 4: Run.** PASS locally. **[CI]** `hooks_lifecycle.rs` on Windows and macOS. If SQLite leaves no hot journal at `finish.before_commit` on some platform (the journal can still be in memory), make the test's precondition explicit — assert the `-journal` file exists before calling `inspect` — and choose the crash moment that produces one; do not delete the test.
 - [x] **Step 5: Checkpoint.** Suggested message: `feat: Retry and await runs; prove crash recovery`.
 
 ---
@@ -337,7 +337,7 @@ Added to `tests/hooks_lifecycle.rs`:
 
 - [x] **Step 2: Run to see them fail.**
 - [x] **Step 3: Implement** spec 7.6 as written: the reader's four steps; the one cleanup function (take the lock exclusively without waiting; re-read the registry; record a non-terminal run failed; delete the work directory; delete the file unless a completed, unretired release names the run; drop the lock; leave the lock file) used by `gc`, `retire_releases` and `retry_run`; liveness only for non-terminal runs. In inspect mode `plan_gc` uses `is_free` and `is_live`, which create nothing.
-- [ ] **Step 4: Run.** PASS. **[CI]** `gc_skips_live_import_and_open_reader` and `retire_deletes_unpinned_files_and_defers_pinned_ones` on Windows and macOS.
+- [x] **Step 4: Run.** PASS. **[CI]** `gc_skips_live_import_and_open_reader` and `retire_deletes_unpinned_files_and_defers_pinned_ones` on Windows and macOS.
 - [x] **Step 5: Checkpoint.** Suggested message: `feat: Pin releases for readers and clean up safely`.
 
 ---
@@ -637,7 +637,7 @@ Spec 9.3 and Appendix B.
 - [x] **Step 2: Run to see them fail.**
 - [x] **Step 3: Implement** with `SqliteConnection::attach_database` and `detach_database` and `file_uri(path, "mode=ro&immutable=1")`; do not build `ATTACH` strings and do not call `set_attach_write_enabled`. Detaching, for each alias in reverse order: read `PRAGMA database_list`; if the alias is absent or names another file, keep the pin (`std::mem::forget`) and remember an error; otherwise `detach_database`; on failure keep the pin and remember the error. If plan 1 Task 1 recorded that the schema-qualified `table!` macro failed, replace `attached_tables!` with documented `sql_query` helpers and say so in the hand-off.
 - [x] **Step 4: Extend both compat programs.** Each builds a small release with the public API (`begin_run`, `ReleaseWriter`, `finish_run`), creates the `property` and `area_projection` tables of Appendix B on its own connection configured with that host's pragmas, runs the R*Tree join, the typed join and the projection join inside `with_attached`, compares each with the Rust API, and exits non-zero on any difference. The `compat` CI job runs them; they are the proof under Diesel `=2.4.1` and `=2.4.0`. The `system-sqlite` job runs `tests/sql_join.rs` against the system library.
-- [ ] **Step 5: Run.** PASS locally, both compat programs exit 0. **[CI]** on Windows and macOS.
+- [x] **Step 5: Run.** PASS locally, both compat programs exit 0. **[CI]** on Windows and macOS.
 - [x] **Step 6: Checkpoint.** Suggested message: `feat: Join host tables with an attached release`.
 
 ---
@@ -668,7 +668,7 @@ As plan 1's: local results; CI-confirmed results with the run's URL; what is unc
 
 ## Execution notes
 
-- The open steps wait for CI on Windows and macOS.
+- The [CI] steps passed on Linux, Windows and macOS at `3bcb766`: https://github.com/AppraisalCraft/GeoGeniusRust/actions/runs/51998148911.
 - Where the code was written before its tests, step 2 was replaced by breaking the code on purpose and checking that a test fails: 17 places in the catalog and 32 in the reads, the joins and the name writer. All were caught in the end but one, which changes no result (`IN ()` finds nothing in SQLite, like the early return it replaced). Three of them first needed a new or stronger test.
 - `tests/read_releases.rs` was added from the Elixir version's `published_test.exs`, `test_cascade.sql` and `boundary_concurrency_test.exs`: every read against an explicit release and retired areas, blank seeds, and reading while others publish, retire and delete.
 - Not tested: `finish_run` when SQLite cannot say whether the commit happened (`Error::OutcomeUnknown`).

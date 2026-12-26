@@ -296,3 +296,50 @@ A third run, with a load in between, had a 99th percentile of 6.49 ms for `areas
 `cargo test -p geogenius --no-default-features --features bundled` passes. `cargo tree` for the same features, without dev-dependencies, has no `tokio`, `rayon` or `reqwest`. The wasm32 build without default features passes; nothing has been run on wasm32.
 
 Both host programs (Diesel 2.4.1 and 2.4.0) build a release, join it with their own tables in three ways, and agree with the Rust API.
+
+# Plan 3
+
+## An import of national shape (Task 13)
+
+`cargo run --release -p geogenius-us-providers --example national -- generate <dir> 1`, then `-- import <dir>`: shapefiles made from `national(1.0, 1)` (one `state`, one `county`, one `zcta` and 56 `place_<ss>` archives with 69,711 polygons), 109,000 made-up cities and 41,500 made-up ZIPs, 348 MB of files in all, already in the cache. Not published, default options, 10 threads. Machine: Apple M5, 10 cores, 32 GiB, macOS 26.6.1, Rust 1.97.0.
+
+**Other programs kept the machine busy throughout**, with a one-minute load average between 22 and 46. The times are therefore upper bounds, and differ by up to a factor of two between equal runs. Take them again on an idle machine before comparing them with anything.
+
+| | Elixir, real data, 8 GB machine | Rust, synthetic data, before | after |
+|---|---|---|---|
+| Total | 76 min | 220 s | 126 s |
+| Downloading (copies from the cache) | | 0.4 s | 0.6 s |
+| Staging, 220,211 rows | | 5.2 s | 7.9 s |
+| Normalizing | | 77.8 s | 36.8 s |
+| Relating | 48 min | 96.7 s | 50.7 s |
+| Indexing | | 2.2 s | 0.7 s |
+| Verifying, and finishing the run | | 37.7 s | 29.3 s |
+| Transaction of `finish_run` | | 0.09 s | 0.16 s |
+| Peak resident memory | about 807 MB | 716 MiB | 716 MiB |
+| Largest work directory | about 2.7 GB | 1,005 MiB | 1,021 MiB |
+| Release file | | 1,077 MiB | 1,077 MiB |
+
+The two columns for Rust are the same import before and after the change below. In rows per second, the later run staged about 28,000 and normalized about 6,000. The data and the machines differ from those of the Elixir run, so the first column only shows the scale.
+
+`RelateStats`: 69,711 parents, 238,810 pairs, 16,605 without interior contact, 113,740 covered, 108,465 overlaid, none retried or unresolved; 113,740 `contains`, 20,926 `mostly_contains`, 87,539 `overlaps`. These are the 222,205 relations that plan 1 measured. Another 301,000 were asserted.
+
+Against the limits of the plan:
+
+- Total time, peak memory (limit 2 GB) and the finishing transaction (limit 5 s) are far inside theirs.
+- `relating` took 96.7 s, and plan 1's benchmark of the same rebuild (27.2 s when it was recorded) took 89.9 s right after it, under the same load. That is 8 % more, and the import also wrote the asserted relations. No miss (limit 25 %).
+- Memory, half scale against full scale: the peak was 191 to 208 MiB against 343 to 361 MiB in normalizing, and 504 to 553 MiB against 710 to 716 MiB in relating. **So the peaks do grow with the scale, and why was not measured.** In some runs memory fell back to 36 to 86 MiB by the end of these phases, which speaks against something being kept for each row. The generator also gives states more vertices at a larger scale, so the largest shapes, and what their overlays need, grow too. That is the likely cause and is not proven.
+
+### The limits hold
+
+At scale 0.5 with `page_bytes`, `emit.bytes`, `relate.wave_bytes` and `relate.chunk_bytes` divided by 8, the structural digest is the same as with the defaults.
+
+| Counter | Default limit | Peak, scale 1 | Limit / 8 | Peak, scale 0.5 |
+|---|---|---|---|---|
+| Bytes buffered by a staging sink | 16,777,216 | 16,301,962 | 2,097,152 | 2,097,119 |
+| Bytes of a relation wave | 268,435,456 | 268,433,890 | 33,554,432 | 33,553,174 |
+
+Peak resident memory was 273 MiB, against 566 MiB with the default limits.
+
+### What the measurement found
+
+While normalizing, SQLite spent much of its time parsing: `diesel::sql_query` prepares its statement again on every call, and the writer has several statements for each row. `src/store/cached.rs` is a raw query that Diesel's own statement cache accepts, and the writer and the staging file now use it. The structural digests at both scales are the same as before.

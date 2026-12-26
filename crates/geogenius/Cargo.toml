@@ -8,9 +8,22 @@ description = "A versioned catalog of named geographic areas for Rust and SQLite
 repository = "https://github.com/AppraisalCraft/GeoGeniusRust"
 
 [features]
-default = ["bundled", "import"]
+default = ["bundled", "download"]
 bundled = ["libsqlite3-sys/bundled"]
-import = ["dep:rayon"]
+import = [
+    "dep:csv",
+    "dep:rayon",
+    "dep:serde",
+    "dep:shapefile",
+    "dep:tempfile",
+    "dep:tokio",
+    "dep:tokio-util",
+    "dep:tracing",
+    "dep:zip",
+]
+# Downloads over HTTPS with rustls, or with the platform's own TLS.
+download = ["import", "dep:reqwest", "reqwest/rustls"]
+download-native-tls = ["import", "dep:reqwest", "reqwest/native-tls"]
 test-support = ["import"]
 tier-b = []
 # Test only: named crash points and callbacks inside catalog operations.
@@ -18,9 +31,11 @@ test-hooks = []
 
 [dependencies]
 diesel = { version = "2.4", default-features = false, features = ["sqlite", "returning_clauses_for_sqlite_3_35"] }
+csv = { version = "1.4", optional = true }
 rayon = { version = "1.12", optional = true }
 geo = { version = "0.34", default-features = false, features = ["spade"] }
 i_overlay = "9.5"
+reqwest = { version = "0.13.5", optional = true, default-features = false }
 geographiclib-rs = "0.2.7"
 geo-traits = "0.3"
 geo-types = "0.7"
@@ -28,8 +43,15 @@ thiserror = "2"
 time = { version = "0.3.55", features = ["formatting", "macros", "parsing"] }
 uuid = { version = "1", features = ["v4"] }
 wkb = "0.9"
-serde_json = "1"
+serde = { version = "1", optional = true, features = ["derive"] }
+serde_json = { version = "1", features = ["float_roundtrip"] }
 sha2 = "0.11"
+shapefile = { version = "0.9", optional = true, features = ["encoding_rs"] }
+tempfile = { version = "3.27", optional = true }
+tokio = { version = "1", optional = true, features = ["rt", "sync", "time"] }
+tokio-util = { version = "0.7.16", optional = true }
+tracing = { version = "0.1", optional = true, default-features = false, features = ["std"] }
+zip = { version = "9.10", optional = true, default-features = false, features = ["deflate-flate2-zlib-rs"] }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 uuid = { version = "1", features = ["v4", "js"] }
@@ -43,10 +65,64 @@ serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["arbitrary_precision", "preserve_order"] }
 proptest = "1.12"
 rayon = "1.12"
+tokio = { version = "1", features = ["fs", "macros", "net", "rt", "rt-multi-thread", "time"] }
+tracing = { version = "0.1", default-features = false, features = ["std"] }
 
 [[test]]
 name = "golden_postgis"
 required-features = ["tier-b"]
+
+[[test]]
+name = "artifact_cache"
+required-features = ["import"]
+
+[[test]]
+name = "artifact_resolve"
+required-features = ["import"]
+
+[[test]]
+name = "download"
+required-features = ["import"]
+
+[[test]]
+name = "hooks_import"
+required-features = ["test-hooks", "test-support"]
+
+[[test]]
+name = "import_async"
+required-features = ["test-support"]
+
+[[test]]
+name = "import_crash"
+required-features = ["test-hooks", "test-support"]
+
+[[test]]
+name = "import_engine"
+required-features = ["test-support"]
+
+[[test]]
+name = "manifest"
+required-features = ["import"]
+
+[[test]]
+name = "provider_csv"
+required-features = ["import"]
+
+[[test]]
+name = "provider_geojson"
+required-features = ["import"]
+
+[[test]]
+name = "provider_shapefile"
+required-features = ["test-support"]
+
+[[test]]
+name = "provider_simplemaps"
+required-features = ["import"]
+
+[[test]]
+name = "staging"
+required-features = ["import"]
 
 [[test]]
 name = "hooks_lifecycle"

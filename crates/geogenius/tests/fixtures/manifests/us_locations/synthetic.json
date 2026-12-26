@@ -1,0 +1,191 @@
+{
+  "collection": "us_locations",
+  "release": "synthetic",
+  "provider": "census_tiger",
+  "requires_geometry": false,
+  "source_date": "2025-09-01",
+  "authorities": [
+    {
+      "key": "census",
+      "name": "U.S. Census Bureau"
+    },
+    {
+      "key": "simplemaps",
+      "name": "SimpleMaps"
+    },
+    {
+      "key": "usps",
+      "name": "U.S. Postal Service"
+    }
+  ],
+  "area_types": [
+    {
+      "key": "state",
+      "rank": 10,
+      "requires_geometry": true
+    },
+    {
+      "key": "postal_region",
+      "rank": 15,
+      "requires_geometry": false
+    },
+    {
+      "key": "county",
+      "rank": 20,
+      "requires_geometry": true
+    },
+    {
+      "key": "place",
+      "rank": 30,
+      "requires_geometry": true
+    },
+    {
+      "key": "cdp",
+      "rank": 31,
+      "requires_geometry": true
+    },
+    {
+      "key": "city",
+      "rank": 32
+    },
+    {
+      "key": "zcta",
+      "rank": 40,
+      "requires_geometry": true
+    },
+    {
+      "key": "zip",
+      "rank": 41
+    }
+  ],
+  "options": {
+    "non_census_state_area_type": "postal_region"
+  },
+  "sources": [
+    {
+      "source_key": "census:tiger2025_state",
+      "license": "public-domain",
+      "release_key": "2025",
+      "artifacts": [
+        {
+          "logical_name": "state",
+          "format": "shapefile",
+          "url": "https://example.invalid/tl_2025_state.zip",
+          "sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+          "bytes": 1000,
+          "members": [
+            "tl_2025_state.shp",
+            "tl_2025_state.shx",
+            "tl_2025_state.dbf",
+            "tl_2025_state.prj"
+          ]
+        }
+      ]
+    },
+    {
+      "source_key": "census:tiger2025_county",
+      "license": "public-domain",
+      "release_key": "2025",
+      "artifacts": [
+        {
+          "logical_name": "county",
+          "format": "shapefile",
+          "url": "https://example.invalid/tl_2025_county.zip",
+          "sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+          "bytes": 1000,
+          "members": [
+            "tl_2025_county.shp",
+            "tl_2025_county.shx",
+            "tl_2025_county.dbf",
+            "tl_2025_county.prj"
+          ]
+        }
+      ]
+    },
+    {
+      "source_key": "census:tiger2025_zcta",
+      "license": "public-domain",
+      "release_key": "2025",
+      "artifacts": [
+        {
+          "logical_name": "zcta",
+          "format": "shapefile",
+          "url": "https://example.invalid/tl_2025_zcta.zip",
+          "sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+          "bytes": 1000,
+          "members": [
+            "tl_2025_zcta.shp",
+            "tl_2025_zcta.shx",
+            "tl_2025_zcta.dbf",
+            "tl_2025_zcta.prj"
+          ]
+        }
+      ]
+    },
+    {
+      "source_key": "census:tiger2025_place",
+      "license": "public-domain",
+      "release_key": "2025",
+      "artifacts": [
+        {
+          "logical_name": "place_01",
+          "format": "shapefile",
+          "url": "https://example.invalid/tl_2025_place_01.zip",
+          "sha256": "4444444444444444444444444444444444444444444444444444444444444444",
+          "bytes": 1000,
+          "members": [
+            "tl_2025_place_01.shp",
+            "tl_2025_place_01.shx",
+            "tl_2025_place_01.dbf",
+            "tl_2025_place_01.prj"
+          ]
+        },
+        {
+          "logical_name": "place_02",
+          "format": "shapefile",
+          "url": "https://example.invalid/tl_2025_place_02.zip",
+          "sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+          "bytes": 1000,
+          "members": [
+            "tl_2025_place_02.shp",
+            "tl_2025_place_02.shx",
+            "tl_2025_place_02.dbf",
+            "tl_2025_place_02.prj"
+          ]
+        }
+      ]
+    },
+    {
+      "source_key": "simplemaps:uscities",
+      "provider": "simplemaps",
+      "license": "commercial",
+      "release_key": "2025-09",
+      "artifacts": [
+        {
+          "logical_name": "uscities",
+          "format": "csv",
+          "operator_supplied": true,
+          "cache_key": "us_locations/synthetic/uscities.csv",
+          "sha256": "6666666666666666666666666666666666666666666666666666666666666666",
+          "bytes": 1000
+        }
+      ]
+    },
+    {
+      "source_key": "simplemaps:uszips",
+      "provider": "simplemaps",
+      "license": "commercial",
+      "release_key": "2025-09",
+      "artifacts": [
+        {
+          "logical_name": "uszips",
+          "format": "csv",
+          "operator_supplied": true,
+          "cache_key": "us_locations/synthetic/uszips.csv",
+          "sha256": "7777777777777777777777777777777777777777777777777777777777777777",
+          "bytes": 1000
+        }
+      ]
+    }
+  ]
+}

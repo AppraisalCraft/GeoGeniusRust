@@ -3,6 +3,7 @@
 use super::ReleaseWriter;
 use crate::error::{Error, Result};
 use crate::keys::{compose_area_key, require_non_blank, validate_key};
+use crate::store::cached::cached_sql;
 use crate::trigram::{normalize, trigrams};
 use diesel::prelude::*;
 use diesel::sql_types::{BigInt, Double, Integer, Nullable, Text};
@@ -135,7 +136,7 @@ pub(crate) fn upsert_areas(writer: &mut ReleaseWriter, areas: &[AreaInput]) -> R
                     Some((lon, lat)) => (Some(lon), Some(lat), 1),
                     None => (None, None, 0),
                 };
-                diesel::sql_query(
+                cached_sql(
                     "INSERT INTO area (
                         area_key, authority_id, area_type_id, code, official_name,
                         centroid_lon, centroid_lat, centroid_given, attributes
@@ -157,7 +158,7 @@ pub(crate) fn upsert_areas(writer: &mut ReleaseWriter, areas: &[AreaInput]) -> R
                 } else {
                     (current.lon, current.lat, current.given)
                 };
-                diesel::sql_query(
+                cached_sql(
                     "UPDATE area SET centroid_lon = ?, centroid_lat = ?, centroid_given = ?, attributes = ?
                      WHERE area_key = ?",
                 )
@@ -201,7 +202,7 @@ pub(crate) fn put_names(writer: &mut ReleaseWriter, names: &[NameInput]) -> Resu
         }
         let grams = trigrams(&name.name);
         let name_norm = normalize(&name.name);
-        diesel::sql_query(
+        cached_sql(
             "INSERT INTO area_name (area_id, name, kind, locale, name_norm, trigram_count)
              VALUES (?, ?, ?, ?, ?, ?)",
         )
@@ -214,7 +215,7 @@ pub(crate) fn put_names(writer: &mut ReleaseWriter, names: &[NameInput]) -> Resu
         .execute(writer.connection())?;
         let name_id = last_id(writer)?;
         for gram in grams {
-            diesel::sql_query("INSERT INTO name_trigram (trigram, name_id) VALUES (?, ?)")
+            cached_sql("INSERT INTO name_trigram (trigram, name_id) VALUES (?, ?)")
                 .bind::<Text, _>(&gram)
                 .bind::<BigInt, _>(name_id)
                 .execute(writer.connection())?;
@@ -244,7 +245,7 @@ pub(crate) fn put_codes(writer: &mut ReleaseWriter, codes: &[CodeInput]) -> Resu
                 code.area_key
             )));
         };
-        diesel::sql_query(
+        cached_sql(
             "INSERT INTO area_code (area_id, code_type, code_value) VALUES (?, ?, ?)
              ON CONFLICT(area_id, code_type, code_value) DO NOTHING",
         )
@@ -274,14 +275,14 @@ fn refresh_official_name(writer: &mut ReleaseWriter, area_id: i64) -> Result<()>
         #[diesel(sql_type = Text)]
         v: String,
     }
-    let selected = diesel::sql_query(OFFICIAL_NAME)
+    let selected = cached_sql(OFFICIAL_NAME)
         .bind::<BigInt, _>(area_id)
         .bind::<BigInt, _>(area_id)
         .load::<Row>(writer.connection())?
         .into_iter()
         .next()
         .map(|row| row.v);
-    diesel::sql_query("UPDATE area SET official_name = ? WHERE id = ?")
+    cached_sql("UPDATE area SET official_name = ? WHERE id = ?")
         .bind::<Nullable<Text>, _>(selected.as_deref())
         .bind::<BigInt, _>(area_id)
         .execute(writer.connection())?;
@@ -295,7 +296,7 @@ fn existing_name(writer: &mut ReleaseWriter, area_id: i64, name: &NameInput) -> 
         v: i64,
     }
     let rows = if let Some(locale) = name.locale.as_deref() {
-        diesel::sql_query(
+        cached_sql(
             "SELECT count(*) AS v FROM area_name
              WHERE area_id = ? AND kind = ? AND name = ? AND locale = ?",
         )
@@ -305,7 +306,7 @@ fn existing_name(writer: &mut ReleaseWriter, area_id: i64, name: &NameInput) -> 
         .bind::<Text, _>(locale)
         .load::<Row>(writer.connection())?
     } else {
-        diesel::sql_query(
+        cached_sql(
             "SELECT count(*) AS v FROM area_name
              WHERE area_id = ? AND kind = ? AND name = ? AND locale IS NULL",
         )
@@ -333,7 +334,7 @@ fn lookup_area(writer: &mut ReleaseWriter, area_key: &str) -> Result<Option<Stor
         #[diesel(sql_type = Integer)]
         given: i32,
     }
-    Ok(diesel::sql_query(
+    Ok(cached_sql(
         "SELECT centroid_lon AS lon, centroid_lat AS lat, centroid_given AS given
          FROM area WHERE area_key = ?",
     )
@@ -348,13 +349,13 @@ fn lookup_area(writer: &mut ReleaseWriter, area_key: &str) -> Result<Option<Stor
     }))
 }
 
-fn lookup_id(writer: &mut ReleaseWriter, sql: &str, key: &str) -> Result<Option<i64>> {
+fn lookup_id(writer: &mut ReleaseWriter, sql: &'static str, key: &str) -> Result<Option<i64>> {
     #[derive(QueryableByName)]
     struct Row {
         #[diesel(sql_type = BigInt)]
         v: i64,
     }
-    Ok(diesel::sql_query(sql)
+    Ok(cached_sql(sql)
         .bind::<Text, _>(key)
         .load::<Row>(writer.connection())?
         .into_iter()
@@ -368,7 +369,7 @@ fn last_id(writer: &mut ReleaseWriter) -> Result<i64> {
         #[diesel(sql_type = BigInt)]
         v: i64,
     }
-    Ok(diesel::sql_query("SELECT last_insert_rowid() AS v")
+    Ok(cached_sql("SELECT last_insert_rowid() AS v")
         .load::<Row>(writer.connection())?
         .into_iter()
         .next()

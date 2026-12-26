@@ -1,11 +1,19 @@
-//! Little-endian ISO WKB for multipolygons.
+//! Little-endian ISO WKB.
 
 use crate::error::GeometryError;
+#[cfg(feature = "import")]
+use geo_traits::to_geo::ToGeoGeometry;
 use geo_traits::{CoordTrait, GeometryTrait, MultiPolygonTrait};
+#[cfg(feature = "import")]
+use geo_types::Geometry;
 use geo_types::{Coord, LineString, MultiPolygon, Polygon};
+#[cfg(feature = "import")]
+use std::borrow::Cow;
 use wkb::Endianness;
 use wkb::reader::read_wkb;
 use wkb::writer::{WriteOptions, write_multi_polygon};
+#[cfg(feature = "import")]
+use wkb::writer::{geometry_wkb_size, write_geometry};
 
 /// Encode a multipolygon as little-endian ISO WKB.
 pub fn encode(geom: &MultiPolygon<f64>) -> Vec<u8> {
@@ -15,6 +23,49 @@ pub fn encode(geom: &MultiPolygon<f64>) -> Vec<u8> {
     };
     write_multi_polygon(&mut bytes, geom, &options).expect("WKB write to a Vec cannot fail");
     bytes
+}
+
+/// The `wkb` crate writes these three wrongly (0.9.3 leaves out the length of a rectangle's
+/// ring), so they become the types that WKB has for them.
+#[cfg(feature = "import")]
+fn plain(geom: &Geometry<f64>) -> Cow<'_, Geometry<f64>> {
+    match geom {
+        Geometry::Line(line) => Cow::Owned(LineString::from(line).into()),
+        Geometry::Rect(rect) => Cow::Owned(rect.to_polygon().into()),
+        Geometry::Triangle(triangle) => Cow::Owned(triangle.to_polygon().into()),
+        Geometry::GeometryCollection(items) => Cow::Owned(Geometry::GeometryCollection(
+            items.iter().map(|item| plain(item).into_owned()).collect(),
+        )),
+        _ => Cow::Borrowed(geom),
+    }
+}
+
+/// Encode a geometry of any type. Lines, rectangles and triangles come back as line strings and
+/// polygons.
+#[cfg(feature = "import")]
+pub(crate) fn encode_any(geom: &Geometry<f64>) -> Vec<u8> {
+    let geom = &*plain(geom);
+    let mut bytes = Vec::with_capacity(geometry_wkb_size(geom));
+    let options = WriteOptions {
+        endianness: Endianness::LittleEndian,
+    };
+    write_geometry(&mut bytes, geom, &options).expect("WKB write to a Vec cannot fail");
+    bytes
+}
+
+/// How many bytes `encode_any` gives.
+#[cfg(feature = "import")]
+pub(crate) fn encoded_len(geom: &Geometry<f64>) -> usize {
+    geometry_wkb_size(&*plain(geom))
+}
+
+/// Decode a geometry of any type.
+#[cfg(feature = "import")]
+pub(crate) fn decode_any(bytes: &[u8]) -> Result<Geometry<f64>, GeometryError> {
+    read_wkb(bytes)
+        .map_err(|error| GeometryError::Wkb(error.to_string()))?
+        .try_to_geometry()
+        .ok_or_else(|| GeometryError::Wkb("WKB is an empty point".into()))
 }
 
 /// Decode little-endian or big-endian WKB into a multipolygon.

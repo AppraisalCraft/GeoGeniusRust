@@ -3,6 +3,7 @@
 use super::ReleaseWriter;
 use crate::error::{Error, Result};
 use crate::geom::overlay::{Measurement, RelationType};
+use crate::store::cached::cached_sql;
 use diesel::prelude::*;
 use diesel::sql_types::{BigInt, Double, Nullable, Text};
 
@@ -79,7 +80,7 @@ pub(crate) fn put_asserted_relations(
         last.insert((parent, child), edge.relation_type);
     }
     for ((parent, child), relation_type) in &last {
-        diesel::sql_query(
+        cached_sql(
             "INSERT INTO relation (
                 parent_area_id, child_area_id, relation_type,
                 intersection_area_m2, parent_coverage, child_coverage
@@ -99,7 +100,7 @@ pub(crate) fn put_asserted_relations(
 }
 
 pub(crate) fn delete_measured_relations(writer: &mut ReleaseWriter) -> Result<u64> {
-    let deleted = diesel::sql_query("DELETE FROM relation WHERE intersection_area_m2 IS NOT NULL")
+    let deleted = cached_sql("DELETE FROM relation WHERE intersection_area_m2 IS NOT NULL")
         .execute(writer.connection())?;
     Ok(deleted as u64)
 }
@@ -116,7 +117,7 @@ pub(crate) fn put_measured_relations(
             ));
         }
         // An asserted relation has no measurements and always wins.
-        written += diesel::sql_query(
+        written += cached_sql(
             "INSERT INTO relation (
                 parent_area_id, child_area_id, relation_type,
                 intersection_area_m2, parent_coverage, child_coverage
@@ -150,13 +151,12 @@ pub(crate) fn retire_area(
             "successor must not be the area itself".into(),
         ));
     }
-    let changed = diesel::sql_query(
-        "UPDATE area SET retired_at = ?, successor_area_key = ? WHERE area_key = ?",
-    )
-    .bind::<Text, _>(retired_at)
-    .bind::<Nullable<Text>, _>(successor_area_key)
-    .bind::<Text, _>(area_key)
-    .execute(writer.connection())?;
+    let changed =
+        cached_sql("UPDATE area SET retired_at = ?, successor_area_key = ? WHERE area_key = ?")
+            .bind::<Text, _>(retired_at)
+            .bind::<Nullable<Text>, _>(successor_area_key)
+            .bind::<Text, _>(area_key)
+            .execute(writer.connection())?;
     if changed == 0 {
         return Err(Error::NotFound(format!(
             "query returned no rows for area key {area_key}"
@@ -183,7 +183,7 @@ pub(crate) fn record_observations(
             #[diesel(sql_type = Nullable<Text>)]
             origin: Option<String>,
         }
-        let row = diesel::sql_query(
+        let row = cached_sql(
             "SELECT expected_sha256, expected_bytes, observed_sha256, observed_bytes, origin
              FROM artifact WHERE logical_name = ?",
         )
@@ -215,7 +215,7 @@ pub(crate) fn record_observations(
                 observation.logical_name
             )));
         }
-        diesel::sql_query(
+        cached_sql(
             "UPDATE artifact SET observed_sha256 = ?, observed_bytes = ?, origin = ? WHERE logical_name = ?",
         )
         .bind::<Text, _>(&observation.sha256)
@@ -233,7 +233,7 @@ fn area_id(writer: &mut ReleaseWriter, area_key: &str) -> Result<i64> {
         #[diesel(sql_type = BigInt)]
         v: i64,
     }
-    diesel::sql_query("SELECT id AS v FROM area WHERE area_key = ?")
+    cached_sql("SELECT id AS v FROM area WHERE area_key = ?")
         .bind::<Text, _>(area_key)
         .load::<Row>(writer.connection())?
         .into_iter()

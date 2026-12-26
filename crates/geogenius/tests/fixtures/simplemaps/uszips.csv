@@ -1,0 +1,6 @@
+"zip","lat","lng","city","state_id","state_name","zcta","parent_zcta","population","county_fips","county_name","county_weights","county_names_all","county_fips_all","imprecise","military","timezone"
+"99001","42.3602","-96.7587","Fernbridge","VT","Vermont","TRUE","","0","50101","Fernbridge County","{""50101"": 100}","Fernbridge County","50101","FALSE","FALSE","America/Chicago"
+"99002","43.1000","-95.2000","Whistlecreek","OK","Oklahoma","TRUE","","0","40401","Southridge County","{""40401"": 93.26, ""40402"": 6.74}","Southridge County|Northgate County","40401|40402","FALSE","FALSE","America/Chicago"
+"99009","","","APO","AE","","FALSE","","0","","","","","","FALSE","TRUE",""
+"99070","8.5000","150.2000","Example Atoll","FM","Coral Compact","FALSE","99071","0","","","","","","FALSE","FALSE","Pacific/Testzone"
+"99041","38.9547","-77.4474","Riverrun","DC","District of Columbia","TRUE","","0","51107","Riverrun County","{""51107"": 100}","Riverrun County","51107","FALSE","FALSE","America/New_York"

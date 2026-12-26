@@ -83,7 +83,7 @@ Spec 11.1, 11.3. Ports `EX/lib/geo_genius/manifest.ex`, `provider.ex`, `provider
 - Produces:
   - `Manifest` — fields are private; there is no way to hold one that has not been validated. Built by `Manifest::from_json(text: &str, providers: &ProviderRegistry) -> Result<Manifest>`, `Manifest::from_value(value: serde_json::Value, providers: &ProviderRegistry) -> Result<Manifest>` (the in-memory route; same validation) or `Manifest::load(collection: &str, release: &str, dirs: &[PathBuf], providers: &ProviderRegistry) -> Result<Manifest>`. Accessors: `collection()`, `collection_name()`, `description()`, `release()`, `provider()`, `requires_geometry() -> bool`, `source_date()`, `authorities() -> &[AuthorityDecl]`, `area_types() -> &[AreaTypeDecl]`, `sources() -> &[Source]`, `options() -> &serde_json::Map<String, serde_json::Value>`.
   - `Source { pub source_key: String, pub provider: String, pub license: String, pub attribution: Option<String>, pub release_key: String, pub source_date: Option<String>, pub artifacts: Vec<Artifact> }`; `Artifact { pub logical_name: String, pub url: Option<String>, pub operator_supplied: bool, pub format: String, pub required: bool, pub sha256: String, pub bytes: i64, pub members: Vec<String>, pub cache_key: Option<String> }` (read-only views handed out by `sources()`)
-  - `Manifest::to_json(&self) -> String` (canonical); `Manifest::sha256(&self) -> String`; `Manifest::artifact(&self, logical_name: &str) -> Option<(&Source, &Artifact)>`; `Manifest::artifacts_in_order(&self) -> Vec<(&Source, &Artifact)>` (by logical name); `Manifest::narrowed_to(&self, source_key: &str) -> Manifest` (the same manifest with only that source); `Manifest::candidate(&self) -> Candidate`; `Manifest::source_inputs(&self) -> Vec<SourceInput>`
+  - `Manifest::to_json(&self) -> String` (canonical); `Manifest::sha256(&self) -> String`; `Manifest::artifact(&self, logical_name: &str) -> Option<(&Source, &Artifact)>`; `Manifest::artifacts_in_order(&self) -> Vec<(&Source, &Artifact)>` (by logical name); `Manifest::narrowed_to(&self, source: &Source) -> Manifest` (the same manifest with only that source; two sources can have one key); `Manifest::candidate(&self) -> Candidate`; `Manifest::source_inputs(&self) -> Vec<SourceInput>`
   - `Error::Manifest { path: Option<PathBuf>, reason: String }`
   - `StagedRow { pub artifact: String, pub payload: serde_json::Map<String, serde_json::Value>, pub geometry: Option<geo_types::Geometry<f64>> }`
   - `Area { pub authority_key: String, pub area_type_key: String, pub code: String, pub centroid: Option<(f64, f64)>, pub geometry: Option<geo_types::Geometry<f64>>, pub names: Vec<Name>, pub codes: Vec<Code>, pub attributes: serde_json::Map<String, serde_json::Value> }` with `Area::key(&self) -> String`; `Name { pub name: String, pub kind: NameKind, pub locale: Option<String> }`; `Code { pub code_type: String, pub code_value: String }`
@@ -108,9 +108,9 @@ Spec 11.1, 11.3. Ports `EX/lib/geo_genius/manifest.ex`, `provider.ex`, `provider
   - `ProviderRegistry` (`Clone`): `new()`, `with_builtins()`, `register(&mut self, name: &str, provider: Arc<dyn Provider>)`, `get(&self, name: &str) -> Option<Arc<dyn Provider>>`, `names() -> Vec<String>`. Built-ins are added by Tasks 5–8; a later registration under the same name replaces it (`EX/lib/geo_genius/config.ex:146-147`).
   - `fields::presence(value: Option<&serde_json::Value>) -> Option<String>`; `fields::option_str`, `fields::option_str_list`; `fields::option_code_fields(options, key: &str, field_key: &str) -> std::result::Result<Vec<(String, String)>, String>` reading a list of `{"type": T, <field_key>: F}` objects
 
-- [ ] **Step 1: Write the fixtures.** `us_locations/synthetic.json` and `us_neighborhoods/synthetic.json` follow the shapes in spec Appendix B exactly (provider names `census_tiger` and `zillow_neighborhoods`, source keys containing `:`, an operator-supplied CSV with a `cache_key`, the eight area types with `city` and `zip` omitting `requires_geometry`, and no `options` key in the neighborhoods file), with `example.invalid` URLs.
+- [x] **Step 1: Write the fixtures.** `us_locations/synthetic.json` and `us_neighborhoods/synthetic.json` follow the shapes in spec Appendix B exactly (provider names `census_tiger` and `zillow_neighborhoods`, source keys containing `:`, an operator-supplied CSV with a `cache_key`, the eight area types with `city` and `zip` omitting `requires_geometry`, and no `options` key in the neighborhoods file), with `example.invalid` URLs.
 
-- [ ] **Step 2: Write the failing tests.** Error text follows Elixir's (`manifest.ex:375-740`) with Rust value formatting:
+- [x] **Step 2: Write the failing tests.** Error text follows Elixir's (`manifest.ex:375-740`) with Rust value formatting:
 
 ```rust
 #[test] fn loads_a_valid_manifest_and_round_trips() { /* from_json(to_json(m)) has the same to_json and sha256 */ }
@@ -160,10 +160,12 @@ Spec 11.1, 11.3. Ports `EX/lib/geo_genius/manifest.ex`, `provider.ex`, `provider
 #[test] fn code_fields_are_objects_not_pairs() { /* [{"type":"fips","property":"GEOID"}] ok; [["fips","GEOID"]] -> Err naming the option (manifest_options.ex:95-115) */ }
 ```
 
-- [ ] **Step 3: Run to see them fail.** `cargo test -p geogenius --test manifest`.
-- [ ] **Step 4: Implement** with `serde_json::Value` walked by hand in the validation order of `manifest.ex:289-340`, so each error names its field; do not rely on serde's derive errors.
-- [ ] **Step 5: Run.** PASS.
-- [ ] **Step 6: Checkpoint.** Suggested message: `feat: Load and validate import manifests; define the provider contract`.
+- [x] **Step 3: Run to see them fail.** `cargo test -p geogenius --test manifest`.
+- [x] **Step 4: Implement** with `serde_json::Value` walked by hand in the validation order of `manifest.ex:289-340`, so each error names its field; do not rely on serde's derive errors.
+- [x] **Step 5: Run.** PASS.
+- [x] **Step 6: Checkpoint.** Suggested message: `feat: Load and validate import manifests; define the provider contract`.
+
+As built: `Source` and `Artifact` are other names for `SourceInput` and `ArtifactInput`, which have the same fields, so `source_inputs()` was left out (`sources()` gives them). Keys of authorities and area types follow the release file's rule already at load.
 
 ---
 
@@ -181,7 +183,7 @@ Ports `EX/lib/geo_genius/staging.ex`.
   - `staging::EmitLimits { pub rows: usize /* 500 */, pub bytes: usize /* 16 MiB */, pub max_feature_bytes: usize /* 256 MiB */ }` with `Default` and `validate(&self) -> Result<()>` (all positive)
   - `staging::Staging` with `create(path: &Path) -> Result<Staging>` (must not exist; `journal_mode=MEMORY`, `synchronous=OFF`), `sink<'a>(&'a mut self, limits: EmitLimits, cancelled: &'a (dyn Fn() -> bool + Sync)) -> StagingSink<'a>` (implements `Emit`; `finish(self) -> Result<u64>`; `peak_buffered_bytes(&self) -> usize`), `count(&mut self) -> Result<u64>`, `pages(&mut self, max_rows: usize, max_bytes: usize) -> impl Iterator<Item = Result<Vec<StagedRow>>>` (insertion order)
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
 
 ```rust
 #[test] fn rows_round_trip_in_order_with_any_geometry_type() { /* polygon, multipolygon, point, none */ }
@@ -193,10 +195,12 @@ Ports `EX/lib/geo_genius/staging.ex`.
 #[test] fn create_refuses_an_existing_file() {}
 ```
 
-- [ ] **Step 2: Run to see them fail.**
-- [ ] **Step 3: Implement.** Geometry is stored as WKB of whatever type the provider gave (the `wkb` crate handles every type); payload as JSON text. The sink's check is the last line of defence; readers check the feature limit earlier, before materializing (Tasks 5–7).
-- [ ] **Step 4: Run.** PASS.
-- [ ] **Step 5: Checkpoint.** Suggested message: `feat: Add the staging store`.
+- [x] **Step 2: Run to see them fail.**
+- [x] **Step 3: Implement.** Geometry is stored as WKB of whatever type the provider gave (the `wkb` crate handles every type); payload as JSON text. The sink's check is the last line of defence; readers check the feature limit earlier, before materializing (Tasks 5–7).
+- [x] **Step 4: Run.** PASS.
+- [x] **Step 5: Checkpoint.** Suggested message: `feat: Add the staging store`.
+
+As built: `sink` and `pages` return a `Result`, because they refuse limits of zero. The sink writes before a row would take it over its byte limit, so only a single larger row can exceed it. A sink that has failed stays failed, also when the provider ignores the error.
 
 ---
 
@@ -212,7 +216,7 @@ Spec 11.2. Ports the flow of `EX/lib/geo_genius/pipeline/artifacts.ex`.
 - Consumes: Tasks 1–2; plan 1 Tasks 2, 8, 9 (`Layout::artifact_copy_path`, `SourceRef`, `ArtifactObservation`, `ArtifactOrigin`).
 - Produces:
   - `artifact::Observed { pub bytes: i64, pub sha256: String }`
-  - `pub trait Cache: Send + Sync { fn path(&self, sha256: &str) -> Result<PathBuf>; fn copy_to(&self, sha256: &str, destination: &Path, max_bytes: i64, cancelled: &(dyn Fn() -> bool + Sync)) -> Result<Option<Observed>>; fn add(&self, file: &Path) -> Result<Observed>; }` — `copy_to` returns `None` when the object is absent; it hashes the bytes it writes to `destination` and stops with an error once `max_bytes` is passed. `add` hashes while copying into a temporary file in the cache directory, then puts it in place without replacing an existing object.
+  - `pub trait Cache: Send + Sync { fn path(&self, sha256: &str) -> Result<PathBuf>; fn copy_to(&self, sha256: &str, destination: &Path, max_bytes: i64, cancelled: &(dyn Fn() -> bool + Sync)) -> Result<Option<Observed>>; fn add(&self, file: &Path, cancelled: &(dyn Fn() -> bool + Sync)) -> Result<Observed>; }` — `copy_to` returns `None` when the object is absent; it hashes the bytes it writes to `destination` and stops with an error once `max_bytes` is passed. `add` hashes while copying into a temporary file in the cache directory, then puts it in place without replacing an existing object.
   - `artifact::DirCache::new(dir: PathBuf) -> DirCache` implementing `Cache` at `<dir>/sha256/<hex>`
   - `pub trait Downloader: Send + Sync { fn download<'a>(&'a self, url: &'a str, destination: &'a Path, max_bytes: i64, cancel: &'a CancellationToken) -> Pin<Box<dyn Future<Output = Result<Observed>> + Send + 'a>>; }` — writes `destination` and reports the digest and size of the bytes it wrote
   - `artifact::Resolved { pub logical_name: String, pub source: SourceRef, pub path: PathBuf, pub observation: ArtifactObservation }` (`path` is the private copy)
@@ -221,7 +225,7 @@ Spec 11.2. Ports the flow of `EX/lib/geo_genius/pipeline/artifacts.ex`.
   - `artifact::resolve_all(request: &ResolveRequest<'_>, runtime: &tokio::runtime::Runtime, on_verified: &mut dyn FnMut(&Resolved) -> Result<()>) -> Result<(Vec<Resolved>, ResolveMetrics)>` — a synchronous function for the import thread. `on_verified` is called once per artifact, as soon as that artifact's private copy is verified; results come back in logical-name order.
   - `Error::Artifact { logical_name: String, reason: String }`
 
-- [ ] **Step 1: Write the failing tests.** `tests/artifact_cache.rs`:
+- [x] **Step 1: Write the failing tests.** `tests/artifact_cache.rs`:
 
 ```rust
 #[test] fn add_then_copy_to_returns_the_bytes_and_their_digest() {}
@@ -260,10 +264,12 @@ Spec 11.2. Ports the flow of `EX/lib/geo_genius/pipeline/artifacts.ex`.
 #[test] fn cancellation_stops_and_leaves_no_partial_files() {}
 ```
 
-- [ ] **Step 2: Run to see them fail.**
-- [ ] **Step 3: Implement.** Order inside `resolve_all`: (1) for each artifact in logical-name order, `cache.copy_to`; a hit is verified against the manifest and reported through `on_verified`; (2) the misses that have a URL are downloaded under `runtime.block_on`, at most `max_concurrent` at a time, each verified and reported through `on_verified` as it finishes — `on_verified` runs on the calling thread between polls, never on another thread; (3) after `block_on` returns, each downloaded file is `cache.add`ed, which must report the same digest. Temp files come from `tempfile` in the cache directory and are persisted with no-clobber semantics.
-- [ ] **Step 4: Run.** PASS. **[CI]** `parsers_read_only_the_private_copy` and `add_never_replaces_an_existing_object` on Windows.
-- [ ] **Step 5: Checkpoint.** Suggested message: `feat: Resolve artifacts into verified private copies`.
+- [x] **Step 2: Run to see them fail.**
+- [x] **Step 3: Implement.** Order inside `resolve_all`: (1) for each artifact in logical-name order, `cache.copy_to`; a hit is verified against the manifest and reported through `on_verified`; (2) the misses that have a URL are downloaded under `runtime.block_on`, at most `max_concurrent` at a time, each verified and reported through `on_verified` as it finishes — `on_verified` runs on the calling thread between polls, never on another thread; (3) after `block_on` returns, each downloaded file is `cache.add`ed, which must report the same digest. Temp files come from `tempfile` in the cache directory and are persisted with no-clobber semantics.
+- [x] **Step 4: Run.** PASS. **[CI]** `parsers_read_only_the_private_copy` and `add_never_replaces_an_existing_object` on Windows.
+- [x] **Step 5: Checkpoint.** Suggested message: `feat: Resolve artifacts into verified private copies`.
+
+Done except **[CI]**, which waits for the next push.
 
 ---
 
@@ -283,7 +289,7 @@ Spec 11.2. Ports `EX/lib/geo_genius/downloaders/req.ex`; expectations from `EX/t
   - `artifact::http::HttpDownloader::new(policy: DownloadPolicy) -> Result<HttpDownloader>` implementing `Downloader`
   - `Error::Download { url: String, reason: String }`
 
-- [ ] **Step 1: Write the failing tests** (`tokio::time::pause()` where a wait is asserted):
+- [x] **Step 1: Write the failing tests** (`tokio::time::pause()` where a wait is asserted):
 
 ```rust
 #[tokio::test] async fn streams_body_and_reports_bytes_and_sha256() {}
@@ -308,14 +314,16 @@ Spec 11.2. Ports `EX/lib/geo_genius/downloaders/req.ex`; expectations from `EX/t
 #[tokio::test] async fn only_http_and_https_are_accepted() {}
 ```
 
-- [ ] **Step 2: Run to see them fail.**
-- [ ] **Step 3: Implement.** One fresh destination file and one fresh `Sha256` per attempt; count bytes and fail as soon as the count exceeds `max_bytes`. `reqwest::Client` built with `redirect(Policy::none())`, `retry(reqwest::retry::never())` (reqwest 0.13.5, `ClientBuilder::retry`), and the backend chosen explicitly: `tls_backend_rustls()` when feature `download` is on, else `tls_backend_native()`. Every await is raced against the cancel token.
-- [ ] **Step 4: Add CI checks.**
+- [x] **Step 2: Run to see them fail.**
+- [x] **Step 3: Implement.** One fresh destination file and one fresh `Sha256` per attempt; count bytes and fail as soon as the count exceeds `max_bytes`. `reqwest::Client` built with `redirect(Policy::none())`, `retry(reqwest::retry::never())` (reqwest 0.13.5, `ClientBuilder::retry`), and the backend chosen explicitly: `tls_backend_rustls()` when feature `download` is on, else `tls_backend_native()`. Every await is raced against the cancel token.
+- [x] **Step 4: Add CI checks.**
   - `no-c`: `cargo tree -p geogenius --no-default-features --features bundled,import -e normal --prefix none` lists none of `aws-lc-sys`, `ring`, `openssl-sys`, `reqwest`.
   - `native-tls-only`: `cargo tree -p geogenius --no-default-features --features bundled,download-native-tls -e normal --prefix none` lists `reqwest` and none of `aws-lc-sys`, `aws-lc-rs`, `rustls`; then `cargo test -p geogenius --no-default-features --features bundled,download-native-tls --test download` on `ubuntu-latest` (with `libssl-dev`), `windows-latest` and `macos-latest` **[CI]**.
   - `both-tls`: `cargo test -p geogenius --features download-native-tls --test download` (both features on) passes.
-- [ ] **Step 5: Run.** PASS. **Stop and report** if `tls_backend_native()` or `tls_backend_rustls()` does not exist or the native-only tree still contains `aws-lc`; say what the tree shows.
-- [ ] **Step 6: Checkpoint.** Suggested message: `feat: Download artifacts with byte cap, polite retry and no redirects`.
+- [x] **Step 5: Run.** PASS. **Stop and report** if `tls_backend_native()` or `tls_backend_rustls()` does not exist or the native-only tree still contains `aws-lc`; say what the tree shows.
+- [x] **Step 6: Checkpoint.** Suggested message: `feat: Download artifacts with byte cap, polite retry and no redirects`.
+
+As built: a small scripted server in `tests/download.rs` serves every case, so `wiremock` was not added, and the client needs no `stream` feature. Backoff times are checked in a unit test, because a paused tokio clock would also run out the client's own timeouts. An ignored test fetches from example.com and census.gov with whichever TLS is built. Done except **[CI]**, which waits for the next push.
 
 ---
 
@@ -335,7 +343,7 @@ Ports `EX/lib/geo_genius/providers/geo_json.ex`, `geo_json_sequence.ex`, `geo_js
   - `GeoJsonProvider` registered as `"geojson"`; dispatches on `artifact.format`: `"geojson"`, `"geojsonseq"`.
   - `provider::implied::{parse(options, code_key: &str) -> std::result::Result<Vec<ImpliedSpec>, String>, areas(specs, payload, default_authority) -> std::result::Result<Vec<Area>, ProviderError>, relations(specs, payload, child_key, default_authority) -> Vec<AssertedRelation>}` (`code_key` is `"code_property"` here and `"code_column"` for CSV)
 
-- [ ] **Step 1: Write the failing tests.** Options and defaults are the table at `EX/lib/geo_genius/provider.ex:159-169`:
+- [x] **Step 1: Write the failing tests.** Options and defaults are the table at `EX/lib/geo_genius/provider.ex:159-169`:
 
 ```rust
 #[test] fn stages_every_feature_with_properties_and_geometry() {}
@@ -364,10 +372,12 @@ Ports `EX/lib/geo_genius/providers/geo_json.ex`, `geo_json_sequence.ex`, `geo_js
 #[test] fn implied_options_are_validated_at_manifest_load() {}
 ```
 
-- [ ] **Step 2: Run to see them fail.**
-- [ ] **Step 3: Implement.** Use the `geojson` crate's types and its conversion to `geo_types`; use its streaming feature reader if it yields features without loading the document, otherwise a `serde::de::Visitor` over the `features` array. For a sequence, scan for the record end with a length cap before parsing the record. A `FeatureCollection` feature cannot be measured before it is parsed without a second pass, so there the cap is enforced by a reader wrapper that counts bytes consumed since the feature began and fails past the limit. Do not write a JSON parser.
-- [ ] **Step 4: Run.** PASS.
-- [ ] **Step 5: Checkpoint.** Suggested message: `feat: Add GeoJSON provider and streaming readers`.
+- [x] **Step 2: Run to see them fail.**
+- [x] **Step 3: Implement.** Use the `geojson` crate's types and its conversion to `geo_types`; use its streaming feature reader if it yields features without loading the document, otherwise a `serde::de::Visitor` over the `features` array. For a sequence, scan for the record end with a length cap before parsing the record. A `FeatureCollection` feature cannot be measured before it is parsed without a second pass, so there the cap is enforced by a reader wrapper that counts bytes consumed since the feature began and fails past the limit. Do not write a JSON parser.
+- [x] **Step 4: Run.** PASS.
+- [x] **Step 5: Checkpoint.** Suggested message: `feat: Add GeoJSON provider and streaming readers`.
+
+As built: the `geojson` crate is not used. Its feature reader takes the first `[` for the features (so a `bbox` before them breaks it) and never checks the document's type, its conversion panics on a position with fewer than two numbers, and it cannot read decimals when a host turns on `arbitrary_precision` in serde_json. `src/provider/geometry.rs` reads the coordinates with serde instead. serde_json's `float_roundtrip` is on, so numbers are read exactly. What both generic providers do with their options is in `src/provider/mapped.rs`; those options are now also type-checked when the manifest loads.
 
 ---
 
@@ -383,7 +393,7 @@ Ports `EX/lib/geo_genius/providers/csv.ex`, `delimited.ex`; expectations from `E
 - Consumes: Tasks 1, 2, 5 (`implied`).
 - Produces: `provider::delimited::stage_delimited(artifact: &Artifact, source: &mut dyn ArtifactRead, delimiter: u8, emit: &mut dyn Emit, ctx: &StageContext<'_>) -> std::result::Result<(), ProviderError>`; `CsvProvider` registered as `"csv"`.
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
 
 ```rust
 #[test] fn header_names_become_payload_keys() {}
@@ -403,10 +413,12 @@ Ports `EX/lib/geo_genius/providers/csv.ex`, `delimited.ex`; expectations from `E
 #[test] fn values_are_trimmed_before_keys_are_built() {}
 ```
 
-- [ ] **Step 2: Run to see them fail.**
-- [ ] **Step 3: Implement** on the `csv` crate with `flexible(true)`; the record cap uses the same counting reader wrapper as Task 5.
-- [ ] **Step 4: Run.** PASS.
-- [ ] **Step 5: Checkpoint.** Suggested message: `feat: Add CSV provider`.
+- [x] **Step 2: Run to see them fail.**
+- [x] **Step 3: Implement** on the `csv` crate with `flexible(true)`; the record cap uses the same counting reader wrapper as Task 5.
+- [x] **Step 4: Run.** PASS.
+- [x] **Step 5: Checkpoint.** Suggested message: `feat: Add CSV provider`.
+
+As built: `stage_delimited` also takes a function that gives a row its geometry. The `csv` crate accepts a quote that is never closed and takes the rest of the file for one value; `src/provider/quoted.rs` therefore checks where quotes stand and how large each record is before the crate sees the text, and a misplaced or unclosed quote is an error, as in Elixir.
 
 ---
 
@@ -427,7 +439,7 @@ Spec 8.7. Ports the archive rules of `EX/lib/geo_genius/providers/shapefile.ex`;
   - `ShapefileProvider` registered as `"shapefile"`; `required_options`, `validate_options`, `normalize`, `relations` and `asserted_relations` delegate to `GeoJsonProvider` (`shapefile.ex:130-143`).
   - Feature `test-support`: `provider::testing::{write_shapefile_zip(path: &Path, layer: &TestLayer), TestLayer { pub dir: String, pub stem: String, pub fields: Vec<String>, pub records: Vec<TestRecord>, pub prj: Option<String>, pub cpg: Option<String>, pub extra_members: Vec<(String, Vec<u8>)>, pub shx_entries: Option<u32> }, TestRecord { pub rings: Vec<Vec<(f64, f64)>>, pub values: Vec<String>, pub deleted: bool }}` — writes rings in exactly the order and winding given, can mark a DBF record deleted (flag byte `*`), can add arbitrary extra members, and can write an index with a wrong entry count.
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
 
 ```rust
 const NAD83_PRJ: &str = r#"GEOGCS["GCS_North_American_1983",DATUM["D_North_American_1983",SPHEROID["GRS_1980",6378137,298.257222101]],PRIMEM["Greenwich",0],UNIT["Degree",0.017453292519943295]]"#;
@@ -479,26 +491,32 @@ const NAD83_PRJ: &str = r#"GEOGCS["GCS_North_American_1983",DATUM["D_North_Ameri
 #[test] fn cancelling_kills_a_running_ogr2ogr() { /* fake ogr2ogr that sleeps 60 s: stage returns within 2 s of cancellation and the child is gone */ }
 ```
 
-- [ ] **Step 2: Run to see them fail.**
-- [ ] **Step 3: Implement.** Open the archive with `zip` from `source`; apply the member checks before extracting; extract the one `.shp` and its same-directory, same-stem `.shx`, `.dbf`, `.prj`, `.cpg` into a `tempfile` directory under `ctx.work_dir` as `layer.<ext>`, counting bytes written against `ctx.max_extract_bytes`, and remove the directory in every outcome. Read the `.shx` entry count from its header and length. Read shapes with `shapefile::ShapeReader` and records with `shapefile::dbase::Reader`, advancing both together; never the combined reader and never the crate's `geo_types::MultiPolygon` conversion. Before decoding a shape, check its record header's content length against `ctx.max_feature_bytes`. Emit nothing until the four counts agree — which means holding back emission until both readers are exhausted is **not** acceptable for memory: instead compare the three header-level counts (index entries, DBF header count, and the DBF's count of non-deleted records from a first pass over its flag bytes) before emitting anything, then stream, and fail if either reader ends early or errors. Build each polygon with `assemble_rings`: clockwise rings are exteriors; each counter-clockwise ring goes to the smallest-area exterior whose polygon `geo::Covers` the whole ring; anything else is an error. If the crate cannot expose raw rings, record headers or per-`.cpg` decoding, extend at the smallest point (for example reading the 8-byte record header yourself before handing the reader the record) and say so in the hand-off; do not write a shapefile or DBF parser.
-- [ ] **Step 4: Run.** PASS. **[CI]** `members_are_extracted_under_generated_names` and `cancelling_kills_a_running_ogr2ogr` on Windows. Record the `large_layer_is_streamed` memory figure.
-- [ ] **Step 5: Checkpoint.** Suggested message: `feat: Read shapefile archives without GDAL`.
+- [x] **Step 2: Run to see them fail.**
+- [x] **Step 3: Implement.** Open the archive with `zip` from `source`; apply the member checks before extracting; extract the one `.shp` and its same-directory, same-stem `.shx`, `.dbf`, `.prj`, `.cpg` into a `tempfile` directory under `ctx.work_dir` as `layer.<ext>`, counting bytes written against `ctx.max_extract_bytes`, and remove the directory in every outcome. Read the `.shx` entry count from its header and length. Read shapes with `shapefile::ShapeReader` and records with `shapefile::dbase::Reader`, advancing both together; never the combined reader and never the crate's `geo_types::MultiPolygon` conversion. Before decoding a shape, check its record header's content length against `ctx.max_feature_bytes`. Emit nothing until the four counts agree — which means holding back emission until both readers are exhausted is **not** acceptable for memory: instead compare the three header-level counts (index entries, DBF header count, and the DBF's count of non-deleted records from a first pass over its flag bytes) before emitting anything, then stream, and fail if either reader ends early or errors. Build each polygon with `assemble_rings`: clockwise rings are exteriors; each counter-clockwise ring goes to the smallest-area exterior whose polygon `geo::Covers` the whole ring; anything else is an error. If the crate cannot expose raw rings, record headers or per-`.cpg` decoding, extend at the smallest point (for example reading the 8-byte record header yourself before handing the reader the record) and say so in the hand-off; do not write a shapefile or DBF parser.
+- [x] **Step 4: Run.** PASS. **[CI]** `members_are_extracted_under_generated_names` and `cancelling_kills_a_running_ogr2ogr` on Windows. Record the `large_layer_is_streamed` memory figure.
+- [x] **Step 5: Checkpoint.** Suggested message: `feat: Read shapefile archives without GDAL`.
+
+As built: `src/provider/shapefile/{archive,table,rings,ogr2ogr}.rs` hold the parts. The `shapefile` crate's reader trusts the size a record states, so each 8-byte record header is read here and only the content is handed to the crate, after its ring and point counts are checked. The shapes are counted from those headers too, so all four counts are compared before the first row. The `dbase` crate reads type F as `f32` and does not give a column's decimals, so the header of the extracted copy is changed to call numbers and dates text, and `table.rs` reads their text. Column types other than C, N, F, D and L are refused by name, as are shapes other than polygons. An encoding that is not known is read as long as the text is ASCII. ISO-8859-1 is read as its superset Windows-1252. Rings without area are left out.
+
+Measured in a release build: 34,000 polygons of 2,000 vertices (1.1 GB) were staged with resident memory level to within 150 KiB; a 100,000-vertex exterior with 1,250 holes and 1,250 islands takes 0.8 s to assemble. The ignored test `native_reader_agrees_with_ogr2ogr` passed with GDAL installed here; the one difference is that GDAL gives a blank logical value as false, and this reader gives null. Done except **[CI]**.
 
 ---
+
+Codex reviewed Tasks 1 to 6 (2026-12-26). Fixed, each with a test: misplaced quotes that merged CSV rows; a byte order mark that arrived in a read of its own; the exact size limit for CSV records and GeoJSON features, and one for what stands around the features; rectangles, lines and triangles in staging; codes that are numbers too large to be exact; artifact names in the staging byte limits; cancellation while a cache copy is added and while nothing is emitted; files removed that a failed download had not written; two artifacts with one destination; sources with one key; a race when a new database file is created. Kept as they are: coordinates written as strings are refused, and options that are null are refused when the manifest loads. Known gap: CI does not test a successful HTTPS download, only the ignored test does.
 
 ### Task 8: SimpleMaps provider
 
 Ports `EX/lib/geo_genius/providers/simplemaps.ex` and `simplemaps/{rows,validation,fips}.ex`; rules in `EX/guides/ingestion.md:352-512`; expectations from `EX/test/geo_genius/providers/simplemaps*_test.exs`. **Read those sources in full before writing tests; this list is the minimum.**
 
 **Files:**
-- Create: `src/provider/simplemaps/{mod,rows,validation,fips}.rs`, `tests/fixtures/simplemaps/{uscities.csv,uszips.csv}` (synthetic)
+- Create: `src/provider/simplemaps.rs`, `src/provider/simplemaps/{rows,validation,fips}.rs`, `tests/fixtures/simplemaps/{uscities.csv,uszips.csv}` (synthetic)
 - Test: `tests/provider_simplemaps.rs`
 
 **Interfaces:**
 - Consumes: Tasks 1, 2, 6.
 - Produces: `SimpleMapsProvider` registered as `"simplemaps"`; `provider::simplemaps::fips::state_for_prefix(prefix: &str) -> Option<&'static str>` (50 states, DC, 5 territories).
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
 
 ```rust
 #[test] fn unknown_logical_name_loads_but_fails_at_normalize() { /* artifact "cities": manifest loads; normalize -> "unknown artifact cities" (rows.ex:175-177) */ }
@@ -522,10 +540,12 @@ Ports `EX/lib/geo_genius/providers/simplemaps.ex` and `simplemaps/{rows,validati
 #[test] fn fixtures_are_synthetic() { /* every id in tests/fixtures/simplemaps/*.csv starts with "99" and every population is 0 */ }
 ```
 
-- [ ] **Step 2: Run to see them fail.**
-- [ ] **Step 3: Implement,** reusing `stage_delimited`.
-- [ ] **Step 4: Run.** PASS.
-- [ ] **Step 5: Checkpoint.** Suggested message: `feat: Add SimpleMaps provider`.
+- [x] **Step 2: Run to see them fail.**
+- [x] **Step 3: Implement,** reusing `stage_delimited`.
+- [x] **Step 4: Run.** PASS.
+- [x] **Step 5: Checkpoint.** Suggested message: `feat: Add SimpleMaps provider`.
+
+As built: a state that only a county's code names comes after the state of the row. Values in errors are cut at 64 characters, also those of the county columns, because in a damaged file one value can be a whole line.
 
 ---
 
@@ -541,7 +561,7 @@ Spec 11.4 is the whole specification; there is no source to port.
 - Consumes: Tasks 1, 5, 7 (`stage_shapefile`, `stage_geojson_seq`, `provider::testing`).
 - Produces: `geogenius_us_providers::{CensusTiger, ZillowNeighborhoods}` implementing `Provider`; `geogenius_us_providers::register(registry: &mut ProviderRegistry)` (names `census_tiger`, `zillow_neighborhoods`).
 
-- [ ] **Step 1: Write the failing tests.** `tests/census_tiger.rs`:
+- [x] **Step 1: Write the failing tests.** `tests/census_tiger.rs`:
 
 ```rust
 #[test] fn state_row_maps_fields_and_codes() { /* key census:state:TX; name NAME official en-US; codes state_fips, geoid, ansi_state, usps_state; attributes == payload */ }
@@ -574,10 +594,12 @@ Spec 11.4 is the whole specification; there is no source to port.
 #[test] fn unsupported_format_is_named() { /* `unsupported Zillow neighborhood artifact format: "csv"` */ }
 ```
 
-- [ ] **Step 2: Run to see them fail.**
-- [ ] **Step 3: Implement** from spec 11.4. Both providers are a format dispatch plus a `normalize`; if either grows past about 150 lines, something is being rebuilt that Tasks 5 and 7 already provide.
-- [ ] **Step 4: Run.** PASS.
-- [ ] **Step 5: Checkpoint.** Suggested message: `feat: Add Census TIGER and Zillow neighborhood providers`.
+- [x] **Step 2: Run to see them fail.**
+- [x] **Step 3: Implement** from spec 11.4. Both providers are a format dispatch plus a `normalize`; if either grows past about 150 lines, something is being rebuilt that Tasks 5 and 7 already provide.
+- [x] **Step 4: Run.** PASS.
+- [x] **Step 5: Checkpoint.** Suggested message: `feat: Add Census TIGER and Zillow neighborhood providers`.
+
+As built: written from spec 11.4 alone. The tests take their small helpers from the library's `tests/providers/mod.rs` by path.
 
 ---
 
@@ -598,13 +620,13 @@ Spec 7.2, 7.4, 10. Ports `EX/lib/geo_genius/pipeline.ex` and `pipeline/{normaliz
   - `import::ImportEvent { Started { run_id: RunId, collection: String, release: String, attempt: i32 }, PhaseAdvanced { run_id: RunId, phase: RunStatus, previous_metrics: serde_json::Value }, Published { run_id: RunId, release_id: ReleaseId }, Completed { run_id: RunId }, Failed { run_id: RunId, error: String } }`
   - `import::Progress { pub run_id: RunId, pub phase: RunStatus, pub done: u64, pub total: Option<u64> }` (`Clone`)
   - `import::Unrecorded { NotStarted, OutcomeUnknown }`
-  - `import::ImportError { Refused(CandidateError), Failed(RunInfo), Unrecorded { run_id: Option<RunId>, state: Unrecorded, cause: String }, Setup(Error) }`
+  - `import::ImportError { Refused(CandidateError), Failed(Box<RunInfo>), Unrecorded { run_id: Option<RunId>, state: Unrecorded, cause: String }, Setup(Error) }`
   - `import::Importer` built by `Importer::builder(layout: Layout)` with `.manifest_dirs(Vec<PathBuf>)`, `.providers(ProviderRegistry)`, `.options(ImportOptions)`, `.cache(Arc<dyn Cache>)`, `.downloader(Arc<dyn Downloader>)`, `.observer(Arc<dyn Fn(&ImportEvent) + Send + Sync>)`, `.build() -> Result<Importer>` (validates options; creates the one Rayon pool; with a download feature on, the default downloader is `HttpDownloader`)
   - `Importer::import_blocking(&self, request: ImportRequest, cancel: &CancellationToken) -> std::result::Result<RunInfo, ImportError>`; `Importer::retry_blocking(&self, failed_run_id: &RunId, request: ImportRequest, cancel: &CancellationToken) -> std::result::Result<RunInfo, ImportError>` — both run the engine on a new import thread and join it, and return `Setup(InvalidArgument)` when called from inside a Tokio runtime
   - crate-internal: `engine::run(ctx: EngineContext, cancel: CancellationToken, progress: Arc<Mutex<Progress>>, started: impl FnOnce(std::result::Result<RunInfo, ImportError>)) -> std::result::Result<RunInfo, ImportError>` — the body of the import thread; Task 11 reuses it. The mutex is held only to copy a `Progress` in or out.
   - Hook points: `import.<phase>.begin` for every phase (callback), `import.fail.before_record`.
 
-- [ ] **Step 1: Write the failing tests** (synthetic manifests; artifacts pre-added to a temp cache or served by a fake `Downloader`). `tests/import_engine.rs`:
+- [x] **Step 1: Write the failing tests** (synthetic manifests; artifacts pre-added to a temp cache or served by a fake `Downloader`). `tests/import_engine.rs`:
 
 ```rust
 #[test] fn geojson_release_imports_end_to_end_and_reads_back() { /* demo manifest: areas, names, codes, boundaries, measured relations; snapshot reads after publish */ }
@@ -672,19 +694,21 @@ Spec 7.2, 7.4, 10. Ports `EX/lib/geo_genius/pipeline.ex` and `pipeline/{normaliz
 #[test] fn unrecorded_outcome_keeps_the_original_error() { /* a hook at import.fail.before_record makes the registry unwritable after a phase error: ImportError::Unrecorded { state: OutcomeUnknown, cause: <phase error> } */ }
 ```
 
-- [ ] **Step 2: Run to see them fail.**
-- [ ] **Step 3: Implement** the phases of spec 7.2 on the import thread:
+- [x] **Step 2: Run to see them fail.**
+- [x] **Step 3: Implement** the phases of spec 7.2 on the import thread:
   - registration (`begin_run` or `retry_run`), then `Started`; create the `ReleaseWriter` at `guard.release_path()` with `guard.meta()`, `declare`, `put_sources`;
   - `downloading`: `resolve_all` with `destination = |n| layout.artifact_copy_path(run_id, n)`; its `on_verified` callback calls `catalog.record_artifact` and `writer.record_observations` for that one artifact;
   - `validating`: count required and optional-missing;
-  - `staging`: for each source, ask its provider `artifacts(&manifest.narrowed_to(source_key))`; then, in logical-name order, open the private copy and call that provider's `stage` into `Staging`;
+  - `staging`: for each source, ask its provider `artifacts(&manifest.narrowed_to(source))`; then, in logical-name order, open the private copy and call that provider's `stage` into `Staging`;
   - `normalizing`: per page — `pool.install` maps rows through `provider.normalize` in input order; `pool.install` maps `prepare_boundary` over the resulting geometries; any error fails the run before anything of the page is written; then one `writer.transaction(|w| { upsert_areas; put_names; put_codes; put_boundaries })`;
   - `relating`: `rebuild_measured` when any provider returns `Rebuild` (metric `relations` only then); then a second pass over the staged pages collecting `asserted_relations`, counting them as given, and writing each page's edges (`relate.ex:51-110`);
   - `indexing`: `finalize`, keeping the `FinalizedRelease`; `verifying`: `inspect_release` for the metrics and an early failure;
   - if publishing: `advance_run(Publishing)`; then `finish_run(&guard, finalized, metrics, publish)`; `Published` if asked; `Completed`.
   Any error: `fail_run(&guard, ..)`, `Failed`; what cannot be recorded becomes `Unrecorded` carrying the original cause (spec 7.4). Cancellation is checked between pages, waves and artifacts and inside every loop that can run longer than a second; a cancelled run fails with the error text `cancelled`. Progress is copied into the shared `Progress` after each page or wave and written with `set_progress` at each phase change and at most once a second. Each phase runs inside a `tracing` span.
-- [ ] **Step 4: Run.** PASS.
-- [ ] **Step 5: Checkpoint.** Suggested message: `feat: Run imports end to end on one import thread`.
+- [x] **Step 4: Run.** PASS.
+- [x] **Step 5: Checkpoint.** Suggested message: `feat: Run imports end to end on one import thread`.
+
+As built: `engine::run`'s `started` callback gets the registered run and the shared `Progress`, and is called only for a run that was registered; a refusal is just the return value. `Published`, `Completed` and `Failed` are sent after the run's lock is released, so that an observer can open the release it hears of. When an error follows the commit that completes a run, the run is read back and reported as the success it is. Hooks belong to a thread, so tests set them from an observer on `Started`. The caller's `tracing` subscriber is used on the import's thread too. The peak counters of staging and relations are reported as `tracing` debug events. Inline manifests are used by nearly every test, so `inline_manifest_imports_without_a_file` was not written separately.
 
 ---
 
@@ -704,7 +728,7 @@ Spec section 10.
   - `import::ImportHandle` with `run(&self) -> &RunInfo`, `progress(&self) -> Progress` (an owned copy), `cancel(&self)`, `async fn wait(&mut self) -> std::result::Result<RunInfo, ImportError>` (may be called again after it returned; it then returns the same outcome), `detach(self)`. Dropping the handle cancels the import unless `detach` was called; the type is `#[must_use]` with a message saying so.
   - Hook point: `import.thread.spawn` (makes spawning fail).
 
-- [ ] **Step 1: Write the failing tests.** `tests/import_async.rs`:
+- [x] **Step 1: Write the failing tests.** `tests/import_async.rs`:
 
 ```rust
 #[tokio::test(flavor = "current_thread")] async fn runs_on_a_current_thread_runtime_without_blocking_it() {
@@ -743,10 +767,12 @@ Added to `tests/hooks_import.rs`:
 #[test] fn thread_spawn_failure_registers_nothing() { /* hook import.thread.spawn: Err(Setup(_)); no release or run row */ }
 ```
 
-- [ ] **Step 2: Run to see them fail.**
-- [ ] **Step 3: Implement.** `start` spawns the import thread with `std::thread::Builder` and awaits a `tokio::sync::oneshot` carrying the registration result; a drop guard on the `start` future cancels the token. `ImportHandle` holds the token, the shared `Progress`, and a second `oneshot` (kept after it resolves, so `wait` can repeat); its `Drop` cancels unless detached. The import thread never needs the caller's runtime: nothing here calls `Handle::current()`, `block_on` or `spawn_blocking` on it.
-- [ ] **Step 4: Run.** PASS.
-- [ ] **Step 5: Checkpoint.** Suggested message: `feat: Start, observe, cancel and await imports from async code`.
+- [x] **Step 2: Run to see them fail.**
+- [x] **Step 3: Implement.** `start` spawns the import thread with `std::thread::Builder` and awaits a `tokio::sync::oneshot` carrying the registration result; a drop guard on the `start` future cancels the token. `ImportHandle` holds the token, the shared `Progress`, and a second `oneshot` (kept after it resolves, so `wait` can repeat); its `Drop` cancels unless detached. The import thread never needs the caller's runtime: nothing here calls `Handle::current()`, `block_on` or `spawn_blocking` on it.
+- [x] **Step 4: Run.** PASS.
+- [x] **Step 5: Checkpoint.** Suggested message: `feat: Start, observe, cancel and await imports from async code`.
+
+As built: written together with Task 10. `import.thread.spawn` is a new kind of hook, `set_fail_point`, which makes an operation fail once. The two runtime tests hold the import still until the runtime has done other work, instead of measuring gaps in a ticker, so they do not depend on how busy the machine is.
 
 ---
 
@@ -761,7 +787,7 @@ Spec 7.4, 7.6.
 - Consumes: Tasks 10–11; plan 2 Tasks 2, 4.
 - Produces: crash points `import.<phase>.begin` and `import.<phase>.end` for every phase, and `import.normalizing.mid_page` (armed inside the page's transaction).
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
 
 ```rust
 #[test] fn child_entry() { /* jobs: "import:<root>:<release>:<crash point or none>:<publish>" (prints "phase <name>" lines), "read:<root>" (holds a snapshot and reads in a loop), "gc:<root>" */ }
@@ -780,10 +806,12 @@ Spec 7.4, 7.6.
 #[test] fn kill_during_download_leaves_no_partial_object_in_the_cache() { /* every file under cache/sha256 hashes to its own name */ }
 ```
 
-- [ ] **Step 2: Run to see them fail.**
-- [ ] **Step 3: Fix what they find.** No new mechanism is expected here: every case must already hold by construction from plan 2 Tasks 1–4 and Task 10. A failure means one of those is wrong; fix it there.
-- [ ] **Step 4: Run.** PASS locally. **[CI]** the whole file on Windows and macOS.
-- [ ] **Step 5: Checkpoint.** Suggested message: `test: Prove imports survive kills and competing processes`.
+- [x] **Step 2: Run to see them fail.**
+- [x] **Step 3: Fix what they find.** No new mechanism is expected here: every case must already hold by construction from plan 2 Tasks 1–4 and Task 10. A failure means one of those is wrong; fix it there.
+- [x] **Step 4: Run.** PASS locally. **[CI]** the whole file on Windows and macOS.
+- [x] **Step 5: Checkpoint.** Suggested message: `test: Prove imports survive kills and competing processes`.
+
+As built: no defect was found. `hard_kill_at_random_times` became `hard_kill_at_many_times`: its 20 delays are spread evenly over the time an import takes, which covers it better than chance. Locally all pass; **[CI]** waits for the next push.
 
 ---
 
@@ -796,11 +824,13 @@ Spec 7.4, 7.6.
 **Interfaces:**
 - Consumes: everything above; plan 1 Task 11 (`testing::synth::national`, the same generator and seed plan 1 measured).
 
-- [ ] **Step 1: Generate the input.** From `national(1.0, 1)`: shapefile archives shaped like the production set (spec Appendices B–C) — one `state`, one `county` and one `zcta` archive and 56 `place_<ss>` archives holding the `place` and `cdp` layers by state, 69,711 polygons in all, with the attribute fields spec 11.4 requires filled from each feature's `state_fips`, `usps`, `code` and `name` — plus synthetic `uscities` (about 109,000 rows) and `uszips` (about 41,500 rows) CSVs, about 220,000 staged rows in total, and a manifest naming them as operator-supplied.
-- [ ] **Step 2: Import it** with `publish = false`, default options, and record: machine; threads; wall time per phase and in total; peak resident memory; peak size of the work directory; release file size; `RelateStats`; the staging sink's and the relation engine's byte high-water marks; rows per second in `staging` and `normalizing`; the duration of `finish_run`'s registry transaction.
-- [ ] **Step 3: Compare with the reference figures** of the Elixir run (spec Appendix C: 76 minutes in total, 48 in relations, about 807 MB peak memory, about 2.7 GB of working files, on an 8 GB machine). **Report as a miss:** total time above 76 minutes; peak resident memory above 2 GB; `relating` more than 25 % slower than plan 1 Task 11 recorded on the same machine; a `finish_run` transaction above 5 s; resident memory that grows with row count within a phase (compare a half-scale run). Record working-directory and file sizes without a threshold. If the environment cannot run full scale, run the largest it can, record the scale, and list the full-scale run as open.
-- [ ] **Step 4: Confirm the limits hold.** Run once at a scale the environment handles comfortably with `page_bytes`, `emit.bytes`, `relate.wave_bytes` and `relate.chunk_bytes` each divided by 8: the import completes with the same structural digest, and each recorded high-water mark is within its (smaller) configured limit plus one largest item. This assertion is on the counters; the change in resident memory is recorded beside it.
-- [ ] **Step 5: Checkpoint.** Suggested message: `perf: Measure a national-shape import and record the results`.
+- [x] **Step 1: Generate the input.** From `national(1.0, 1)`: shapefile archives shaped like the production set (spec Appendices B–C) — one `state`, one `county` and one `zcta` archive and 56 `place_<ss>` archives holding the `place` and `cdp` layers by state, 69,711 polygons in all, with the attribute fields spec 11.4 requires filled from each feature's `state_fips`, `usps`, `code` and `name` — plus synthetic `uscities` (about 109,000 rows) and `uszips` (about 41,500 rows) CSVs, about 220,000 staged rows in total, and a manifest naming them as operator-supplied.
+- [x] **Step 2: Import it** with `publish = false`, default options, and record: machine; threads; wall time per phase and in total; peak resident memory; peak size of the work directory; release file size; `RelateStats`; the staging sink's and the relation engine's byte high-water marks; rows per second in `staging` and `normalizing`; the duration of `finish_run`'s registry transaction.
+- [x] **Step 3: Compare with the reference figures** of the Elixir run (spec Appendix C: 76 minutes in total, 48 in relations, about 807 MB peak memory, about 2.7 GB of working files, on an 8 GB machine). **Report as a miss:** total time above 76 minutes; peak resident memory above 2 GB; `relating` more than 25 % slower than plan 1 Task 11 recorded on the same machine; a `finish_run` transaction above 5 s; resident memory that grows with row count within a phase (compare a half-scale run). Record working-directory and file sizes without a threshold. If the environment cannot run full scale, run the largest it can, record the scale, and list the full-scale run as open.
+- [x] **Step 4: Confirm the limits hold.** Run once at a scale the environment handles comfortably with `page_bytes`, `emit.bytes`, `relate.wave_bytes` and `relate.chunk_bytes` each divided by 8: the import completes with the same structural digest, and each recorded high-water mark is within its (smaller) configured limit plus one largest item. This assertion is on the counters; the change in resident memory is recorded beside it.
+- [x] **Step 5: Checkpoint.** Suggested message: `perf: Measure a national-shape import and record the results`.
+
+As built: the results are in `docs/measurements.md`. The example has two commands, so that the memory of generating the files is not counted. Half scale peaks lower than full scale in both long phases; the cause is likely the larger shapes but was not proven, so that check stays open, as do times on an idle machine. The measurement led to one change: the writer's statements are now prepared once (`src/store/cached.rs`).
 
 ---
 

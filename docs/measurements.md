@@ -191,40 +191,57 @@ The digest pin and the Windows sync path are not yet confirmed on Windows/macOS.
 
 ## Task 11
 
-Local checks on this machine, Rust 1.97.0:
+### Full-scale rebuild
 
-| Check | Result |
-|---|---|
-| `cargo test -p geogenius --features test-support --test relate` | pass (10 tests) |
-| clippy `-D warnings` and `cargo fmt --check` | pass |
+The full-scale `national(1.0, 1)` rebuild finished on the first attempt after the generator was corrected (see below). Both limits are met.
 
-The full-scale `national(1.0, 1)` rebuild was started and then stopped before the timed rebuild. Setup was still preparing boundaries. The benchmark printed no `setup_s`, `wall_s`, thread count, or `RelateStats` fields, because it prints those only after `rebuild_measured` returns.
+| Measurement | Result | Limit |
+|---|---|---|
+| Rebuild wall time | 655.3 s (10 min 55 s) | 48 min |
+| Peak resident memory of the benchmark executable, setup included | 2,300,166,144 bytes (2.30 GB) | 4 GB |
+| Peak memory footprint as macOS reports it, setup included | 2,646,968,696 bytes (2.65 GB) | 4 GB |
+| Setup time, reported separately | 44.4 s | none |
 
-| Measurement | Result |
-|---|---|
-| Scale | 1.0, seed 1 |
-| Timed rebuild wall time | not measured; stopped before `rebuild_measured` |
-| Peak resident memory of the benchmark executable | 548776 KiB (`/usr/bin/time -v`), during setup only |
-| Threads | not measured; the rebuild pool had not started |
-| `parents` | not measured |
-| `pairs` | not measured |
-| `no_interior_contact` | not measured |
-| `covered` | not measured |
-| `overlaid` | not measured |
-| `retried` | not measured |
-| `unresolved` | not measured |
-| `zero_area` | not measured |
-| `contains` | not measured |
-| `mostly_contains` | not measured |
-| `overlaps` | not measured |
-| `near_threshold` | not measured |
-| `peak_inflight_bytes` | not measured |
-| Overlay time share | not measured; no rebuild pairs ran |
+Machine: Apple M5, 10 cores, 32 GiB, macOS 26.6.1, Rust 1.97.0, 10 threads. Memory is from `/usr/bin/time -l` on the executable, not from cargo. The machine was not quiet: other programs held the load average between 42 and about 300 during the run, so the wall time is likely higher than on an idle machine. The Postgres figure of 48 minutes was taken on a different, 8 GB machine with real data, so the two times are not a like-for-like comparison.
 
-The run was stopped after 1:16:17 of wall time. User time was 4567.49 s. The process was still on one thread and had not written boundaries past the area rows. It was terminated with signal 15 so the pause would not wait out a setup that was still going after more than an hour.
+| `RelateStats` | Scale 0.02 | Scale 0.1 | Scale 1 |
+|---|---|---|---|
+| `parents` | 1405 | 7022 | 69711 |
+| `pairs` | 5323 | 27565 | 238810 |
+| `no_interior_contact` | 858 | 5246 | 16605 |
+| `covered` | 2322 | 11595 | 113740 |
+| `overlaid` | 2143 | 10724 | 108465 |
+| `retried` | 0 | 0 | 0 |
+| `unresolved` | 0 | 0 | 0 |
+| `zero_area` | 0 | 0 | 0 |
+| `contains` | 2347 | 11713 | 113740 |
+| `mostly_contains` | 377 | 1899 | 20926 |
+| `overlaps` | 1741 | 8707 | 87539 |
+| `near_threshold` | 0 | 0 | 0 |
+| `peak_inflight_bytes` | 23508712 | 185025840 | 268423080 |
+| Setup | 1.0 s | 7.4 s | 44.4 s |
+| Rebuild wall time | 0.83 s | 13.7 s | 655.3 s |
 
-This is a miss for the Task 11 measurement: the full-scale rebuild wall time and every `RelateStats` field were not obtained. It is not a completed-run miss against the 48 minute or 4 GB limits, because the timed rebuild never started. The setup-only peak of 548776 KiB is under 4 GB and is not the rebuild peak. The full-scale run stays open.
+Limits of this measurement:
 
-No smaller scale was measured after the stop.
+- The synthetic data gives 222,205 measured relations. The production import gave 371,260: 267,300 `contains`, 15,469 `mostly_contains` and 88,491 `overlaps`. `overlaps` is close, `contains` is less than half. Real data will do more covered pairs than this run did.
+- The whole benchmark used 1,463 s of user CPU time over 700 s, about 2 of 10 cores. The other programs on the machine account for an unknown part of that. No speed-up was made or is needed to meet the limits.
+- The overlay time share was not measured. The plan asks for it only on a miss.
+- `candidates` in `src/relate.rs` finds children with a linear scan over boxes read from `boundary_rtree`, not with an rtree query as plan 1 describes. The scan is quadratic in the number of boundaries. Its share of the time was not measured.
 
-Windows and macOS: not yet confirmed on Windows/macOS.
+### Generator correction
+
+The first full-scale attempt, on the cloud machine, was stopped after 1:16:17 while still in setup. The cause was `testing::synth::national`, not the relation engine. It did not match the workload table in plan 1:
+
+- Every place and CDP of a state was put on that state's first county.
+- ZCTAs were separate 5-point rectangles. They did not tile their state.
+- Counties were cut from the state with an overlay, and did not cover the parts of the state outside its nominal rectangle.
+- At larger scales, state borders crossed themselves and had to be repaired, which was the slow part and broke the shared borders.
+
+The generator now builds the shapes directly from shared border lines. `generator_has_the_national_shape` and `full_scale_states_have_the_planned_vertex_counts` in `tests/relate.rs` check the workload table. The first of them fails on the old generator. No number measured with the old generator is used here.
+
+## CI
+
+Run https://github.com/AppraisalCraft/GeoGeniusRust/actions/runs/51965135999 on commit `77e733e` passed on Linux x86_64, Linux arm64, Windows, macOS arm64 and macOS x86_64, and in the musl, system SQLite, host compatibility, wasm32 and lint jobs. This replaces every "not yet confirmed on Windows/macOS" note above for the code of Tasks 1–11 at that commit. The generator correction is newer than that commit.
+
+`golden-postgis` fails, as expected, until tier B is recorded. It does not block the run.

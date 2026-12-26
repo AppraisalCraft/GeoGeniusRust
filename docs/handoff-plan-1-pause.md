@@ -7,7 +7,7 @@ Plan 1 is paused. Plans 2–4 have not been started.
 - Branch: `plan-1-foundation`
 - Task 11 commit: `774e8dd7a4a5391e2d0dabc1fbff04cbc7e0b3cd`
 - Handoff commit: `5f4704f45334715bc30a661a210b493e0a1a14c1`
-- A later commit that only records these hashes is the branch tip after that edit.
+- Branch tip when these hashes were written: `24e27a0fc06a3839ab1cd1218aec78c3b4265f88`
 - Draft pull request: https://github.com/AppraisalCraft/GeoGeniusRust/pull/1
 - The pull request is a draft. Do not mark it ready from this pause.
 

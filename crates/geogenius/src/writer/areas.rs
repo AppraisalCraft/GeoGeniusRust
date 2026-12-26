@@ -120,7 +120,7 @@ pub(crate) fn upsert_areas(writer: &mut ReleaseWriter, areas: &[AreaInput]) -> R
             &area.area_type_key,
         )?
         .unwrap();
-        let attributes = serde_json::Value::Object(area.attributes).to_string();
+        let attributes = super::canonical_json(area.attributes);
         let existing = lookup_area(writer, &area_key)?;
         match existing {
             None => {

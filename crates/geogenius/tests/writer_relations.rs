@@ -192,6 +192,28 @@ fn repeated_assertions_converge_to_one_row() {
     );
 }
 
+/// As in the Elixir version, whatever the page size.
+#[test]
+fn a_pair_asserted_twice_in_one_batch_keeps_the_last_type() {
+    let (_dir, mut writer) = ready();
+    let edge = |relation_type| AssertedRelation {
+        parent_area_key: "census:state:TX".into(),
+        child_area_key: "census:county:201".into(),
+        relation_type,
+    };
+    let written = writer
+        .put_asserted_relations(&[edge(RelationType::Overlaps), edge(RelationType::Contains)])
+        .unwrap();
+    assert_eq!(written, 1);
+    assert_eq!(
+        scalar_i64(
+            writer.connection(),
+            "SELECT count(*) AS v FROM relation WHERE relation_type = 'contains'"
+        ),
+        1
+    );
+}
+
 #[test]
 fn delete_measured_leaves_asserted() {
     let (_dir, mut writer) = ready();

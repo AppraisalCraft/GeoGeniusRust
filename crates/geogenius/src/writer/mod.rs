@@ -411,3 +411,28 @@ fn civil_from_days(days: i64) -> (i32, u32, u32) {
     let year = if m <= 2 { y + 1 } else { y };
     (year as i32, m as u32, d as u32)
 }
+
+/// JSON text with sorted keys and one spelling per number. A host can turn on `serde_json`
+/// features that keep the input's key order and number text, and those must not reach the
+/// file or its digest.
+fn canonical_json(object: serde_json::Map<String, serde_json::Value>) -> String {
+    fn plain_numbers(value: &mut serde_json::Value) {
+        match value {
+            serde_json::Value::Number(number) => {
+                if number.as_i64().is_none()
+                    && number.as_u64().is_none()
+                    && let Some(plain) = number.as_f64().and_then(serde_json::Number::from_f64)
+                {
+                    *number = plain;
+                }
+            }
+            serde_json::Value::Array(items) => items.iter_mut().for_each(plain_numbers),
+            serde_json::Value::Object(object) => object.values_mut().for_each(plain_numbers),
+            _ => {}
+        }
+    }
+    let mut value = serde_json::Value::Object(object);
+    value.sort_all_objects();
+    plain_numbers(&mut value);
+    value.to_string()
+}

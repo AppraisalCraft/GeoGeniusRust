@@ -16,18 +16,17 @@ pub const FORMAT_VERSION: i32 = 1;
 pub fn open_registry(layout: &Layout) -> Result<SqliteConnection> {
     layout.ensure_dirs()?;
     let path = layout.registry_path();
-    let created = !path.exists();
     let mut conn = establish(&path)?;
-    configure_registry(&mut conn)?;
-    if created || pragma_i64(&mut conn, "application_id")? == 0 {
-        conn.batch_execute(schema_registry::DDL)?;
-        set_pragma(
-            &mut conn,
-            &format!("application_id = {REGISTRY_APPLICATION_ID}"),
-        )?;
-        set_pragma(&mut conn, &format!("user_version = {FORMAT_VERSION}"))?;
+    // First, so that every later statement waits for other connections.
+    configure_reader(&mut conn)?;
+    if pragma_i64(&mut conn, "application_id")? == 0 {
+        conn.immediate_transaction(initialise_registry)?;
     }
     check_identity(&mut conn, &path, REGISTRY_APPLICATION_ID)?;
+    conn.batch_execute(
+        "PRAGMA journal_mode = DELETE;
+         PRAGMA synchronous = EXTRA;",
+    )?;
     assert_features(&mut conn)?;
     Ok(conn)
 }
@@ -116,14 +115,24 @@ fn establish(path: &Path) -> Result<SqliteConnection> {
     Ok(SqliteConnection::establish(&uri)?)
 }
 
-fn configure_registry(conn: &mut SqliteConnection) -> Result<()> {
-    conn.batch_execute(
-        "PRAGMA journal_mode = DELETE;
-         PRAGMA synchronous = EXTRA;
-         PRAGMA busy_timeout = 15000;
-         PRAGMA foreign_keys = ON;",
-    )?;
-    Ok(())
+/// Turn an empty database into a registry. One that already holds anything is left alone:
+/// either another connection has just initialised it, or it is not ours.
+fn initialise_registry(conn: &mut SqliteConnection) -> Result<()> {
+    #[derive(QueryableByName)]
+    struct Row {
+        #[diesel(sql_type = BigInt)]
+        v: i64,
+    }
+    let objects = diesel::sql_query("SELECT count(*) AS v FROM sqlite_master")
+        .load::<Row>(conn)?
+        .remove(0)
+        .v;
+    if objects > 0 {
+        return Ok(());
+    }
+    conn.batch_execute(schema_registry::DDL)?;
+    set_pragma(conn, &format!("application_id = {REGISTRY_APPLICATION_ID}"))?;
+    set_pragma(conn, &format!("user_version = {FORMAT_VERSION}"))
 }
 
 fn configure_reader(conn: &mut SqliteConnection) -> Result<()> {

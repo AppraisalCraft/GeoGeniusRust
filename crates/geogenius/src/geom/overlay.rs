@@ -5,7 +5,7 @@ use geo::coordinate_position::CoordPos;
 use geo::dimensions::Dimensions;
 use geo::orient::Direction;
 use geo::relate::IntersectionMatrix;
-use geo::{Covers, Orient, PreparedGeometry, Relate};
+use geo::{Orient, PreparedGeometry, Relate};
 use geo_types::{Coord, LineString, MultiPolygon, Polygon};
 use i_overlay::core::fill_rule::FillRule;
 use i_overlay::core::overlay::{ContourDirection, IntOverlayOptions, Overlay};
@@ -124,7 +124,6 @@ pub fn measure_pair(
         child,
         child_area_m2,
         parent.relate(child),
-        parent.covers(child),
     )
 }
 
@@ -155,7 +154,6 @@ impl<'a> ParentMeasurer<'a> {
             child,
             child_area_m2,
             self.prepared.relate(child),
-            self.parent.covers(child),
         )
     }
 }
@@ -166,7 +164,6 @@ fn measure_with(
     child: &MultiPolygon<f64>,
     child_area_m2: f64,
     matrix: IntersectionMatrix,
-    covers: bool,
 ) -> (Option<Measurement>, MeasurePath) {
     if parent_area_m2 <= 0.0 || child_area_m2 <= 0.0 {
         return (None, MeasurePath::ZeroArea);
@@ -174,7 +171,8 @@ fn measure_with(
     if matrix.get(CoordPos::Inside, CoordPos::Inside) == Dimensions::Empty {
         return (None, MeasurePath::NoInteriorContact);
     }
-    if covers {
+    // The same test as `Covers::covers`, on the matrix already at hand.
+    if matrix.is_covers() {
         let parent_coverage = (child_area_m2 / parent_area_m2).clamp(0.0, 1.0);
         return (
             Some(Measurement {

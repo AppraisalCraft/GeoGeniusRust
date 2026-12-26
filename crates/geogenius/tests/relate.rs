@@ -444,8 +444,11 @@ fn oversized_parent_or_child_travels_alone() {
         &mut |_| {},
     )
     .unwrap();
-    let largest = largest_blob(child_heavy.connection());
-    assert!(stats.peak_inflight_bytes <= 2048u64.max(largest));
+    // The pair exceeds the budget, so it is in flight alone: exactly its two blobs.
+    assert_eq!(
+        stats.peak_inflight_bytes,
+        blob_bytes(child_heavy.connection(), "sum")
+    );
     assert_eq!(relation_rows(child_heavy.connection()).len(), 1);
 }
 
@@ -624,6 +627,40 @@ fn full_scale_states_have_the_planned_vertex_counts() {
     }
 }
 
+/// Many parents, each smaller than what is left of the wave until its child is loaded.
+#[test]
+fn peak_counts_every_blob_and_never_passes_the_budget() {
+    let dir = TempDir::new().unwrap();
+    let mut writer = empty_writer(&dir.path().join("r1.ggr"));
+    declare_types(&mut writer, &[("state", 10), ("county", 20)]);
+    for i in 0..6 {
+        let x = 5.0 * f64::from(i);
+        let state = dense_rect(x, 0.0, x + 4.0, 4.0, 90);
+        write_area(&mut writer, "state", &format!("S{i}"), state);
+        let county = dense_rect(x + 1.0, 1.0, x + 2.0, 2.0, 120);
+        write_area(&mut writer, "county", &format!("{i:03}"), county);
+    }
+    let all = blob_bytes(writer.connection(), "sum");
+    let pair = all / 6;
+    let mut peak = |wave_bytes: u64| {
+        rebuild_measured(
+            &mut writer,
+            &pool(2),
+            &RelateOptions {
+                wave_bytes: wave_bytes as usize,
+                chunk_bytes: 1024 * 1024,
+            },
+            &|| false,
+            &mut |_| {},
+        )
+        .unwrap()
+        .peak_inflight_bytes
+    };
+    assert_eq!(peak(all), all);
+    assert_eq!(peak(all - 1), 5 * pair);
+    assert_eq!(peak(pair + pair / 2), pair);
+}
+
 trait StatsExt {
     fn relations_written(&self) -> u64;
 }
@@ -737,6 +774,21 @@ fn load_geoms(
         )
     })
     .collect()
+}
+
+fn blob_bytes(conn: &mut diesel::SqliteConnection, function: &str) -> u64 {
+    #[derive(QueryableByName)]
+    struct Row {
+        #[diesel(sql_type = diesel::sql_types::BigInt)]
+        v: i64,
+    }
+    diesel::sql_query(format!(
+        "SELECT {function}(length(geom)) AS v FROM boundary"
+    ))
+    .load::<Row>(conn)
+    .unwrap()
+    .remove(0)
+    .v as u64
 }
 
 fn largest_blob(conn: &mut diesel::SqliteConnection) -> u64 {

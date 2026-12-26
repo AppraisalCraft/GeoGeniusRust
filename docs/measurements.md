@@ -179,7 +179,7 @@ Local checks on this machine, Rust 1.97.0:
 | wasm32 build, `--no-default-features` | pass |
 | `cargo test -p geogenius --target x86_64-unknown-linux-musl` | pass |
 
-Fixture digest: `9e12c86e71a321e82733934b09ec958ffc969efd95be2da6c2817eeff1cf0722`.
+Fixture digest: `dc5e1500c7195d4e5c02f6c3189786d08ec0e690be702dc84cfd3b8c7924ed59`.
 
 Pinned areas (m²): 12308778361.469452, 24619443759.277206, 909307475358.5195, 12308778361.469452, 49238887518.55441, 3029449268.394951, 7892061583.206543, 12254063684.87748, 12144824143.115921, 11548563398.867828.
 
@@ -193,16 +193,16 @@ The digest pin and the Windows sync path are not yet confirmed on Windows/macOS.
 
 ### Full-scale rebuild
 
-The full-scale `national(1.0, 1)` rebuild finished on the first attempt after the generator was corrected (see below). Both limits are met.
+The full-scale `national(1.0, 1)` rebuild meets both limits.
 
 | Measurement | Result | Limit |
 |---|---|---|
-| Rebuild wall time | 655.3 s (10 min 55 s) | 48 min |
-| Peak resident memory of the benchmark executable, setup included | 2,300,166,144 bytes (2.30 GB) | 4 GB |
-| Peak memory footprint as macOS reports it, setup included | 2,646,968,696 bytes (2.65 GB) | 4 GB |
-| Setup time, reported separately | 44.4 s | none |
+| Rebuild wall time | 26.3 s | 48 min |
+| Peak resident memory of the benchmark executable, setup included | 2,290,647,040 bytes (2.29 GB) | 4 GB |
+| Peak memory footprint as macOS reports it, setup included | 2,660,043,104 bytes (2.66 GB) | 4 GB |
+| Setup time, reported separately | 25.7 s | none |
 
-Machine: Apple M5, 10 cores, 32 GiB, macOS 26.6.1, Rust 1.97.0, 10 threads. Memory is from `/usr/bin/time -l` on the executable, not from cargo. The machine was not quiet: other programs held the load average between 42 and about 300 during the run, so the wall time is likely higher than on an idle machine. The Postgres figure of 48 minutes was taken on a different, 8 GB machine with real data, so the two times are not a like-for-like comparison.
+Machine: Apple M5, 10 cores, 32 GiB, macOS 26.6.1, Rust 1.97.0, 10 threads. Memory is from `/usr/bin/time -l` on the executable, not from cargo. The one-minute load average was 31.04 when the run started. The Postgres figure of 48 minutes was taken on a different, 8 GB machine with real data, so the two times are not a like-for-like comparison.
 
 | `RelateStats` | Scale 0.02 | Scale 0.1 | Scale 1 |
 |---|---|---|---|
@@ -218,16 +218,19 @@ Machine: Apple M5, 10 cores, 32 GiB, macOS 26.6.1, Rust 1.97.0, 10 threads. Memo
 | `mostly_contains` | 377 | 1899 | 20926 |
 | `overlaps` | 1741 | 8707 | 87539 |
 | `near_threshold` | 0 | 0 | 0 |
-| `peak_inflight_bytes` | 23508712 | 185025840 | 268423080 |
-| Setup | 1.0 s | 7.4 s | 44.4 s |
-| Rebuild wall time | 0.83 s | 13.7 s | 655.3 s |
+| `peak_inflight_bytes` | 23508712 | 185025840 | 268433890 |
 
 Limits of this measurement:
 
 - The synthetic data gives 222,205 measured relations. The production import gave 371,260: 267,300 `contains`, 15,469 `mostly_contains` and 88,491 `overlaps`. `overlaps` is close, `contains` is less than half. Real data will do more covered pairs than this run did.
-- The whole benchmark used 1,463 s of user CPU time over 700 s, about 2 of 10 cores. The other programs on the machine account for an unknown part of that. No speed-up was made or is needed to meet the limits.
 - The overlay time share was not measured. The plan asks for it only on a miss.
 - `candidates` in `src/relate.rs` finds children with a linear scan over boxes read from `boundary_rtree`, not with an rtree query as plan 1 describes. The scan is quadratic in the number of boundaries. Its share of the time was not measured.
+
+### Speed-up
+
+Approved by the owner after the first measurement. `measure_with` asked `geo` for `parent.covers(child)` after it had already computed the relation matrix. For these types `covers` is defined as `relate(..).is_covers()`, and that second relate did not use the prepared parent. The engine now reads `is_covers()` from the matrix it has.
+
+The engine before and after the change wrote the same rows at scales 0.02, 0.1 and 1: the same pairs, the same classes, and areas and coverages equal to the bit (222,205 relations at scale 1). At scale 1 the rebuild took 305.6 s before and 27.2 s after, one after the other on the same machine. An earlier run of the old engine, on the same machine under heavy load from other programs, took 655.3 s.
 
 ### Generator correction
 

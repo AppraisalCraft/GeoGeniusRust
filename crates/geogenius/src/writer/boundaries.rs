@@ -114,7 +114,7 @@ fn write_one(writer: &mut ReleaseWriter, boundary: &PreparedBoundary) -> Result<
             boundary.source.source_key, boundary.source.release_key
         )));
     };
-    let properties = serde_json::Value::Object(boundary.source_properties.clone()).to_string();
+    let properties = super::canonical_json(boundary.source_properties.clone());
     diesel::sql_query("DELETE FROM boundary_rtree WHERE id = ?")
         .bind::<BigInt, _>(area_id)
         .execute(writer.connection())?;

@@ -6,7 +6,7 @@ use geogenius::verify::structural_digest;
 use support::fixtures::{rect, small_fixture};
 use tempfile::TempDir;
 
-const FIXTURE_DIGEST: &str = "9e12c86e71a321e82733934b09ec958ffc969efd95be2da6c2817eeff1cf0722";
+const FIXTURE_DIGEST: &str = "dc5e1500c7195d4e5c02f6c3189786d08ec0e690be702dc84cfd3b8c7924ed59";
 
 const PINNED_AREAS: [f64; 10] = [
     12308778361.469452,

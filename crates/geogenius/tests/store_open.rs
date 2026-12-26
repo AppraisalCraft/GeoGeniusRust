@@ -388,3 +388,52 @@ fn release_ddl_enforces_constraints() {
         assert_refused(&mut conn, sql);
     }
 }
+
+#[test]
+fn registry_open_waits_for_a_busy_connection() {
+    let dir = tempfile::tempdir().unwrap();
+    let layout = Layout::new(dir.path()).unwrap();
+    let mut holder = open_registry(&layout).unwrap();
+    holder.batch_execute("BEGIN EXCLUSIVE").unwrap();
+    std::thread::scope(|scope| {
+        let waiting = scope.spawn(|| open_registry(&layout).map(|_| ()));
+        std::thread::sleep(std::time::Duration::from_millis(300));
+        holder.batch_execute("COMMIT").unwrap();
+        waiting.join().unwrap().expect("open waits for the lock");
+    });
+}
+
+#[test]
+fn concurrent_first_opens_all_succeed() {
+    for _ in 0..10 {
+        let dir = tempfile::tempdir().unwrap();
+        let layout = Layout::new(dir.path()).unwrap();
+        std::thread::scope(|scope| {
+            let opens: Vec<_> = (0..4)
+                .map(|_| scope.spawn(|| open_registry(&layout).map(|_| ())))
+                .collect();
+            for open in opens {
+                open.join().unwrap().expect("concurrent first open");
+            }
+        });
+    }
+}
+
+#[test]
+fn open_registry_refuses_and_leaves_a_foreign_database() {
+    let dir = tempfile::tempdir().unwrap();
+    let layout = Layout::new(dir.path()).unwrap();
+    layout.ensure_dirs().unwrap();
+    let path = layout.registry_path();
+    let mut other = SqliteConnection::establish(path.to_str().unwrap()).unwrap();
+    other
+        .batch_execute("CREATE TABLE customers (id INTEGER)")
+        .unwrap();
+    drop(other);
+    let before = std::fs::read(&path).unwrap();
+    assert!(matches!(
+        open_registry(&layout),
+        Err(Error::NotAGeoGeniusFile { .. })
+    ));
+    assert_eq!(std::fs::read(&path).unwrap(), before);
+}

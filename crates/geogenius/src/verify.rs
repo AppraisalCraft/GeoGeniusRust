@@ -7,6 +7,7 @@ use crate::geom::wkb::decode;
 use crate::ids::{ReleaseId, RunId};
 use crate::store::conn::open_release_read;
 use crate::writer::ReleaseMeta;
+use diesel::connection::DefaultLoadingMode;
 use diesel::prelude::*;
 use diesel::sql_types::{BigInt, Binary, Double, Integer, Nullable, Text};
 use geo::Validation;
@@ -95,13 +96,7 @@ pub fn verify_release(conn: &mut SqliteConnection) -> Result<VerificationReport>
 /// Lowercase hex SHA-256 of the structural digest input.
 pub fn structural_digest(conn: &mut SqliteConnection) -> Result<String> {
     let mut hasher = Sha256::new();
-    hash_rows(
-        conn,
-        &mut hasher,
-        "authority",
-        "SELECT key AS a, name AS b FROM authority ORDER BY key",
-        |row: TextPair| format!("authority\t{}\t{}\n", row.a, row.b),
-    )?;
+    hash_authorities(conn, &mut hasher)?;
     hash_area_types(conn, &mut hasher)?;
     hash_policy(conn, &mut hasher)?;
     hash_sources(conn, &mut hasher)?;
@@ -139,10 +134,11 @@ fn invalid_boundaries(conn: &mut SqliteConnection) -> Result<i64> {
         #[diesel(sql_type = Binary)]
         geom: Vec<u8>,
     }
-    let rows = diesel::sql_query("SELECT geom FROM boundary").load::<Row>(conn)?;
+    let rows = diesel::sql_query("SELECT geom FROM boundary")
+        .load_iter::<Row, DefaultLoadingMode>(conn)?;
     let mut invalid = 0;
     for row in rows {
-        match decode(&row.geom) {
+        match decode(&row?.geom) {
             Ok(geom) if geom.is_valid() => {}
             _ => invalid += 1,
         }
@@ -158,12 +154,13 @@ fn bad_boundary_index(conn: &mut SqliteConnection) -> Result<i64> {
         #[diesel(sql_type = Binary)]
         geom: Vec<u8>,
     }
-    let boundaries = diesel::sql_query("SELECT area_id, geom FROM boundary WHERE display_tier = 0")
-        .load::<Boundary>(conn)?;
     let stored = load_rtree(conn, "boundary_rtree")?;
+    let boundaries = diesel::sql_query("SELECT area_id, geom FROM boundary WHERE display_tier = 0")
+        .load_iter::<Boundary, DefaultLoadingMode>(conn)?;
     let mut bad = 0;
     let mut seen = std::collections::BTreeSet::new();
-    for boundary in &boundaries {
+    for boundary in boundaries {
+        let boundary = boundary?;
         seen.insert(boundary.area_id);
         let Some(stored_box) = stored.get(&boundary.area_id) else {
             bad += 1;
@@ -320,31 +317,41 @@ fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|byte| format!("{byte:02x}")).collect()
 }
 
-fn feed(hasher: &mut Sha256, line: &str) {
-    hasher.update(line.as_bytes());
+/// Feed one row: its table, then each field as a presence byte, a length and the bytes.
+/// No value can pass for another value, for a missing one, or for a second row.
+fn feed(hasher: &mut Sha256, table: &str, fields: &[Option<&[u8]>]) {
+    for field in std::iter::once(&Some(table.as_bytes())).chain(fields) {
+        match field {
+            Some(bytes) => {
+                hasher.update([1]);
+                hasher.update((bytes.len() as u64).to_le_bytes());
+                hasher.update(bytes);
+            }
+            None => hasher.update([0]),
+        }
+    }
 }
 
-#[derive(QueryableByName)]
-struct TextPair {
-    #[diesel(sql_type = Text)]
-    a: String,
-    #[diesel(sql_type = Text)]
-    b: String,
+fn text(value: &str) -> Option<&[u8]> {
+    Some(value.as_bytes())
 }
 
-fn hash_rows<T, F>(
-    conn: &mut SqliteConnection,
-    hasher: &mut Sha256,
-    _table: &str,
-    sql: &str,
-    format: F,
-) -> Result<()>
-where
-    T: diesel::deserialize::QueryableByName<diesel::sqlite::Sqlite> + 'static,
-    F: Fn(T) -> String,
-{
-    for row in diesel::sql_query(sql).load::<T>(conn)? {
-        feed(hasher, &format(row));
+fn opt(value: &Option<String>) -> Option<&[u8]> {
+    value.as_deref().map(str::as_bytes)
+}
+
+fn hash_authorities(conn: &mut SqliteConnection, hasher: &mut Sha256) -> Result<()> {
+    #[derive(QueryableByName)]
+    struct Row {
+        #[diesel(sql_type = Text)]
+        key: String,
+        #[diesel(sql_type = Text)]
+        name: String,
+    }
+    for row in
+        diesel::sql_query("SELECT key, name FROM authority ORDER BY key").load::<Row>(conn)?
+    {
+        feed(hasher, "authority", &[text(&row.key), text(&row.name)]);
     }
     Ok(())
 }
@@ -364,12 +371,12 @@ fn hash_area_types(conn: &mut SqliteConnection, hasher: &mut Sha256) -> Result<(
     {
         feed(
             hasher,
-            &format!(
-                "area_type\t{}\t{}\t{}\n",
-                row.key,
-                row.rank,
-                opt_i(row.requires_geometry)
-            ),
+            "area_type",
+            &[
+                text(&row.key),
+                text(&row.rank.to_string()),
+                opt(&row.requires_geometry.map(|v| v.to_string())),
+            ],
         );
     }
     Ok(())
@@ -378,13 +385,14 @@ fn hash_area_types(conn: &mut SqliteConnection, hasher: &mut Sha256) -> Result<(
 fn hash_policy(conn: &mut SqliteConnection, hasher: &mut Sha256) -> Result<()> {
     feed(
         hasher,
-        &format!(
-            "policy\t{}\n",
-            scalar(
+        "policy",
+        &[text(
+            &scalar(
                 conn,
-                "SELECT requires_geometry AS v FROM policy WHERE id = 1"
+                "SELECT requires_geometry AS v FROM policy WHERE id = 1",
             )?
-        ),
+            .to_string(),
+        )],
     );
     Ok(())
 }
@@ -408,13 +416,13 @@ fn hash_sources(conn: &mut SqliteConnection, hasher: &mut Sha256) -> Result<()> 
     {
         feed(
             hasher,
-            &format!(
-                "source\t{}\t{}\t{}\t{}\n",
-                row.source_key,
-                row.provider,
-                row.license,
-                opt_s(row.attribution)
-            ),
+            "source",
+            &[
+                text(&row.source_key),
+                text(&row.provider),
+                text(&row.license),
+                opt(&row.attribution),
+            ],
         );
     }
     Ok(())
@@ -439,12 +447,12 @@ fn hash_source_releases(conn: &mut SqliteConnection, hasher: &mut Sha256) -> Res
     {
         feed(
             hasher,
-            &format!(
-                "source_release\t{}\t{}\t{}\n",
-                row.source_key,
-                row.release_key,
-                opt_s(row.source_date)
-            ),
+            "source_release",
+            &[
+                text(&row.source_key),
+                text(&row.release_key),
+                opt(&row.source_date),
+            ],
         );
     }
     Ok(())
@@ -485,22 +493,20 @@ fn hash_artifacts(conn: &mut SqliteConnection, hasher: &mut Sha256) -> Result<()
     {
         feed(
             hasher,
-            &format!(
-                "artifact\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\n",
-                row.logical_name,
-                row.format,
-                opt_s(row.url),
-                row.operator_supplied,
-                row.expected_sha256,
-                row.expected_bytes,
-                row.required,
-                row.members,
-                opt_s(row.cache_key),
-                opt_s(row.observed_sha256),
-                row.observed_bytes
-                    .map(|value| value.to_string())
-                    .unwrap_or_else(|| "-".into())
-            ),
+            "artifact",
+            &[
+                text(&row.logical_name),
+                text(&row.format),
+                opt(&row.url),
+                text(&row.operator_supplied.to_string()),
+                text(&row.expected_sha256),
+                text(&row.expected_bytes.to_string()),
+                text(&row.required.to_string()),
+                text(&row.members),
+                opt(&row.cache_key),
+                opt(&row.observed_sha256),
+                opt(&row.observed_bytes.map(|v| v.to_string())),
+            ],
         );
     }
     Ok(())
@@ -543,26 +549,28 @@ fn hash_areas(conn: &mut SqliteConnection, hasher: &mut Sha256) -> Result<()> {
     )
     .load::<Row>(conn)?
     {
-        let centroid = if row.centroid_given == 1 {
-            format!("{}\t{}", bits(row.centroid_lon), bits(row.centroid_lat))
-        } else {
-            "-\t-".into()
+        let given = |value: Option<f64>| {
+            value
+                .filter(|_| row.centroid_given == 1)
+                .map(|value| format!("{:016x}", value.to_bits()))
         };
+        let (lon, lat) = (given(row.centroid_lon), given(row.centroid_lat));
         feed(
             hasher,
-            &format!(
-                "area\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\n",
-                row.area_key,
-                row.authority,
-                row.area_type,
-                row.code,
-                opt_s(row.official_name),
-                centroid,
-                row.centroid_given,
-                row.attributes,
-                opt_s(row.retired_at),
-                opt_s(row.successor_area_key)
-            ),
+            "area",
+            &[
+                text(&row.area_key),
+                text(&row.authority),
+                text(&row.area_type),
+                text(&row.code),
+                opt(&row.official_name),
+                opt(&lon),
+                opt(&lat),
+                text(&row.centroid_given.to_string()),
+                text(&row.attributes),
+                opt(&row.retired_at),
+                opt(&row.successor_area_key),
+            ],
         );
     }
     Ok(())
@@ -589,13 +597,13 @@ fn hash_names(conn: &mut SqliteConnection, hasher: &mut Sha256) -> Result<()> {
     {
         feed(
             hasher,
-            &format!(
-                "name\t{}\t{}\t{}\t{}\n",
-                row.area_key,
-                row.kind,
-                row.name,
-                opt_s(row.locale)
-            ),
+            "name",
+            &[
+                text(&row.area_key),
+                text(&row.kind),
+                text(&row.name),
+                opt(&row.locale),
+            ],
         );
     }
     Ok(())
@@ -620,10 +628,12 @@ fn hash_codes(conn: &mut SqliteConnection, hasher: &mut Sha256) -> Result<()> {
     {
         feed(
             hasher,
-            &format!(
-                "code\t{}\t{}\t{}\n",
-                row.area_key, row.code_type, row.code_value
-            ),
+            "code",
+            &[
+                text(&row.area_key),
+                text(&row.code_type),
+                text(&row.code_value),
+            ],
         );
     }
     Ok(())
@@ -656,20 +666,21 @@ fn hash_boundaries(conn: &mut SqliteConnection, hasher: &mut Sha256) -> Result<(
          JOIN source ON source.id = source_release.source_id
          ORDER BY area.area_key, boundary.display_tier",
     )
-    .load::<Row>(conn)?
+    .load_iter::<Row, DefaultLoadingMode>(conn)?
     {
+        let row = row?;
         feed(
             hasher,
-            &format!(
-                "boundary\t{}\t{}\t{}\t{}\t{}\t{}\t{}\n",
-                row.area_key,
-                row.display_tier,
-                row.source_key,
-                row.release_key,
-                hex(&row.geom),
-                hex(&row.display_geom),
-                row.repaired
-            ),
+            "boundary",
+            &[
+                text(&row.area_key),
+                text(&row.display_tier.to_string()),
+                text(&row.source_key),
+                text(&row.release_key),
+                Some(&row.geom),
+                Some(&row.display_geom),
+                text(&row.repaired.to_string()),
+            ],
         );
     }
     Ok(())
@@ -701,36 +712,20 @@ fn hash_relations(conn: &mut SqliteConnection, hasher: &mut Sha256) -> Result<()
     {
         let measured = row.intersection_area_m2.is_some();
         let class = if measured && row.child_coverage.is_some_and(near_threshold) {
-            "-".to_string()
+            None
         } else {
-            row.relation_type
+            Some(row.relation_type)
         };
         feed(
             hasher,
-            &format!(
-                "relation\t{}\t{}\t{}\t{}\n",
-                row.parent_key,
-                row.child_key,
-                if measured { "measured" } else { "asserted" },
-                class
-            ),
+            "relation",
+            &[
+                text(&row.parent_key),
+                text(&row.child_key),
+                text(if measured { "measured" } else { "asserted" }),
+                opt(&class),
+            ],
         );
     }
     Ok(())
-}
-
-fn opt_s(value: Option<String>) -> String {
-    value.unwrap_or_else(|| "-".into())
-}
-
-fn opt_i(value: Option<i32>) -> String {
-    value
-        .map(|value| value.to_string())
-        .unwrap_or_else(|| "-".into())
-}
-
-fn bits(value: Option<f64>) -> String {
-    value
-        .map(|value| format!("{:016x}", value.to_bits()))
-        .unwrap_or_else(|| "-".into())
 }

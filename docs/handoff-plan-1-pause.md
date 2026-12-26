@@ -7,7 +7,7 @@ Plan 1 is finished except for one owner step. Plans 2–4 have not been started.
 
 ## Done
 
-Tasks 1–11, except Task 3 Step 5. The full-scale Task 11 rebuild took 10 min 55 s with a peak of 2.65 GB, within the limits of 48 minutes and 4 GB. The synthetic generator had to be corrected first, because it did not build the workload plan 1 describes. Numbers, causes and limits are in `docs/measurements.md`.
+Tasks 1–11, except Task 3 Step 5. The full-scale Task 11 rebuild takes 26 s with a peak of 2.66 GB, within the limits of 48 minutes and 4 GB. The synthetic generator had to be corrected first, because it did not build the workload plan 1 describes. Numbers, causes and limits are in `docs/measurements.md`.
 
 ## Open owner step
 

@@ -53,8 +53,8 @@ pub(crate) fn put_asserted_relations(
     writer: &mut ReleaseWriter,
     edges: &[AssertedRelation],
 ) -> Result<u64> {
-    let mut written = 0;
-    let mut seen = std::collections::BTreeSet::new();
+    // The last type wins within a batch, as it does across batches.
+    let mut last = std::collections::BTreeMap::new();
     for edge in edges {
         if edge.parent_area_key == edge.child_area_key {
             return Err(Error::InvalidArgument(
@@ -63,9 +63,9 @@ pub(crate) fn put_asserted_relations(
         }
         let parent = area_id(writer, &edge.parent_area_key)?;
         let child = area_id(writer, &edge.child_area_key)?;
-        if !seen.insert((parent, child)) {
-            continue;
-        }
+        last.insert((parent, child), edge.relation_type);
+    }
+    for ((parent, child), relation_type) in &last {
         diesel::sql_query(
             "INSERT INTO relation (
                 parent_area_id, child_area_id, relation_type,
@@ -79,11 +79,10 @@ pub(crate) fn put_asserted_relations(
         )
         .bind::<BigInt, _>(parent)
         .bind::<BigInt, _>(child)
-        .bind::<Text, _>(edge.relation_type.as_str())
+        .bind::<Text, _>(relation_type.as_str())
         .execute(writer.connection())?;
-        written += 1;
     }
-    Ok(written)
+    Ok(last.len() as u64)
 }
 
 pub(crate) fn delete_measured_relations(writer: &mut ReleaseWriter) -> Result<u64> {

@@ -341,3 +341,70 @@ fn id_of(writer: &mut ReleaseWriter, key: &str) -> i64 {
         .remove(0)
         .v
 }
+
+fn digest_with(change: impl FnOnce(&mut ReleaseWriter)) -> String {
+    let dir = TempDir::new().unwrap();
+    let mut writer = build(&dir.path().join("r1.ggr"), false);
+    change(&mut writer);
+    digest_of(&mut writer)
+}
+
+fn alias(name: &str, locale: Option<&str>) -> NameInput {
+    NameInput {
+        area_key: "census:county:A".into(),
+        name: name.into(),
+        kind: NameKind::Alias,
+        locale: locale.map(Into::into),
+    }
+}
+
+#[test]
+fn digest_tells_a_missing_value_from_a_dash() {
+    let attribution = |value: &str| {
+        digest_with(|writer| {
+            writer
+                .connection()
+                .batch_execute(&format!("UPDATE source SET attribution = {value}"))
+                .unwrap()
+        })
+    };
+    assert_ne!(attribution("NULL"), attribution("'-'"));
+}
+
+#[test]
+fn digest_is_not_fooled_by_separators_inside_a_value() {
+    let two = digest_with(|writer| {
+        writer
+            .put_names(&[alias("A", None), alias("B", None)])
+            .unwrap();
+    });
+    let one = digest_with(|writer| {
+        writer
+            .put_names(&[alias("A\t-\nname\tcensus:county:A\talias\tB", None)])
+            .unwrap();
+    });
+    assert_ne!(two, one);
+}
+
+/// Tests build `serde_json` with `preserve_order` and `arbitrary_precision`, as a host may.
+#[test]
+fn digest_ignores_attribute_order_and_number_spelling() {
+    let with = |json: &str| {
+        digest_with(|writer| {
+            writer
+                .upsert_areas(&[AreaInput {
+                    authority_key: "census".into(),
+                    area_type_key: "county".into(),
+                    code: "B".into(),
+                    centroid: None,
+                    attributes: serde_json::from_str(json).unwrap(),
+                }])
+                .unwrap();
+        })
+    };
+    assert_eq!(
+        with(r#"{"z": 1.50, "a": {"y": 1e2, "b": [{"d": 7, "c": null}]}}"#),
+        with(r#"{"a": {"b": [{"c": null, "d": 7}], "y": 100.0}, "z": 1.5}"#)
+    );
+    assert_ne!(with(r#"{"a": 1}"#), with(r#"{"a": 2}"#));
+}

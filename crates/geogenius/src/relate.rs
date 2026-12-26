@@ -8,6 +8,7 @@ use crate::writer::{MeasuredRelation, ReleaseWriter};
 use diesel::prelude::*;
 use diesel::sql_types::{BigInt, Binary, Double, Integer, Text};
 use std::collections::BTreeSet;
+use std::sync::Arc;
 
 /// Byte budgets for one rebuild.
 #[derive(Clone, Debug)]
@@ -63,7 +64,7 @@ struct Boundary {
 struct Unit {
     parent: usize,
     children: Vec<usize>,
-    parent_bytes: Vec<u8>,
+    parent_bytes: Arc<Vec<u8>>,
     child_bytes: Vec<Vec<u8>>,
 }
 
@@ -83,231 +84,187 @@ pub fn rebuild_measured(
     writer.delete_measured_relations()?;
     let asserted = asserted_pairs(writer)?;
     let boundaries = load_boundaries(writer)?;
-    let parents_total = boundaries.len() as u64;
-    let mut stats = RelateStats {
-        parents: parents_total,
+    let stats = RelateStats {
+        parents: boundaries.len() as u64,
         ..RelateStats::default()
     };
-    let mut parents_done = 0u64;
-    let mut relations = 0u64;
-    let mut wave: Vec<Unit> = Vec::new();
-    let mut inflight = 0usize;
-
-    for parent_index in 0..boundaries.len() {
-        let children = candidates(&boundaries, parent_index);
-        if children.is_empty() {
-            parents_done += 1;
-            continue;
-        }
-        let parent_blob = load_blob(writer, boundaries[parent_index].area_id)?;
-        let mut chunk_children = Vec::new();
-        let mut chunk_blobs = Vec::new();
-        let mut chunk_bytes = 0usize;
-        for child_index in children {
-            let child_len = boundaries[child_index].bytes;
-            let pair_bytes = parent_blob.len() + child_len;
-            let alone = pair_bytes > options.wave_bytes || pair_bytes > options.chunk_bytes;
-            let chunk_full = !chunk_children.is_empty()
-                && (chunk_bytes + child_len > options.chunk_bytes
-                    || inflight + parent_blob.len() + chunk_bytes + child_len > options.wave_bytes);
-            if chunk_full || alone {
-                if !chunk_children.is_empty() {
-                    push_unit(
-                        &mut wave,
-                        &mut inflight,
-                        parent_index,
-                        &parent_blob,
-                        std::mem::take(&mut chunk_children),
-                        std::mem::take(&mut chunk_blobs),
-                    );
-                    chunk_bytes = 0;
-                }
-                if inflight > 0 && (alone || inflight + pair_bytes > options.wave_bytes) {
-                    run_wave(
-                        writer,
-                        pool,
-                        &boundaries,
-                        &asserted,
-                        &mut wave,
-                        &mut stats,
-                        &mut relations,
-                    )?;
-                    inflight = 0;
-                    parents_done_report(progress, parents_done, parents_total, relations);
-                    if cancelled() {
-                        return Err(Error::Cancelled);
-                    }
-                }
-            }
-            let child_blob = load_blob(writer, boundaries[child_index].area_id)?;
-            if alone {
-                push_unit(
-                    &mut wave,
-                    &mut inflight,
-                    parent_index,
-                    &parent_blob,
-                    vec![child_index],
-                    vec![child_blob],
-                );
-                run_wave(
-                    writer,
-                    pool,
-                    &boundaries,
-                    &asserted,
-                    &mut wave,
-                    &mut stats,
-                    &mut relations,
-                )?;
-                inflight = 0;
-                parents_done_report(progress, parents_done, parents_total, relations);
-                if cancelled() {
-                    return Err(Error::Cancelled);
-                }
-                continue;
-            }
-            chunk_bytes += child_blob.len();
-            chunk_children.push(child_index);
-            chunk_blobs.push(child_blob);
-        }
-        if !chunk_children.is_empty() {
-            if inflight > 0 && inflight + parent_blob.len() + chunk_bytes > options.wave_bytes {
-                run_wave(
-                    writer,
-                    pool,
-                    &boundaries,
-                    &asserted,
-                    &mut wave,
-                    &mut stats,
-                    &mut relations,
-                )?;
-                inflight = 0;
-                parents_done_report(progress, parents_done, parents_total, relations);
-                if cancelled() {
-                    return Err(Error::Cancelled);
-                }
-            }
-            push_unit(
-                &mut wave,
-                &mut inflight,
-                parent_index,
-                &parent_blob,
-                chunk_children,
-                chunk_blobs,
-            );
-        }
-        stats.peak_inflight_bytes = stats.peak_inflight_bytes.max(inflight as u64);
-        parents_done += 1;
+    let mut rebuild = Rebuild {
+        writer,
+        pool,
+        boundaries: &boundaries,
+        asserted: &asserted,
+        cancelled,
+        progress,
+        wave: Vec::new(),
+        live_bytes: 0,
+        parents_done: 0,
+        relations: 0,
+        stats,
+    };
+    for parent in 0..boundaries.len() {
+        rebuild.add_parent(parent, options)?;
+        rebuild.parents_done += 1;
     }
-    if !wave.is_empty() {
-        run_wave(
-            writer,
-            pool,
-            &boundaries,
-            &asserted,
-            &mut wave,
-            &mut stats,
-            &mut relations,
-        )?;
-    }
-    progress(RelateProgress {
-        parents_done: parents_total,
-        parents_total,
-        relations,
-    });
-    if cancelled() {
-        return Err(Error::Cancelled);
-    }
-    Ok(stats)
+    rebuild.run_wave()?;
+    rebuild.report()?;
+    Ok(rebuild.stats)
 }
 
-fn parents_done_report(
-    progress: &mut dyn FnMut(RelateProgress),
+struct Rebuild<'a> {
+    writer: &'a mut ReleaseWriter,
+    pool: &'a rayon::ThreadPool,
+    boundaries: &'a [Boundary],
+    asserted: &'a BTreeSet<(i64, i64)>,
+    cancelled: &'a (dyn Fn() -> bool + Sync),
+    progress: &'a mut dyn FnMut(RelateProgress),
+    wave: Vec<Unit>,
+    /// WKB bytes held now: the parent being walked, its open chunk, and the wave.
+    live_bytes: usize,
     parents_done: u64,
-    parents_total: u64,
     relations: u64,
-) {
-    progress(RelateProgress {
-        parents_done,
-        parents_total,
-        relations,
-    });
+    stats: RelateStats,
 }
 
-fn push_unit(
-    wave: &mut Vec<Unit>,
-    inflight: &mut usize,
-    parent: usize,
-    parent_blob: &[u8],
-    children: Vec<usize>,
-    child_bytes: Vec<Vec<u8>>,
-) {
-    let already = wave.iter().any(|unit| unit.parent == parent);
-    if !already {
-        *inflight += parent_blob.len();
-    }
-    *inflight += child_bytes.iter().map(Vec::len).sum::<usize>();
-    wave.push(Unit {
-        parent,
-        children,
-        parent_bytes: parent_blob.to_vec(),
-        child_bytes,
-    });
-}
-
-fn run_wave(
-    writer: &mut ReleaseWriter,
-    pool: &rayon::ThreadPool,
-    boundaries: &[Boundary],
-    asserted: &BTreeSet<(i64, i64)>,
-    wave: &mut Vec<Unit>,
-    stats: &mut RelateStats,
-    relations: &mut u64,
-) -> Result<()> {
-    use rayon::prelude::*;
-    let units = std::mem::take(wave);
-    let measured: Vec<Vec<(Option<MeasuredRelation>, MeasurePath)>> = pool.install(|| {
-        units
-            .par_iter()
-            .map(|unit| measure_unit(boundaries, unit))
-            .collect()
-    });
-    let mut rows = Vec::new();
-    for unit_rows in measured {
-        for (row, path) in unit_rows {
-            stats.pairs += 1;
-            match path {
-                MeasurePath::ZeroArea => stats.zero_area += 1,
-                MeasurePath::NoInteriorContact => stats.no_interior_contact += 1,
-                MeasurePath::Covered => stats.covered += 1,
-                MeasurePath::Overlay => stats.overlaid += 1,
-                MeasurePath::OverlayRetried => {
-                    stats.overlaid += 1;
-                    stats.retried += 1;
-                }
-                MeasurePath::Unresolved => stats.unresolved += 1,
+impl Rebuild<'_> {
+    /// Queue one parent's candidates, running the wave before a blob that would not fit is
+    /// loaded. A pair over either budget by itself is measured with nothing else held.
+    fn add_parent(&mut self, parent: usize, options: &RelateOptions) -> Result<()> {
+        let parent_len = self.boundaries[parent].bytes;
+        let mut held: Option<Arc<Vec<u8>>> = None;
+        let mut chunk = Vec::new();
+        let mut chunk_bytes = 0;
+        for child in candidates(self.boundaries, parent) {
+            let child_len = self.boundaries[child].bytes;
+            let pair = parent_len + child_len;
+            let alone = pair > options.wave_bytes || pair > options.chunk_bytes;
+            let needed = child_len + if held.is_some() { 0 } else { parent_len };
+            let full = self.live_bytes + needed > options.wave_bytes;
+            if let Some(bytes) = &held
+                && (alone || full || chunk_bytes + child_len > options.chunk_bytes)
+            {
+                self.close_chunk(parent, bytes, &mut chunk);
+                chunk_bytes = 0;
             }
-            let Some(row) = row else {
-                continue;
+            if (alone || full) && !self.wave.is_empty() {
+                self.run_wave()?;
+                self.live_bytes = held.as_ref().map_or(0, |bytes| bytes.len());
+                self.report()?;
+            }
+            let bytes = match &held {
+                Some(bytes) => bytes.clone(),
+                None => held.insert(Arc::new(self.load(parent)?)).clone(),
             };
-            if asserted.contains(&(row.parent_area_id, row.child_area_id)) {
-                continue;
+            chunk.push((child, self.load(child)?));
+            chunk_bytes += child_len;
+            if alone {
+                self.close_chunk(parent, &bytes, &mut chunk);
+                chunk_bytes = 0;
+                self.run_wave()?;
+                self.live_bytes = bytes.len();
+                self.report()?;
             }
-            match row.measurement.relation_type {
-                crate::geom::overlay::RelationType::Contains => stats.contains += 1,
-                crate::geom::overlay::RelationType::MostlyContains => stats.mostly_contains += 1,
-                crate::geom::overlay::RelationType::Overlaps => stats.overlaps += 1,
-            }
-            if crate::geom::overlay::near_threshold(row.measurement.child_coverage) {
-                stats.near_threshold += 1;
-            }
-            rows.push(row);
         }
+        if let Some(bytes) = held {
+            self.close_chunk(parent, &bytes, &mut chunk);
+        }
+        if self.wave.is_empty() {
+            self.live_bytes = 0;
+        }
+        Ok(())
     }
-    *relations += rows.len() as u64;
-    if !rows.is_empty() {
-        writer.put_measured_relations(&rows)?;
+
+    fn load(&mut self, index: usize) -> Result<Vec<u8>> {
+        let blob = load_blob(self.writer, self.boundaries[index].area_id)?;
+        self.live_bytes += blob.len();
+        self.stats.peak_inflight_bytes = self.stats.peak_inflight_bytes.max(self.live_bytes as u64);
+        Ok(blob)
     }
-    Ok(())
+
+    fn close_chunk(
+        &mut self,
+        parent: usize,
+        parent_bytes: &Arc<Vec<u8>>,
+        chunk: &mut Vec<(usize, Vec<u8>)>,
+    ) {
+        if chunk.is_empty() {
+            return;
+        }
+        let (children, child_bytes) = chunk.drain(..).unzip();
+        self.wave.push(Unit {
+            parent,
+            children,
+            parent_bytes: Arc::clone(parent_bytes),
+            child_bytes,
+        });
+    }
+
+    fn report(&mut self) -> Result<()> {
+        (self.progress)(RelateProgress {
+            parents_done: self.parents_done,
+            parents_total: self.stats.parents,
+            relations: self.relations,
+        });
+        if (self.cancelled)() {
+            return Err(Error::Cancelled);
+        }
+        Ok(())
+    }
+
+    /// Measure the queued units on the pool and write their rows in input order.
+    fn run_wave(&mut self) -> Result<()> {
+        use rayon::prelude::*;
+        let units = std::mem::take(&mut self.wave);
+        let boundaries = self.boundaries;
+        let measured: Vec<Vec<(Option<MeasuredRelation>, MeasurePath)>> = self.pool.install(|| {
+            units
+                .par_iter()
+                .map(|unit| measure_unit(boundaries, unit))
+                .collect()
+        });
+        let stats = &mut self.stats;
+        let mut rows = Vec::new();
+        for unit_rows in measured {
+            for (row, path) in unit_rows {
+                stats.pairs += 1;
+                match path {
+                    MeasurePath::ZeroArea => stats.zero_area += 1,
+                    MeasurePath::NoInteriorContact => stats.no_interior_contact += 1,
+                    MeasurePath::Covered => stats.covered += 1,
+                    MeasurePath::Overlay => stats.overlaid += 1,
+                    MeasurePath::OverlayRetried => {
+                        stats.overlaid += 1;
+                        stats.retried += 1;
+                    }
+                    MeasurePath::Unresolved => stats.unresolved += 1,
+                }
+                let Some(row) = row else {
+                    continue;
+                };
+                if self
+                    .asserted
+                    .contains(&(row.parent_area_id, row.child_area_id))
+                {
+                    continue;
+                }
+                match row.measurement.relation_type {
+                    crate::geom::overlay::RelationType::Contains => stats.contains += 1,
+                    crate::geom::overlay::RelationType::MostlyContains => {
+                        stats.mostly_contains += 1
+                    }
+                    crate::geom::overlay::RelationType::Overlaps => stats.overlaps += 1,
+                }
+                if crate::geom::overlay::near_threshold(row.measurement.child_coverage) {
+                    stats.near_threshold += 1;
+                }
+                rows.push(row);
+            }
+        }
+        self.relations += rows.len() as u64;
+        if !rows.is_empty() {
+            self.writer.put_measured_relations(&rows)?;
+        }
+        Ok(())
+    }
 }
 
 fn measure_unit(

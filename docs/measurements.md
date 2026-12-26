@@ -27,3 +27,23 @@ Local checks on this machine, Rust 1.97.0:
 Windows and macOS: not yet confirmed on Windows/macOS. The `windows_drive_path` and `verbatim_drive_path` tests have not run here.
 
 `detach_fails_inside_a_transaction_that_read_the_database`: `DETACH` failed while the transaction that had read `geo.area` was open, and succeeded after `COMMIT`.
+
+## Task 2
+
+Local checks on this machine, Rust 1.97.0:
+
+| Check | Result |
+|---|---|
+| `cargo test -p geogenius --test store_open --test locks` | pass (12 store tests, 10 lock tests) |
+| `cargo test -p geogenius` default features | pass |
+| `cargo test -p geogenius --no-default-features` | pass |
+| `cargo test -p geogenius --no-default-features --features import` | pass |
+| `cargo fmt --check` and clippy `-D warnings` | pass |
+| `cargo build -p geogenius --no-default-features --target wasm32-unknown-unknown` | pass locally; uuid uses the `js` feature on wasm32 |
+| `cargo test -p geogenius --target x86_64-unknown-linux-musl` | pass |
+
+`deleting_a_file_another_connection_has_open` on Linux: `remove_file` succeeded while another connection had the release file open, and that connection still read the row.
+
+A parallel `cargo test` can observe a lock as still held for a few milliseconds after the holder drops it, because another test's `fork` copies the lock descriptor until `exec`. The lock tests wait up to 2 s for the lock to become free after release. 40 parallel repeats of `locks` passed after that wait.
+
+Windows and macOS: not yet confirmed on Windows/macOS. Lock behaviour and the delete test have not run here on those systems.

@@ -1,6 +1,12 @@
 //! GeoGenius: a versioned catalog of named geographic areas.
 
+pub mod error;
+pub mod ids;
+pub mod keys;
+pub mod store;
 pub mod uri;
+
+pub use error::{Error, GeometryError, Result};
 
 /// SQLite library version of an open connection, for example `3.46.0`.
 pub fn sqlite_version(conn: &mut diesel::SqliteConnection) -> diesel::QueryResult<String> {

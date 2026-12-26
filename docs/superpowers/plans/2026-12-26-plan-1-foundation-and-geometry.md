@@ -202,7 +202,7 @@ Retires: "can this library be linked into each host at all", the Diesel behaviou
   - `store::lock::{ShareGuard, ExclusiveGuard}` (release on drop; the file is never deleted); `lock_shared(path) -> Result<ShareGuard>` (waits; creates the file); `try_lock_exclusive(path) -> Result<Option<ExclusiveGuard>>` (never waits; creates the file); `is_live(path) -> Result<bool>` (never creates the file; a missing file is `false`; otherwise opens it read-only and returns `true` exactly when a shared lock cannot be taken without waiting); `is_free(path) -> Result<bool>` (never creates the file; a missing file is `true`; otherwise opens it read-only, returns whether an exclusive lock can be taken without waiting, and releases it at once — for dry runs). On `wasm32` all are no-ops.
   - test support: `support::child::{spawn(job: &str) -> Child /* waits for the ready file */, job() -> Option<String>, ready()}` per the test layout above.
 
-- [ ] **Step 1: Write the failing tests.** `tests/store_open.rs`:
+- [x] **Step 1: Write the failing tests.** `tests/store_open.rs`:
 
 ```rust
 #[test] fn registry_created_with_application_id_version_and_pragmas() { /* application_id 0x47475247; user_version 1; journal_mode "delete"; synchronous 3 (EXTRA) */ }
@@ -250,10 +250,10 @@ Retires: "can this library be linked into each host at all", the Diesel behaviou
 
 Unit tests in `keys.rs`: `compose_area_key("census","county","06075") == "census:county:06075"`; `validate_key("Census","authority")` is `Err`; `validate_file_name("2025-09","release")` is `Ok`; `validate_file_name("../x","release")` is `Err`; `require_non_blank("  ","name")` is `Err`.
 
-- [ ] **Step 2: Run to see them fail.** `cargo test -p geogenius --test store_open --test locks`.
-- [ ] **Step 3: Implement.** Locks use `std::fs::File::lock`, `lock_shared`, `try_lock` and `try_lock_shared` (stable since Rust 1.89); do not add a lock crate and do not call `flock`/`LockFileEx` directly. Never lock a file handle that already holds a lock, and never rely on converting one lock into another (the standard library leaves both unspecified). R*Tree tables are `CREATE VIRTUAL TABLE ... USING rtree(id, min_x, max_x, min_y, max_y)`.
-- [ ] **Step 4: Run.** PASS locally. **[CI]** `locks.rs` and `deleting_a_file_another_connection_has_open` on Windows and macOS; record the observed delete behaviour per OS under "Task 2".
-- [ ] **Step 5: Checkpoint.** Suggested message: `feat: Add errors, identifiers, storage layout, file-format checks and file locks`.
+- [x] **Step 2: Run to see them fail.** `cargo test -p geogenius --test store_open --test locks`.
+- [x] **Step 3: Implement.** Locks use `std::fs::File::lock`, `lock_shared`, `try_lock` and `try_lock_shared` (stable since Rust 1.89); do not add a lock crate and do not call `flock`/`LockFileEx` directly. Never lock a file handle that already holds a lock, and never rely on converting one lock into another (the standard library leaves both unspecified). R*Tree tables are `CREATE VIRTUAL TABLE ... USING rtree(id, min_x, max_x, min_y, max_y)`.
+- [x] **Step 4: Run.** PASS locally. **[CI]** `locks.rs` and `deleting_a_file_another_connection_has_open` on Windows and macOS; record the observed delete behaviour per OS under "Task 2".
+- [x] **Step 5: Checkpoint.** Suggested message: `feat: Add errors, identifiers, storage layout, file-format checks and file locks`.
 
 ---
 

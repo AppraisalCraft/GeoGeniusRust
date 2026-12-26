@@ -21,8 +21,7 @@ it already knows about; it does not parse or normalize free-form street addresse
 
 This is a standalone port of
 [GeoGenius for Elixir](https://github.com/AppraisalCraft/GeoGeniusElixir), which runs on
-PostgreSQL/PostGIS. It reads the same JSON manifests and needs no Elixir, Postgres, or
-database server.
+PostgreSQL/PostGIS. See [how the two compare](#elixir-and-rust-versions).
 
 ## What It Does
 
@@ -246,13 +245,25 @@ with_attached(conn, &catalog, &[Attach::published("us_counties", "geo")], |conn,
 
 `publish`, `rollback`, `retire`, and `gc` only print what they would do until you pass `--yes`.
 
-## Differences from the Elixir Version
+## Elixir and Rust Versions
 
-- The Rust API is the API. There is no equivalent of the SQL function layer.
-- An area whose boundary lies wholly inside its parent's is always `contains`, with coverage
-  of exactly 1. PostGIS can report slightly less along long edges.
-- Shapefiles are read natively and keep their full coordinate precision.
-- There is no sync between the two versions. Both import the same manifests.
+[GeoGenius for Elixir](https://github.com/AppraisalCraft/GeoGeniusElixir) is the original;
+this library ports it. Both share the same concepts, import the same JSON manifests, and
+address areas by the same `area_key`. Each stands alone: neither needs the other, and they do
+not sync.
+
+|                 | Elixir                                          | Rust                                               |
+|-----------------|-------------------------------------------------|----------------------------------------------------|
+| **Best for**    | Phoenix/Ecto apps on a shared database          | Local-first and embedded apps, with no server      |
+| **Storage**     | One PostgreSQL schema inside your database      | One immutable SQLite file per release, plus a registry |
+| **Geometry**    | PostGIS                                         | Pure Rust                                          |
+| **Shapefiles**  | Through GDAL's `ogr2ogr`                        | Read natively; `ogr2ogr` only for projected files  |
+| **Your tables** | Join through Ecto or SQL                        | Join through Diesel                                |
+| **Interface**   | Elixir API, SQL functions and views, mix tasks  | Rust API and a `geogenius` command-line tool       |
+
+Results should agree closely but not exactly. The main deliberate difference is that an area
+lying wholly inside its parent is always `contains` with coverage of exactly 1 here, while
+PostGIS can report slightly less along long edges.
 
 ## Documentation
 

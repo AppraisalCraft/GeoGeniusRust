@@ -1,0 +1,564 @@
+[
+  {
+    "id": "unit-square-interior",
+    "source": "Exact arithmetic: (0.5,0.5) is inside A=[0,1]x[0,1] and outside B=[1,2]x[0,1]",
+    "point": [
+      0.5,
+      0.5
+    ],
+    "polygons": {
+      "A": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        ]
+      },
+      "B": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              1,
+              0
+            ],
+            [
+              2,
+              0
+            ],
+            [
+              2,
+              1
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        ]
+      }
+    },
+    "expected": {
+      "A": true,
+      "B": false
+    }
+  },
+  {
+    "id": "shared-edge",
+    "source": "Exact arithmetic: (1,0.5) lies on the shared edge of A and B, so both cover it",
+    "point": [
+      1,
+      0.5
+    ],
+    "polygons": {
+      "A": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        ]
+      },
+      "B": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              1,
+              0
+            ],
+            [
+              2,
+              0
+            ],
+            [
+              2,
+              1
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        ]
+      }
+    },
+    "expected": {
+      "A": true,
+      "B": true
+    }
+  },
+  {
+    "id": "shared-vertex",
+    "source": "Exact arithmetic: (1,1) is a shared vertex of A and B",
+    "point": [
+      1,
+      1
+    ],
+    "polygons": {
+      "A": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        ]
+      },
+      "B": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              1,
+              0
+            ],
+            [
+              2,
+              0
+            ],
+            [
+              2,
+              1
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        ]
+      }
+    },
+    "expected": {
+      "A": true,
+      "B": true
+    }
+  },
+  {
+    "id": "second-square-interior",
+    "source": "Exact arithmetic: (1.5,0.5) is inside B only",
+    "point": [
+      1.5,
+      0.5
+    ],
+    "polygons": {
+      "A": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        ]
+      },
+      "B": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              1,
+              0
+            ],
+            [
+              2,
+              0
+            ],
+            [
+              2,
+              1
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        ]
+      }
+    },
+    "expected": {
+      "A": false,
+      "B": true
+    }
+  },
+  {
+    "id": "outside-both",
+    "source": "Exact arithmetic: (2.5,0.5) is outside A and B",
+    "point": [
+      2.5,
+      0.5
+    ],
+    "polygons": {
+      "A": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        ]
+      },
+      "B": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              1,
+              0
+            ],
+            [
+              2,
+              0
+            ],
+            [
+              2,
+              1
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              1,
+              0
+            ]
+          ]
+        ]
+      }
+    },
+    "expected": {
+      "A": false,
+      "B": false
+    }
+  },
+  {
+    "id": "point-in-hole",
+    "source": "Exact arithmetic: (1.5,1.5) is inside the hole of the square [0,3]x[0,3], so the polygon does not cover it",
+    "point": [
+      1.5,
+      1.5
+    ],
+    "geometry": {
+      "type": "Polygon",
+      "coordinates": [
+        [
+          [
+            0,
+            0
+          ],
+          [
+            3,
+            0
+          ],
+          [
+            3,
+            3
+          ],
+          [
+            0,
+            3
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        [
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            2
+          ],
+          [
+            2,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ]
+      ]
+    },
+    "expected": false
+  },
+  {
+    "id": "point-on-hole-ring",
+    "source": "Exact arithmetic: (1,1.5) lies on the hole ring and is covered",
+    "point": [
+      1,
+      1.5
+    ],
+    "geometry": {
+      "type": "Polygon",
+      "coordinates": [
+        [
+          [
+            0,
+            0
+          ],
+          [
+            3,
+            0
+          ],
+          [
+            3,
+            3
+          ],
+          [
+            0,
+            3
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        [
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            2
+          ],
+          [
+            2,
+            1
+          ],
+          [
+            1,
+            1
+          ]
+        ]
+      ]
+    },
+    "expected": true
+  },
+  {
+    "id": "multipolygon-second-part",
+    "source": "Exact arithmetic: (2.5,0.5) is inside the second part of the multipolygon",
+    "point": [
+      2.5,
+      0.5
+    ],
+    "geometry": {
+      "type": "MultiPolygon",
+      "coordinates": [
+        [
+          [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              0
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              0
+            ]
+          ]
+        ],
+        [
+          [
+            [
+              2,
+              0
+            ],
+            [
+              3,
+              0
+            ],
+            [
+              3,
+              1
+            ],
+            [
+              2,
+              1
+            ],
+            [
+              2,
+              0
+            ]
+          ]
+        ]
+      ]
+    },
+    "expected": true
+  },
+  {
+    "id": "concave-vertex",
+    "source": "Exact arithmetic: (1,1) is a vertex of the concave polygon and is covered",
+    "point": [
+      1,
+      1
+    ],
+    "geometry": {
+      "type": "Polygon",
+      "coordinates": [
+        [
+          [
+            0,
+            0
+          ],
+          [
+            2,
+            0
+          ],
+          [
+            2,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            0,
+            2
+          ],
+          [
+            0,
+            0
+          ]
+        ]
+      ]
+    },
+    "expected": true
+  }
+]

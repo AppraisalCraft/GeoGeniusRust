@@ -1,0 +1,173 @@
+[
+  {
+    "id": "edge-45-bulge",
+    "source": "Spec 8.3: edge (-10,45)->(10,45) reaches latitude atan-derived 45.43854858674231 at longitude 0; tan(phi)=tan(45)/cos(10)",
+    "from": [
+      -10,
+      45
+    ],
+    "to": [
+      10,
+      45
+    ],
+    "expected": {
+      "min_x": -10,
+      "max_x": 10,
+      "min_y": 45,
+      "max_y": 45.43854858674231
+    },
+    "tolerance_deg": 1e-08
+  },
+  {
+    "id": "edge-along-equator",
+    "source": "A great-circle edge along the equator has no poleward bulge",
+    "from": [
+      -10,
+      0
+    ],
+    "to": [
+      10,
+      0
+    ],
+    "expected": {
+      "min_x": -10,
+      "max_x": 10,
+      "min_y": 0,
+      "max_y": 0
+    },
+    "tolerance_deg": 1e-08
+  },
+  {
+    "id": "edge-along-meridian",
+    "source": "A meridian edge stays on its longitude and has no bulge",
+    "from": [
+      5,
+      -10
+    ],
+    "to": [
+      5,
+      10
+    ],
+    "expected": {
+      "min_x": 5,
+      "max_x": 5,
+      "min_y": -10,
+      "max_y": 10
+    },
+    "tolerance_deg": 1e-08
+  },
+  {
+    "id": "edge-southern-mirror",
+    "source": "Southern mirror of the 45 degree bulge: latitude -45.43854858674231",
+    "from": [
+      -10,
+      -45
+    ],
+    "to": [
+      10,
+      -45
+    ],
+    "expected": {
+      "min_x": -10,
+      "max_x": 10,
+      "min_y": -45.43854858674231,
+      "max_y": -45
+    },
+    "tolerance_deg": 1e-08
+  },
+  {
+    "id": "edge-crosses-antimeridian-equator",
+    "source": "Spec 8.3: edge (179,0)->(-179,0) uses all longitudes; latitudes stay 0",
+    "from": [
+      179,
+      0
+    ],
+    "to": [
+      -179,
+      0
+    ],
+    "expected": {
+      "min_x": -180,
+      "max_x": 180,
+      "min_y": 0,
+      "max_y": 0
+    },
+    "tolerance_deg": 1e-08
+  },
+  {
+    "id": "edge-crosses-antimeridian-10",
+    "source": "Edge (170,10)->(-170,10): all longitudes; max latitude atan(tan 10 / cos 10) = 10.151081711048134",
+    "from": [
+      170,
+      10
+    ],
+    "to": [
+      -170,
+      10
+    ],
+    "expected": {
+      "min_x": -180,
+      "max_x": 180,
+      "min_y": 10,
+      "max_y": 10.151081711048134
+    },
+    "tolerance_deg": 1e-08
+  },
+  {
+    "id": "edge-delta-180-at-80",
+    "source": "Spec 8.3: delta longitude 180 at latitude 80 uses all longitudes and reaches the pole",
+    "from": [
+      0,
+      80
+    ],
+    "to": [
+      180,
+      80
+    ],
+    "expected": {
+      "min_x": -180,
+      "max_x": 180,
+      "min_y": 80,
+      "max_y": 90
+    },
+    "tolerance_deg": 1e-08
+  },
+  {
+    "id": "edge-to-pole",
+    "source": "Spec 8.3: an endpoint at a pole uses all longitudes and latitude 90",
+    "from": [
+      0,
+      89
+    ],
+    "to": [
+      40,
+      90
+    ],
+    "expected": {
+      "min_x": -180,
+      "max_x": 180,
+      "min_y": 89,
+      "max_y": 90
+    },
+    "tolerance_deg": 1e-08
+  },
+  {
+    "id": "edge-equator-crossing-hemispheres",
+    "source": "Spec 8.3: edge (0,10)->(180,-10) has delta longitude 180 and endpoints in opposite hemispheres, so the box is the whole world",
+    "from": [
+      0,
+      10
+    ],
+    "to": [
+      180,
+      -10
+    ],
+    "expected": {
+      "min_x": -180,
+      "max_x": 180,
+      "min_y": -90,
+      "max_y": 90
+    },
+    "tolerance_deg": 1e-08
+  }
+]

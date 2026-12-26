@@ -1,0 +1,129 @@
+[
+  {
+    "id": "coverage-1",
+    "source": "Spec 8.4: child_coverage >= 0.999 is contains",
+    "child_coverage": 1.0,
+    "expected": "contains"
+  },
+  {
+    "id": "coverage-0.999",
+    "source": "Spec 8.4: 0.999 is contains",
+    "child_coverage": 0.999,
+    "expected": "contains"
+  },
+  {
+    "id": "coverage-below-0.999",
+    "source": "Spec 8.4: the largest f64 below 0.999 is mostly_contains",
+    "child_coverage": 0.9989999999999999,
+    "expected": "mostly_contains"
+  },
+  {
+    "id": "coverage-0.9989999996",
+    "source": "Plan 1 Task 3: 0.9989999996 is mostly_contains",
+    "child_coverage": 0.9989999996,
+    "expected": "mostly_contains"
+  },
+  {
+    "id": "coverage-0.5",
+    "source": "Spec 8.4: 0.5 is mostly_contains",
+    "child_coverage": 0.5,
+    "expected": "mostly_contains"
+  },
+  {
+    "id": "coverage-below-0.5",
+    "source": "Spec 8.4: the largest f64 below 0.5 is overlaps",
+    "child_coverage": 0.49999999999999994,
+    "expected": "overlaps"
+  },
+  {
+    "id": "coverage-0.4999999996",
+    "source": "Plan 1 Task 3: 0.4999999996 is overlaps",
+    "child_coverage": 0.4999999996,
+    "expected": "overlaps"
+  },
+  {
+    "id": "coverage-0.0001",
+    "source": "Spec 8.4: coverage below 0.50 is overlaps",
+    "child_coverage": 0.0001,
+    "expected": "overlaps"
+  },
+  {
+    "id": "near-0.999-plus",
+    "source": "Plan 1 Task 3: 0.999+5e-10 is within the near-threshold band",
+    "child_coverage": 0.9990000005,
+    "expected": {
+      "near_threshold": true
+    }
+  },
+  {
+    "id": "near-0.999-minus",
+    "source": "Plan 1 Task 3: 0.999-5e-10 is within the near-threshold band",
+    "child_coverage": 0.9989999995,
+    "expected": {
+      "near_threshold": true
+    }
+  },
+  {
+    "id": "near-0.5-plus",
+    "source": "Plan 1 Task 3: 0.5+5e-10 is within the near-threshold band",
+    "child_coverage": 0.5000000005,
+    "expected": {
+      "near_threshold": true
+    }
+  },
+  {
+    "id": "near-0.5-minus",
+    "source": "Plan 1 Task 3: 0.5-5e-10 is within the near-threshold band",
+    "child_coverage": 0.4999999995,
+    "expected": {
+      "near_threshold": true
+    }
+  },
+  {
+    "id": "far-0.999-plus",
+    "source": "Plan 1 Task 3: 0.999+2e-9 is outside the near-threshold band",
+    "child_coverage": 0.999000002,
+    "expected": {
+      "near_threshold": false
+    }
+  },
+  {
+    "id": "far-0.999-minus",
+    "source": "Plan 1 Task 3: 0.999-2e-9 is outside the near-threshold band",
+    "child_coverage": 0.998999998,
+    "expected": {
+      "near_threshold": false
+    }
+  },
+  {
+    "id": "child-equals-parent",
+    "source": "Spec 8.4 covered rule: a child equal to its parent is contains with coverage 1",
+    "parent": "POLYGON((0 0,1 0,1 1,0 1,0 0))",
+    "child": "POLYGON((0 0,1 0,1 1,0 1,0 0))",
+    "expected": {
+      "class": "contains",
+      "child_coverage": 1.0
+    }
+  },
+  {
+    "id": "covered-example",
+    "source": "Spec 8.4: parent covers child, so contains and child coverage exactly 1. PostGIS reports about 0.9577 and mostly_contains",
+    "parent": "POLYGON((-11 30,11 30,11 45,0 45,-11 45,-11 30))",
+    "child": "POLYGON((-10 40,10 40,10 45,-10 45,-10 40))",
+    "covered": true,
+    "postgis_note": "about 0.9577 / mostly_contains",
+    "expected": {
+      "class": "contains",
+      "child_coverage": 1.0
+    }
+  },
+  {
+    "id": "shared-edge-only",
+    "source": "Spec 8.4: interiors that only touch have no relation",
+    "parent": "POLYGON((0 0,1 0,1 1,0 1,0 0))",
+    "child": "POLYGON((1 0,2 0,2 1,1 1,1 0))",
+    "expected": {
+      "relation": false
+    }
+  }
+]

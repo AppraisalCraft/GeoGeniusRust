@@ -1,0 +1,292 @@
+[
+  {
+    "id": "distance-equator-one-degree",
+    "source": "WGS 84 semi-major axis a = 6378137 m; a*pi/180 = 111319.49079327357 m, rounded to 111319.4908 m (Karney / plan 1 Task 3)",
+    "kind": "distance",
+    "from": [
+      0,
+      0
+    ],
+    "to": [
+      1,
+      0
+    ],
+    "expected": 111319.4908,
+    "tolerance_m": 0.001
+  },
+  {
+    "id": "distance-meridian-quadrant",
+    "source": "GeographicLib WGS84 inverse (0,0) to (0,90) = 10001965.729312724 m",
+    "kind": "distance",
+    "from": [
+      0,
+      0
+    ],
+    "to": [
+      0,
+      90
+    ],
+    "expected": 10001965.729,
+    "tolerance_m": 0.001
+  },
+  {
+    "id": "distance-point-to-itself",
+    "source": "A point and itself have geodesic distance 0",
+    "kind": "distance",
+    "from": [
+      12.5,
+      -4
+    ],
+    "to": [
+      12.5,
+      -4
+    ],
+    "expected": 0.0,
+    "tolerance_m": 0.001
+  },
+  {
+    "id": "distance-pole-to-pole",
+    "source": "GeographicLib WGS84 inverse (0,90) to (0,-90) = 20003931.458625447 m",
+    "kind": "distance",
+    "from": [
+      0,
+      90
+    ],
+    "to": [
+      0,
+      -90
+    ],
+    "expected": 20003931.458,
+    "tolerance_m": 0.001
+  },
+  {
+    "id": "area-one-degree-square-ccw",
+    "source": "GeographicLib WGS84 polygon area of (0,0),(1,0),(1,1),(0,1) = 12308778361.469452 m^2",
+    "kind": "area",
+    "rings": [
+      [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          0
+        ]
+      ]
+    ],
+    "expected": 12308778361.469,
+    "relative_tolerance": 1e-06
+  },
+  {
+    "id": "area-one-degree-square-cw",
+    "source": "Same GeographicLib polygon, opposite winding; absolute area is unchanged",
+    "kind": "area",
+    "rings": [
+      [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ]
+    ],
+    "expected": 12308778361.469,
+    "relative_tolerance": 1e-06
+  },
+  {
+    "id": "area-square-with-hole-ccw",
+    "source": "GeographicLib outer area minus hole area; hole wound counter-clockwise in lon/lat",
+    "kind": "area",
+    "rings": [
+      [
+        [
+          0,
+          0
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          0,
+          2
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      [
+        [
+          0.5,
+          0.5
+        ],
+        [
+          1.5,
+          0.5
+        ],
+        [
+          1.5,
+          1.5
+        ],
+        [
+          0.5,
+          1.5
+        ],
+        [
+          0.5,
+          0.5
+        ]
+      ]
+    ],
+    "expected": 36924174572.75576,
+    "relative_tolerance": 1e-06
+  },
+  {
+    "id": "area-square-with-hole-cw",
+    "source": "Same hole wound clockwise; absolute hole area is subtracted",
+    "kind": "area",
+    "rings": [
+      [
+        [
+          0,
+          0
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          0,
+          2
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      [
+        [
+          0.5,
+          0.5
+        ],
+        [
+          0.5,
+          1.5
+        ],
+        [
+          1.5,
+          1.5
+        ],
+        [
+          1.5,
+          0.5
+        ],
+        [
+          0.5,
+          0.5
+        ]
+      ]
+    ],
+    "expected": 36924174572.75576,
+    "relative_tolerance": 1e-06
+  },
+  {
+    "id": "area-antimeridian-band",
+    "source": "GeographicLib signed area of planar CCW rectangle (-179,0),(179,0),(179,1),(-179,1) is negative; absolute area 24619443759.277206 m^2. Check: about twice the one-degree square plus the bulge of the latitude-1 edges",
+    "kind": "area",
+    "rings": [
+      [
+        [
+          -179,
+          0
+        ],
+        [
+          179,
+          0
+        ],
+        [
+          179,
+          1
+        ],
+        [
+          -179,
+          1
+        ],
+        [
+          -179,
+          0
+        ]
+      ]
+    ],
+    "expected": 24619443759.3,
+    "relative_tolerance": 1e-06
+  },
+  {
+    "id": "area-antimeridian-band-reversed",
+    "source": "The same antimeridian band with the ring reversed; absolute area unchanged",
+    "kind": "area",
+    "rings": [
+      [
+        [
+          -179,
+          0
+        ],
+        [
+          -179,
+          1
+        ],
+        [
+          179,
+          1
+        ],
+        [
+          179,
+          0
+        ],
+        [
+          -179,
+          0
+        ]
+      ]
+    ],
+    "expected": 24619443759.3,
+    "relative_tolerance": 1e-06
+  }
+]

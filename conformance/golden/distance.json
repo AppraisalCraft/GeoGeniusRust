@@ -1,0 +1,202 @@
+[
+  {
+    "id": "competing-edge",
+    "source": "Spec 8.3: sphere closest point on the ring is (1,0); GeographicLib distance from (0,0) is 111319.490793 m, not the shorter ellipsoidal distance to (0,1.001)",
+    "ring": [
+      [
+        1,
+        0
+      ],
+      [
+        2,
+        0
+      ],
+      [
+        2,
+        2
+      ],
+      [
+        0,
+        2
+      ],
+      [
+        0,
+        1.001
+      ],
+      [
+        1,
+        1.001
+      ],
+      [
+        1,
+        0
+      ]
+    ],
+    "probe": [
+      0,
+      0
+    ],
+    "expected": {
+      "closest": [
+        1,
+        0
+      ],
+      "distance_m": 111319.491
+    },
+    "distance_tolerance_m": 0.001,
+    "closest_tolerance_deg": 1e-09
+  },
+  {
+    "id": "antimeridian-square",
+    "source": "GeographicLib: closest point on [179,180]x[0,1] from (-179.5,0.5) is (180, 0.5000190382262163); distance 55657.640177 m. -180 is the same longitude",
+    "ring": [
+      [
+        179,
+        0
+      ],
+      [
+        180,
+        0
+      ],
+      [
+        180,
+        1
+      ],
+      [
+        179,
+        1
+      ],
+      [
+        179,
+        0
+      ]
+    ],
+    "probe": [
+      -179.5,
+      0.5
+    ],
+    "expected": {
+      "closest": [
+        180,
+        0.5000190382262163
+      ],
+      "distance_m": 55657.64
+    },
+    "distance_tolerance_m": 1,
+    "closest_tolerance_deg": 1e-06
+  },
+  {
+    "id": "north-of-45",
+    "source": "Spec 8.3 bulge: closest point on [-10,10]x[40,45] from (0,46) is (0, 45.43854858674231); GeographicLib distance 62402.985278 m; search radius 70000 m",
+    "ring": [
+      [
+        -10,
+        40
+      ],
+      [
+        10,
+        40
+      ],
+      [
+        10,
+        45
+      ],
+      [
+        -10,
+        45
+      ],
+      [
+        -10,
+        40
+      ]
+    ],
+    "probe": [
+      0,
+      46
+    ],
+    "radius_m": 70000,
+    "expected": {
+      "closest": [
+        0,
+        45.43854858674231
+      ],
+      "distance_m": 62402.985
+    },
+    "distance_tolerance_m": 1,
+    "closest_tolerance_deg": 1e-06
+  },
+  {
+    "id": "sliver-north-outside",
+    "source": "Spec 8.3 sliver rule: (0,45.2) is outside the planar polygon; GeographicLib distance to the arc is 26511.816863 m. PostGIS geography distance is 0",
+    "ring": [
+      [
+        -10,
+        40
+      ],
+      [
+        10,
+        40
+      ],
+      [
+        10,
+        45
+      ],
+      [
+        -10,
+        45
+      ],
+      [
+        -10,
+        40
+      ]
+    ],
+    "probe": [
+      0,
+      45.2
+    ],
+    "sliver": true,
+    "postgis_distance_m": 0,
+    "expected": {
+      "inside": false,
+      "distance_m": 26511.817
+    },
+    "distance_tolerance_m": 1
+  },
+  {
+    "id": "sliver-south-inside",
+    "source": "Spec 8.3 sliver rule: (0,40.2) is inside the planar polygon, so distance is 0. The southern arc reaches latitude 40.43246108621176. PostGIS reports about 25.8 km",
+    "ring": [
+      [
+        -10,
+        40
+      ],
+      [
+        10,
+        40
+      ],
+      [
+        10,
+        45
+      ],
+      [
+        -10,
+        45
+      ],
+      [
+        -10,
+        40
+      ]
+    ],
+    "probe": [
+      0,
+      40.2
+    ],
+    "sliver": true,
+    "postgis_note": "about 25.8 km",
+    "expected": {
+      "inside": true,
+      "distance_m": 0
+    },
+    "distance_tolerance_m": 1
+  }
+]

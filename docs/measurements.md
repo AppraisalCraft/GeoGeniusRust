@@ -47,3 +47,17 @@ Local checks on this machine, Rust 1.97.0:
 A parallel `cargo test` can observe a lock as still held for a few milliseconds after the holder drops it, because another test's `fork` copies the lock descriptor until `exec`. The lock tests wait up to 2 s for the lock to become free after release. 40 parallel repeats of `locks` passed after that wait.
 
 Windows and macOS: not yet confirmed on Windows/macOS. Lock behaviour and the delete test have not run here on those systems.
+
+## Task 3
+
+Local checks on this machine, Rust 1.97.0:
+
+| Check | Result |
+|---|---|
+| `cargo test -p geogenius --test golden_format` | pass |
+| `cargo test -p geogenius --features tier-b --test golden_postgis` | fail, as required while tier B is absent: `tier B not recorded: run conformance/record.sql` |
+| Independent GeographicLib check of the published constants | equator degree 111319.49079327357 m; meridian quadrant 10001965.729312724 m; pole to pole 20003931.458625447 m; one-degree square 12308778361.469452 m²; antimeridian band 24619443759.277206 m² |
+
+Tier B was not recorded. This environment has no PostgreSQL, PostGIS, or Docker, and Docker was not installed. Step 5 stays open for the owner. No result is claimed to agree with PostGIS.
+
+Windows and macOS: not yet confirmed on Windows/macOS.

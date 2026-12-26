@@ -1,0 +1,62 @@
+[
+  {
+    "id": "manual-word-two-words",
+    "source": "PostgreSQL manual, pg_trgm: similarity('word','two words') = 0.36363637",
+    "a": "word",
+    "b": "two words",
+    "expected": 0.36363637
+  },
+  {
+    "id": "identical",
+    "source": "Identical strings have similarity 1",
+    "a": "springfield",
+    "b": "springfield",
+    "expected": 1.0
+  },
+  {
+    "id": "no-shared-trigram",
+    "source": "Strings with no shared trigram have similarity 0",
+    "a": "abc",
+    "b": "xyz",
+    "expected": 0.0
+  },
+  {
+    "id": "case-insensitive",
+    "source": "pg_trgm similarity is case-insensitive",
+    "a": "Word",
+    "b": "word",
+    "expected": 1.0
+  },
+  {
+    "id": "punctuation-separated",
+    "source": "Punctuation separates words the same way spaces do for pg_trgm",
+    "a": "two-words",
+    "b": "two words",
+    "expected": 1.0
+  },
+  {
+    "id": "one-letter-word",
+    "source": "A one-letter word still produces padded trigrams",
+    "a": "a",
+    "b": "a",
+    "expected": 1.0
+  },
+  {
+    "id": "empty",
+    "source": "An empty string shares no trigram, similarity 0",
+    "a": "",
+    "b": "word",
+    "expected": 0.0
+  },
+  {
+    "id": "cat-trigrams",
+    "source": "PostgreSQL manual, pg_trgm: trigrams of 'cat' are '  c', ' ca', 'cat', 'at '",
+    "text": "cat",
+    "expected": [
+      "  c",
+      " ca",
+      "cat",
+      "at "
+    ]
+  }
+]

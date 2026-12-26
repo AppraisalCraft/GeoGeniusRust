@@ -82,6 +82,14 @@ jobs:
           targets: wasm32-unknown-unknown
       - run: cargo build -p geogenius --no-default-features --target wasm32-unknown-unknown
 
+  golden-postgis:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.97.0
+      - run: cargo test -p geogenius --features tier-b --test golden_postgis
+
   lint:
     runs-on: ubuntu-latest
     steps:

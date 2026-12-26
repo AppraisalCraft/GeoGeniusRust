@@ -162,6 +162,13 @@ pub(crate) fn upsert_areas(writer: &mut ReleaseWriter, areas: &[AreaInput]) -> R
                 .execute(writer.connection())?;
             }
         }
+        let area_id = lookup_id(
+            writer,
+            "SELECT id AS v FROM area WHERE area_key = ?",
+            &area_key,
+        )?
+        .unwrap();
+        crate::writer::boundaries::sync_centroid_rtree(writer, area_id)?;
     }
     Ok(())
 }

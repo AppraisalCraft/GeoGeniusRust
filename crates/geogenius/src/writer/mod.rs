@@ -1,6 +1,8 @@
 //! Writing one release file.
 
 mod areas;
+mod boundaries;
+mod relations;
 
 use crate::error::{Error, Result};
 use crate::ids::{ReleaseId, RunId};
@@ -14,6 +16,8 @@ use std::path::Path;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 pub use areas::{AreaInput, CodeInput, NameInput, NameKind};
+pub use boundaries::{BoundaryInput, BoundaryStats, PreparedBoundary, prepare_boundary};
+pub use relations::{ArtifactObservation, ArtifactOrigin, AssertedRelation, MeasuredRelation};
 
 /// Identity written into a new release file.
 #[derive(Clone, Debug)]
@@ -129,6 +133,43 @@ impl ReleaseWriter {
     /// Write codes.
     pub fn put_codes(&mut self, codes: &[CodeInput]) -> Result<()> {
         self.with_transaction(|writer| areas::put_codes(writer, codes))
+    }
+
+    /// Write prepared tier-0 boundaries and their geographic envelopes.
+    pub fn put_boundaries(&mut self, prepared: &[PreparedBoundary]) -> Result<BoundaryStats> {
+        self.with_transaction(|writer| boundaries::put_boundaries(writer, prepared))
+    }
+
+    /// Write asserted relations. Duplicates converge. Returns rows written.
+    pub fn put_asserted_relations(&mut self, edges: &[AssertedRelation]) -> Result<u64> {
+        self.with_transaction(|writer| relations::put_asserted_relations(writer, edges))
+    }
+
+    /// Delete measured relations and leave asserted ones.
+    pub fn delete_measured_relations(&mut self) -> Result<u64> {
+        self.with_transaction(relations::delete_measured_relations)
+    }
+
+    /// Write measured relations.
+    pub fn put_measured_relations(&mut self, rows: &[MeasuredRelation]) -> Result<u64> {
+        self.with_transaction(|writer| relations::put_measured_relations(writer, rows))
+    }
+
+    /// Retire an area.
+    pub fn retire_area(
+        &mut self,
+        area_key: &str,
+        retired_at: &str,
+        successor_area_key: Option<&str>,
+    ) -> Result<()> {
+        self.with_transaction(|writer| {
+            relations::retire_area(writer, area_key, retired_at, successor_area_key)
+        })
+    }
+
+    /// Record observed artifact digests and sizes.
+    pub fn record_observations(&mut self, observations: &[ArtifactObservation]) -> Result<()> {
+        self.with_transaction(|writer| relations::record_observations(writer, observations))
     }
 
     /// Run `f` in one transaction. Writes inside it commit together or not at all.

@@ -631,7 +631,7 @@ Ports `put_boundaries` (`SQL2`) and the relation writes (`SQL1:2800-3066`).
   - `ArtifactOrigin { Downloaded, Cached, OperatorSupplied }`; `ArtifactObservation { pub logical_name: String, pub sha256: String, pub bytes: i64, pub origin: ArtifactOrigin }`
   - `ReleaseWriter::record_observations(&mut self, observations: &[ArtifactObservation]) -> Result<()>`
 
-- [ ] **Step 1: Write the failing tests.** `tests/writer_boundaries.rs`:
+- [x] **Step 1: Write the failing tests.** `tests/writer_boundaries.rs`:
 
 ```rust
 #[test] fn boundary_row_and_envelope_are_written() { /* geom decodes to the accepted shape; boundary_rtree has one row whose box contains geographic_envelope */ }
@@ -667,10 +667,10 @@ Ports `put_boundaries` (`SQL2`) and the relation writes (`SQL1:2800-3066`).
 }
 ```
 
-- [ ] **Step 2: Run to see them fail.**
-- [ ] **Step 3: Implement.** `prepare_boundary` = `accept` + `area_m2` + `geographic_envelope` + `wkb::encode`.
-- [ ] **Step 4: Run.** PASS.
-- [ ] **Step 5: Checkpoint.** Suggested message: `feat: Write boundaries, relations and artifact observations`.
+- [x] **Step 2: Run to see them fail.**
+- [x] **Step 3: Implement.** `prepare_boundary` = `accept` + `area_m2` + `geographic_envelope` + `wkb::encode`.
+- [x] **Step 4: Run.** PASS.
+- [x] **Step 5: Checkpoint.** Suggested message: `feat: Write boundaries, relations and artifact observations`.
 
 ---
 

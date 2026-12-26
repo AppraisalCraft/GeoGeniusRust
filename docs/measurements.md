@@ -148,3 +148,20 @@ Local checks on this machine, Rust 1.97.0:
 Official name follows `SQL1:2029-2052`: official names only, unlocalized names before localized ones, then locale, then name. The nine cases of `test_official_name.sql` passed on two release files.
 
 Windows and macOS: not yet confirmed on Windows/macOS.
+
+## Task 9
+
+Local checks on this machine, Rust 1.97.0:
+
+| Check | Result |
+|---|---|
+| `cargo test -p geogenius --test writer_boundaries --test writer_relations` | pass (15 boundary tests, 8 relation tests) |
+| `cargo test --workspace` | pass |
+| `cargo test -p geogenius --no-default-features` | pass |
+| clippy `-D warnings` and `cargo fmt --check` | pass |
+| wasm32 build, `--no-default-features` | pass |
+| `cargo test -p geogenius --target x86_64-unknown-linux-musl` | pass |
+
+A given centroid is indexed in `centroid_rtree` only while the area has no boundary. Writing the boundary removes that row, and a later area upsert does not restore it.
+
+Windows and macOS: not yet confirmed on Windows/macOS.

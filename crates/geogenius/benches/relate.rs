@@ -1,4 +1,6 @@
 //! One national relation rebuild. Setup is timed separately.
+//!
+//! Takes an optional scale, 1.0 by default: `relate 0.1`.
 
 use geogenius::ids::{ReleaseId, RunId};
 use geogenius::relate::{RelateOptions, rebuild_measured};
@@ -7,10 +9,14 @@ use geogenius::writer::{ReleaseMeta, ReleaseWriter};
 use std::time::Instant;
 
 fn main() {
+    let scale = std::env::args()
+        .skip(1)
+        .find_map(|arg| arg.parse::<f64>().ok())
+        .unwrap_or(1.0);
     let dir = tempfile::tempdir().expect("temp dir");
     let path = dir.path().join("national.ggr");
     let setup = Instant::now();
-    let national = national(1.0, 1);
+    let national = national(scale, 1);
     let mut writer = ReleaseWriter::create(
         &path,
         &ReleaseMeta {
@@ -33,7 +39,9 @@ fn main() {
         .map(|(_, boundary)| geogenius::writer::prepare_boundary(boundary).expect("prepare"))
         .collect();
     writer.put_boundaries(&prepared).expect("boundaries");
-    let setup_s = setup.elapsed().as_secs_f64();
+    drop((national, rows, areas, prepared));
+    println!("scale {scale}");
+    println!("setup_s {}", setup.elapsed().as_secs_f64());
     let pool = rayon::ThreadPoolBuilder::new().build().expect("pool");
     let started = Instant::now();
     let stats = rebuild_measured(
@@ -45,7 +53,6 @@ fn main() {
     )
     .expect("rebuild");
     let wall_s = started.elapsed().as_secs_f64();
-    println!("setup_s {setup_s}");
     println!("wall_s {wall_s}");
     println!("threads {}", pool.current_num_threads());
     println!("parents {}", stats.parents);

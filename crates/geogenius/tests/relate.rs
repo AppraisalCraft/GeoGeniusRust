@@ -528,6 +528,102 @@ fn generator_is_deterministic_and_shaped() {
     };
 }
 
+/// The parts of the plan's workload table that decide how much work a rebuild is.
+#[test]
+fn generator_has_the_national_shape() {
+    use geo::{Contains, Intersects};
+    let national = national(0.05, 1);
+    let layer = |name: &str| {
+        &national
+            .layers
+            .iter()
+            .find(|layer| layer.name == name)
+            .unwrap()
+            .features
+    };
+    let bits = |geom: &geo_types::MultiPolygon<f64>| {
+        geom.0[0]
+            .exterior()
+            .0
+            .iter()
+            .map(|c| (c.x.to_bits(), c.y.to_bits()))
+            .collect::<std::collections::BTreeSet<_>>()
+    };
+
+    // Counties and ZCTAs each tile their state and reuse its border vertices exactly.
+    for name in ["county", "zcta"] {
+        for state in layer("state") {
+            let tiles: Vec<_> = layer(name)
+                .iter()
+                .filter(|tile| tile.state_fips == state.state_fips)
+                .collect();
+            let tiled: f64 = tiles.iter().map(|tile| area_m2(&tile.geometry)).sum();
+            let whole = area_m2(&state.geometry);
+            assert!(
+                (tiled - whole).abs() / whole < 1e-9,
+                "{name} {}",
+                state.code
+            );
+            let mut vertices = std::collections::BTreeSet::new();
+            for tile in &tiles {
+                vertices.extend(bits(&tile.geometry));
+            }
+            assert!(vertices.is_superset(&bits(&state.geometry)));
+        }
+    }
+
+    // Places and CDPs: 70 % inside one county, 10 % on its border, 20 % across a border.
+    let counties: Vec<_> = layer("county")
+        .iter()
+        .map(|county| (county, bits(&county.geometry)))
+        .collect();
+    let (mut inside, mut sharing, mut straddling) = (0, 0, 0);
+    let mut per_county = BTreeMap::new();
+    for spot in layer("place").iter().chain(layer("cdp")) {
+        let vertices = bits(&spot.geometry);
+        assert!((20..=400).contains(&vertices.len()), "{}", vertices.len());
+        let touched: Vec<_> = counties
+            .iter()
+            .filter(|(county, _)| county.geometry.intersects(&spot.geometry))
+            .collect();
+        for (county, _) in &touched {
+            *per_county.entry(county.code.clone()).or_insert(0) += 1;
+        }
+        if touched
+            .iter()
+            .any(|(_, border)| border.intersection(&vertices).count() >= 2)
+        {
+            sharing += 1;
+        } else if touched.len() == 1 && touched[0].0.geometry.contains(&spot.geometry) {
+            inside += 1;
+        } else {
+            straddling += 1;
+        }
+    }
+    let total = f64::from(inside + sharing + straddling);
+    assert!((f64::from(inside) / total - 0.7).abs() < 0.03, "{inside}");
+    assert!((f64::from(sharing) / total - 0.1).abs() < 0.03, "{sharing}");
+    assert!(
+        (f64::from(straddling) / total - 0.2).abs() < 0.03,
+        "{straddling}"
+    );
+    // Spread over the counties, not piled on one of them.
+    assert_eq!(per_county.len(), counties.len());
+    assert!(per_county.values().all(|count| *count <= 30));
+}
+
+#[test]
+fn full_scale_states_have_the_planned_vertex_counts() {
+    let national = national(1.0, 1);
+    let counts: Vec<_> = national.layers.iter().map(|l| l.features.len()).collect();
+    assert_eq!(counts, [56, 3235, 19733, 12896, 33791]);
+    for state in &national.layers[0].features {
+        let vertices = state.geometry.0[0].exterior().0.len() - 1;
+        assert!((20_000..=100_000).contains(&vertices), "{vertices}");
+        assert!(geo::Validation::is_valid(&state.geometry), "{}", state.code);
+    }
+}
+
 trait StatsExt {
     fn relations_written(&self) -> u64;
 }

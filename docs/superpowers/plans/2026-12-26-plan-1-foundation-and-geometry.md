@@ -776,7 +776,7 @@ Spec 8.4. Retires: "is pure-Rust relation building fast enough, and how often do
 
   That is 69,711 boundaries, the production count (spec Appendix C). `state_fips`/`usps` are the 56 real pairs (50 states, DC 11, AS 60, GU 66, MP 69, PR 72, VI 78), so plan 3 can write the same features as provider-shaped files. For `0 < scale <= 1` each non-state count is `max(1, round(count × scale))`, halves up; states number 56 at `scale >= 0.1` and `max(1, round(560 × scale))` below it. At 0.01 the counts are 6, 32, 197, 129 and 338 (702 in all). State vertex counts scale down in proportion; the ranges above are for scale 1.
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
 
 ```rust
 #[test] fn equal_ranks_produce_nothing() {}
@@ -797,8 +797,8 @@ Spec 8.4. Retires: "is pure-Rust relation building fast enough, and how often do
 #[test] fn generator_is_deterministic_and_shaped() { /* same seed -> identical bytes; layer counts at scale 0.01; every geometry valid; codes match the rules above */ }
 ```
 
-- [ ] **Step 2: Run to see them fail.**
-- [ ] **Step 3: Implement.** The calling thread owns the connection and walks parents, and each parent's candidates of higher rank (through `boundary_rtree`), in `area_key` order.
+- [x] **Step 2: Run to see them fail.**
+- [x] **Step 3: Implement.** The calling thread owns the connection and walks parents, and each parent's candidates of higher rank (through `boundary_rtree`), in `area_key` order.
   - It reads candidate ids and WKB lengths before loading any blob. Every live WKB buffer counts toward `peak_inflight_bytes`: the parent, chunks being built, and units waiting in the wave.
   - A unit of work is one parent and one chunk of children. A chunk holds at most `chunk_bytes`, and at most what the wave has left after its parent. The wave runs before a unit that would not fit is loaded.
   - A single parent–child pair that alone exceeds a budget is processed with nothing else in flight. That exception never admits several children.

@@ -4,7 +4,11 @@ pub mod error;
 pub mod geom;
 pub mod ids;
 pub mod keys;
+#[cfg(feature = "import")]
+pub mod relate;
 pub mod store;
+#[cfg(feature = "test-support")]
+pub mod testing;
 pub mod trigram;
 pub mod uri;
 pub mod verify;

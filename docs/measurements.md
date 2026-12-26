@@ -188,3 +188,43 @@ Pinned distances (m): 0, 222630.55747958372, 62402.98527822008, 0, 156876.149401
 The digest pin and the Windows sync path are not yet confirmed on Windows/macOS.
 
 `sha2` 0.11 was added because the structural digest needs SHA-256 and the crate was not already in the lockfile.
+
+## Task 11
+
+Local checks on this machine, Rust 1.97.0:
+
+| Check | Result |
+|---|---|
+| `cargo test -p geogenius --features test-support --test relate` | pass (10 tests) |
+| clippy `-D warnings` and `cargo fmt --check` | pass |
+
+The full-scale `national(1.0, 1)` rebuild was started and then stopped before the timed rebuild. Setup was still preparing boundaries. The benchmark printed no `setup_s`, `wall_s`, thread count, or `RelateStats` fields, because it prints those only after `rebuild_measured` returns.
+
+| Measurement | Result |
+|---|---|
+| Scale | 1.0, seed 1 |
+| Timed rebuild wall time | not measured; stopped before `rebuild_measured` |
+| Peak resident memory of the benchmark executable | 548776 KiB (`/usr/bin/time -v`), during setup only |
+| Threads | not measured; the rebuild pool had not started |
+| `parents` | not measured |
+| `pairs` | not measured |
+| `no_interior_contact` | not measured |
+| `covered` | not measured |
+| `overlaid` | not measured |
+| `retried` | not measured |
+| `unresolved` | not measured |
+| `zero_area` | not measured |
+| `contains` | not measured |
+| `mostly_contains` | not measured |
+| `overlaps` | not measured |
+| `near_threshold` | not measured |
+| `peak_inflight_bytes` | not measured |
+| Overlay time share | not measured; no rebuild pairs ran |
+
+The run was stopped after 1:16:17 of wall time. User time was 4567.49 s. The process was still on one thread and had not written boundaries past the area rows. It was terminated with signal 15 so the pause would not wait out a setup that was still going after more than an hour.
+
+This is a miss for the Task 11 measurement: the full-scale rebuild wall time and every `RelateStats` field were not obtained. It is not a completed-run miss against the 48 minute or 4 GB limits, because the timed rebuild never started. The setup-only peak of 548776 KiB is under 4 GB and is not the rebuild peak. The full-scale run stays open.
+
+No smaller scale was measured after the stop.
+
+Windows and macOS: not yet confirmed on Windows/macOS.

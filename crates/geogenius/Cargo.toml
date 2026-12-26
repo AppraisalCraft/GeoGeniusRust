@@ -39,7 +39,17 @@ tempfile = "3.27"
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["arbitrary_precision"] }
 proptest = "1.12"
+rayon = "1.12"
 
 [[test]]
 name = "golden_postgis"
 required-features = ["tier-b"]
+
+[[test]]
+name = "relate"
+required-features = ["test-support"]
+
+[[bench]]
+name = "relate"
+harness = false
+required-features = ["test-support"]

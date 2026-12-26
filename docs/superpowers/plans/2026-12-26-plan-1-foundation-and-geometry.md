@@ -574,7 +574,7 @@ Ports the set writes (`SQL1:1755-2200`, `2695-2800`) into one file with one writ
   - `ReleaseWriter::connection(&mut self) -> &mut SqliteConnection`
   Every write method called on its own is one transaction: all of the slice or none of it. Called inside `transaction`, it joins that transaction.
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
 
 ```rust
 #[test] fn meta_records_identity_and_manifest_digest() {}
@@ -599,10 +599,10 @@ Ports the set writes (`SQL1:1755-2200`, `2695-2800`) into one file with one writ
 #[test] fn sources_record_every_declared_field() { /* attribution, members, cache_key, operator_supplied round-trip; a source key with ':' is accepted; bytes 0 is refused */ }
 ```
 
-- [ ] **Step 2: Run to see them fail.** `cargo test -p geogenius --test writer_areas`.
-- [ ] **Step 3: Implement.** Read `SQL1:2029-2052` and `test_official_name.sql` before writing `official_name` maintenance; port that rule. Reduce each slice per key before writing: centroid = the last `Some`, attributes = the last occurrence.
-- [ ] **Step 4: Run.** PASS.
-- [ ] **Step 5: Checkpoint.** Suggested message: `feat: Write areas, names and codes into a release file`.
+- [x] **Step 2: Run to see them fail.** `cargo test -p geogenius --test writer_areas`.
+- [x] **Step 3: Implement.** Read `SQL1:2029-2052` and `test_official_name.sql` before writing `official_name` maintenance; port that rule. Reduce each slice per key before writing: centroid = the last `Some`, attributes = the last occurrence.
+- [x] **Step 4: Run.** PASS.
+- [x] **Step 5: Checkpoint.** Suggested message: `feat: Write areas, names and codes into a release file`.
 
 ---
 

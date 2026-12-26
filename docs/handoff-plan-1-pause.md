@@ -5,7 +5,9 @@ Plan 1 is paused. Plans 2–4 have not been started.
 ## Branch and pull request
 
 - Branch: `plan-1-foundation`
-- Implementation commit before this brief: `774e8dd7a4a5391e2d0dabc1fbff04cbc7e0b3cd`
+- Task 11 commit: `774e8dd7a4a5391e2d0dabc1fbff04cbc7e0b3cd`
+- Handoff commit: `5f4704f45334715bc30a661a210b493e0a1a14c1`
+- A later commit that only records these hashes is the branch tip after that edit.
 - Draft pull request: https://github.com/AppraisalCraft/GeoGeniusRust/pull/1
 - The pull request is a draft. Do not mark it ready from this pause.
 
@@ -19,7 +21,7 @@ Task 11 Steps 1–3 are ticked. The relation engine, synthetic national generato
 
 - Task 11 Step 4 is open. The full-scale measurement did not finish.
 - Task 11 Step 5 is open. The implementation is committed; the measurement checkpoint is not complete.
-- Nothing from this pause is left uncommitted except this brief, which is committed with the pause.
+- Nothing from this pause is left uncommitted. The brief is on `plan-1-foundation`.
 - Task 3 Step 5 is open.
 
 ## Open owner steps

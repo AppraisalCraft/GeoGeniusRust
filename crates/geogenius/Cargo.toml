@@ -1,0 +1,25 @@
+[package]
+name = "geogenius"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+rust-version = "1.97.0"
+description = "A versioned catalog of named geographic areas for Rust and SQLite."
+repository = "https://github.com/AppraisalCraft/GeoGeniusRust"
+
+[features]
+default = ["bundled", "import"]
+bundled = ["libsqlite3-sys/bundled"]
+import = ["dep:rayon"]
+test-support = ["import"]
+tier-b = []
+
+[dependencies]
+diesel = { version = "2.4", default-features = false, features = ["sqlite", "returning_clauses_for_sqlite_3_35"] }
+rayon = { version = "1.12", optional = true }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+libsqlite3-sys = { version = ">=0.38.2, <0.41", default-features = false }
+
+[dev-dependencies]
+tempfile = "3.27"

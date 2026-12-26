@@ -106,14 +106,14 @@ Retires: "can this library be linked into each host at all", the Diesel behaviou
   - `pub fn sqlite_version(conn: &mut diesel::SqliteConnection) -> diesel::QueryResult<String>`
   - `uri::UriError { NotAbsolute, Unc }`; `uri::file_uri(path: &Path, query: &str) -> std::result::Result<String, UriError>` — `file:` + the encoded path, then `?` + `query` when `query` is not empty (spec 5.1). Accepts absolute local paths only. On Unix the original path bytes are percent-encoded, `/` is kept and a literal backslash becomes `%5C`. On Windows, disk paths and verbatim disk paths (`\\?\C:\...`) are accepted: separators become `/`, the verbatim prefix is removed and the drive is written `/C:/`. UNC, verbatim UNC and device-namespace paths are refused, as are relative paths. Only ASCII letters, digits, `-._~/` and the Windows drive colon are left as they are; every other byte is percent-encoded before the optional query is appended. Never use a lossy path conversion.
 
-- [ ] **Step 1: Write the workspace and the library manifest.** `rust-toolchain.toml`: `channel = "1.97.0"`, `targets = ["wasm32-unknown-unknown"]`. Workspace members `crates/geogenius` (others join in plans 3 and 4); `exclude = ["compat"]`. In `crates/geogenius/Cargo.toml`: `diesel = { version = "2.4", default-features = false, features = ["sqlite", "returning_clauses_for_sqlite_3_35"] }`; under `[target.'cfg(not(target_arch = "wasm32"))'.dependencies]`: `libsqlite3-sys = { version = ">=0.38.2, <0.41", default-features = false }`. License `MIT`, edition `2024`, `rust-version = "1.97.0"`.
+- [x] **Step 1: Write the workspace and the library manifest.** `rust-toolchain.toml`: `channel = "1.97.0"`, `targets = ["wasm32-unknown-unknown"]`. Workspace members `crates/geogenius` (others join in plans 3 and 4); `exclude = ["compat"]`. In `crates/geogenius/Cargo.toml`: `diesel = { version = "2.4", default-features = false, features = ["sqlite", "returning_clauses_for_sqlite_3_35"] }`; under `[target.'cfg(not(target_arch = "wasm32"))'.dependencies]`: `libsqlite3-sys = { version = ">=0.38.2, <0.41", default-features = false }`. License `MIT`, edition `2024`, `rust-version = "1.97.0"`.
 
-- [ ] **Step 2: Write the two compat packages** (spec Appendix B). Each is standalone (own lockfile, not in the workspace), depends on `geogenius = { path = "../../crates/geogenius" }`, and carries one host's pins:
+- [x] **Step 2: Write the two compat packages** (spec Appendix B). Each is standalone (own lockfile, not in the workspace), depends on `geogenius = { path = "../../crates/geogenius" }`, and carries one host's pins:
   - `host-a`: `diesel = { version = "=2.4.1", features = ["sqlite", "returning_clauses_for_sqlite_3_35", "64-column-tables"] }`, `diesel_migrations = "=2.4.0"`, `geo = { version = "0.34", default-features = false }`, `geo-types = "0.7"`, and under `cfg(not(target_arch = "wasm32"))`: `libsqlite3-sys = { version = "=0.38.2", features = ["bundled"] }`.
   - `host-b`: `diesel = { version = "=2.4.0", features = ["sqlite", "returning_clauses_for_sqlite_3_35"] }`, `diesel_migrations = "2.4"`, `libsqlite3-sys = { version = "=0.38.2", features = ["bundled"] }`.
   Each `main.rs` opens `:memory:` with Diesel, creates the `property` table of Appendix B, calls `geogenius::sqlite_version`, prints it, and exits 0. Plan 2 extends both. Both packages also declare the self-contained `crates/geogenius/tests/sqlite_capabilities.rs` as a `[[test]]` target by relative `path`, with the same dev-dependencies, so the ATTACH, DETACH, immutable-URI, `table!` and custom-function tests run under each host's exact Diesel and SQLite pins.
 
-- [ ] **Step 3: Write the failing tests.** Unit tests in `uri.rs`:
+- [x] **Step 3: Write the failing tests.** Unit tests in `uri.rs`:
 
 ```rust
 #[cfg(unix)]
@@ -167,10 +167,10 @@ Retires: "can this library be linked into each host at all", the Diesel behaviou
 }
 ```
 
-- [ ] **Step 4: Run them and see them fail.** `cargo test -p geogenius` → FAIL.
-- [ ] **Step 5: Implement `file_uri`, `sqlite_version`** and the test helpers.
+- [x] **Step 4: Run them and see them fail.** `cargo test -p geogenius` → FAIL.
+- [x] **Step 5: Implement `file_uri`, `sqlite_version`** and the test helpers.
 
-- [ ] **Step 6: Write `.github/workflows/ci.yml`.** Triggers: push and pull request. Jobs:
+- [x] **Step 6: Write `.github/workflows/ci.yml`.** Triggers: push and pull request. Jobs:
   - `test`: matrix `ubuntu-latest`, `ubuntu-24.04-arm`, `windows-latest`, `macos-latest`, `macos-15-intel`; runs `cargo test --workspace` and then `cargo test -p geogenius --features test-support`. Later plans add lines here; feature `tier-b` is never part of it.
   - `musl`: `ubuntu-latest`, `apt-get install musl-tools`, `rustup target add x86_64-unknown-linux-musl`, `cargo test -p geogenius --target x86_64-unknown-linux-musl`.
   - `system-sqlite`: `ubuntu-latest`, `apt-get install libsqlite3-dev sqlite3`, print `sqlite3 --version`, `cargo test -p geogenius --no-default-features`, then the same with `--features import`.
@@ -178,9 +178,9 @@ Retires: "can this library be linked into each host at all", the Diesel behaviou
   - `wasm` (`continue-on-error: true`): `cargo build -p geogenius --no-default-features --target wasm32-unknown-unknown`.
   - `lint`: `cargo fmt --check`, `cargo clippy --workspace --all-targets --all-features -- -D warnings`.
 
-- [ ] **Step 7: Run and record.** Locally: every test passes; both compat packages run; `cargo build -p geogenius --no-default-features` builds. **Pass:** all of these. **Stop and report** on: any resolution or link error (never loosen a host pin); `fallible_nullable_custom_function_in_rtree_join` impossible on either Diesel version (plan 2's SQL functions then need another error contract). If `schema_qualified_table_macro_reads_attached_db` cannot pass on either version, record it and carry on: plan 2 then ships `sql_query` helpers instead of a `table!` macro. **[CI]** the `test` matrix on Windows and macOS, including `windows_drive_path`. Record outcomes under "Task 1" in `docs/measurements.md`.
+- [x] **Step 7: Run and record.** Locally: every test passes; both compat packages run; `cargo build -p geogenius --no-default-features` builds. **Pass:** all of these. **Stop and report** on: any resolution or link error (never loosen a host pin); `fallible_nullable_custom_function_in_rtree_join` impossible on either Diesel version (plan 2's SQL functions then need another error contract). If `schema_qualified_table_macro_reads_attached_db` cannot pass on either version, record it and carry on: plan 2 then ships `sql_query` helpers instead of a `table!` macro. **[CI]** the `test` matrix on Windows and macOS, including `windows_drive_path`. Record outcomes under "Task 1" in `docs/measurements.md`.
 
-- [ ] **Step 8: Checkpoint.** Suggested message: `chore: Scaffold workspace, prove host link compatibility, add CI`.
+- [x] **Step 8: Checkpoint.** Suggested message: `chore: Scaffold workspace, prove host link compatibility, add CI`.
 
 ---
 

@@ -1,0 +1,23 @@
+[package]
+name = "host-a"
+version = "0.0.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[dependencies]
+geogenius = { path = "../../crates/geogenius" }
+diesel = { version = "=2.4.1", features = ["sqlite", "returning_clauses_for_sqlite_3_35", "64-column-tables"] }
+diesel_migrations = "=2.4.0"
+geo = { version = "0.34", default-features = false }
+geo-types = "0.7"
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+libsqlite3-sys = { version = "=0.38.2", features = ["bundled"] }
+
+[dev-dependencies]
+tempfile = "3.27"
+
+[[test]]
+name = "sqlite_capabilities"
+path = "../../crates/geogenius/tests/sqlite_capabilities.rs"

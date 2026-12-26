@@ -1,0 +1,21 @@
+//! GeoGenius: a versioned catalog of named geographic areas.
+
+pub mod uri;
+
+/// SQLite library version of an open connection, for example `3.46.0`.
+pub fn sqlite_version(conn: &mut diesel::SqliteConnection) -> diesel::QueryResult<String> {
+    use diesel::prelude::*;
+
+    #[derive(diesel::QueryableByName)]
+    struct Row {
+        #[diesel(sql_type = diesel::sql_types::Text)]
+        v: String,
+    }
+
+    diesel::sql_query("SELECT sqlite_version() AS v")
+        .load::<Row>(conn)?
+        .into_iter()
+        .next()
+        .map(|row| row.v)
+        .ok_or(diesel::result::Error::NotFound)
+}

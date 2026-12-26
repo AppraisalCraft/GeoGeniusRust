@@ -4,6 +4,7 @@ use crate::error::{Error, Result};
 use crate::geom::envelope::geographic_envelope;
 use crate::geom::overlay::near_threshold;
 use crate::geom::wkb::decode;
+use crate::hex::hex;
 use crate::ids::{ReleaseId, RunId};
 use crate::store::conn::open_release_read;
 use crate::writer::ReleaseMeta;
@@ -311,10 +312,6 @@ fn scalar(conn: &mut SqliteConnection, sql: &str) -> Result<i64> {
         .next()
         .map(|row| row.v)
         .unwrap_or(0))
-}
-
-fn hex(bytes: &[u8]) -> String {
-    bytes.iter().map(|byte| format!("{byte:02x}")).collect()
 }
 
 /// Feed one row: its table, then each field as a presence byte, a length and the bytes.

@@ -595,6 +595,7 @@ impl Catalog {
         }
 
         crash_point("finish.before_txn");
+        point("finish.before_txn");
         let mut conn = self.registry();
         let result = with_release_attached(&mut conn, &path, |conn| {
             conn.immediate_transaction(|conn| {
@@ -606,6 +607,7 @@ impl Catalog {
         let (finished, error) = match result {
             Ok(finished) => {
                 crash_point("finish.after_commit");
+                point("finish.after_commit");
                 return Ok(finished);
             }
             // Only SQLite itself can fail to say whether a commit happened.

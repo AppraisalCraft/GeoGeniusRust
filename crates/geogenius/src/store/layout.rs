@@ -5,6 +5,11 @@ use crate::ids::RunId;
 use crate::uri::file_uri;
 use std::path::{Path, PathBuf};
 
+/// Where a cache keeps the object with this digest.
+pub(crate) fn cache_object(cache: &Path, sha256: &str) -> PathBuf {
+    cache.join("sha256").join(sha256)
+}
+
 /// A catalog directory and its artifact cache.
 #[derive(Clone, Debug)]
 pub struct Layout {
@@ -52,7 +57,7 @@ impl Layout {
     }
 
     pub fn cache_object_path(&self, sha256: &str) -> PathBuf {
-        self.cache.join("sha256").join(sha256)
+        cache_object(&self.cache, sha256)
     }
 
     pub fn ensure_dirs(&self) -> Result<()> {

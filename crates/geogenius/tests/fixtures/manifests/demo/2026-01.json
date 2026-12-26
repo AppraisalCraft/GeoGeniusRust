@@ -1,0 +1,46 @@
+{
+  "collection": "demo",
+  "collection_name": "Demo",
+  "release": "2026-01",
+  "provider": "geojson",
+  "requires_geometry": true,
+  "source_date": "2026-01-15",
+  "authorities": [
+    {
+      "key": "demo",
+      "name": "Demo Operations"
+    }
+  ],
+  "area_types": [
+    {
+      "key": "territory",
+      "rank": 100
+    }
+  ],
+  "sources": [
+    {
+      "source_key": "demo:territories",
+      "license": "CC0-1.0",
+      "attribution": "Demo Operations",
+      "release_key": "2026-01",
+      "source_date": "2026-01-10",
+      "artifacts": [
+        {
+          "logical_name": "territories.geojson",
+          "format": "geojson",
+          "url": "https://example.invalid/territories.geojson",
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "bytes": 4096,
+          "members": [
+            "territories.geojson"
+          ]
+        }
+      ]
+    }
+  ],
+  "options": {
+    "area_type": "territory",
+    "code_property": "territory_id",
+    "name_property": "name"
+  }
+}

@@ -44,14 +44,34 @@ pub fn open_registry_read_only(layout: &Layout) -> Result<Option<SqliteConnectio
 }
 
 pub fn create_release_file(path: &Path) -> Result<SqliteConnection> {
-    if path.exists() {
-        return Err(Error::InvalidArgument(format!(
-            "{} already exists",
-            path.display()
-        )));
-    }
+    let mut conn = create_unsynced(path)?;
+    set_pragma(
+        &mut conn,
+        &format!("application_id = {RELEASE_APPLICATION_ID}"),
+    )?;
+    set_pragma(&mut conn, &format!("user_version = {FORMAT_VERSION}"))?;
+    Ok(conn)
+}
+
+/// Create a file that only this process writes and that is worthless until it is finished.
+pub(crate) fn create_unsynced(path: &Path) -> Result<SqliteConnection> {
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent)?;
+    }
+    // SQLite would open a file that another process created in the meantime.
+    match std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(path)
+    {
+        Ok(_) => {}
+        Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {
+            return Err(Error::InvalidArgument(format!(
+                "{} already exists",
+                path.display()
+            )));
+        }
+        Err(error) => return Err(error.into()),
     }
     let mut conn = establish(path)?;
     conn.batch_execute(
@@ -68,11 +88,6 @@ pub fn create_release_file(path: &Path) -> Result<SqliteConnection> {
     if pragma_i64(&mut conn, "foreign_keys")? != 1 {
         return Err(Error::Constraint("foreign_keys was not ON".into()));
     }
-    set_pragma(
-        &mut conn,
-        &format!("application_id = {RELEASE_APPLICATION_ID}"),
-    )?;
-    set_pragma(&mut conn, &format!("user_version = {FORMAT_VERSION}"))?;
     Ok(conn)
 }
 

@@ -30,6 +30,19 @@ pub enum Error {
         owner: String,
         count: u64,
     },
+    /// `path` is the file, when there is one.
+    #[error("manifest{}: {reason}", .path.as_ref().map(|p| format!(" {}", p.display())).unwrap_or_default())]
+    Manifest {
+        path: Option<PathBuf>,
+        reason: String,
+    },
+    #[error("artifact {logical_name}: {reason}")]
+    Artifact {
+        logical_name: String,
+        reason: String,
+    },
+    #[error("could not download {url}: {reason}")]
+    Download { url: String, reason: String },
     #[error("the catalog was opened read-only")]
     ReadOnly,
     #[error("the outcome of import run {run_id} is unknown: {cause}")]

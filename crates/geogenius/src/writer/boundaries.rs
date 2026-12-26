@@ -6,6 +6,7 @@ use crate::geom::envelope::{BBox, geographic_envelope};
 use crate::geom::geodesic::area_m2;
 use crate::geom::prepare::accept;
 use crate::geom::wkb;
+use crate::store::cached::cached_sql;
 use diesel::prelude::*;
 use diesel::sql_types::{BigInt, Binary, Double, Integer, Nullable, Text};
 use geo_types::Geometry;
@@ -115,13 +116,13 @@ fn write_one(writer: &mut ReleaseWriter, boundary: &PreparedBoundary) -> Result<
         )));
     };
     let properties = super::canonical_json(boundary.source_properties.clone());
-    diesel::sql_query("DELETE FROM boundary_rtree WHERE id = ?")
+    cached_sql("DELETE FROM boundary_rtree WHERE id = ?")
         .bind::<BigInt, _>(area_id)
         .execute(writer.connection())?;
-    diesel::sql_query("DELETE FROM boundary WHERE area_id = ? AND display_tier = 0")
+    cached_sql("DELETE FROM boundary WHERE area_id = ? AND display_tier = 0")
         .bind::<BigInt, _>(area_id)
         .execute(writer.connection())?;
-    diesel::sql_query(
+    cached_sql(
         "INSERT INTO boundary (
             area_id, display_tier, source_release_id, geom, display_geom, repaired, area_m2,
             valid_from, valid_to, source_properties
@@ -137,7 +138,7 @@ fn write_one(writer: &mut ReleaseWriter, boundary: &PreparedBoundary) -> Result<
     .bind::<Nullable<Text>, _>(boundary.valid_to.as_deref())
     .bind::<Text, _>(&properties)
     .execute(writer.connection())?;
-    diesel::sql_query(
+    cached_sql(
         "INSERT INTO boundary_rtree (id, min_x, max_x, min_y, max_y) VALUES (?, ?, ?, ?, ?)",
     )
     .bind::<BigInt, _>(area_id)
@@ -146,12 +147,12 @@ fn write_one(writer: &mut ReleaseWriter, boundary: &PreparedBoundary) -> Result<
     .bind::<Double, _>(boundary.envelope.min_y)
     .bind::<Double, _>(boundary.envelope.max_y)
     .execute(writer.connection())?;
-    diesel::sql_query("DELETE FROM centroid_rtree WHERE id = ?")
+    cached_sql("DELETE FROM centroid_rtree WHERE id = ?")
         .bind::<BigInt, _>(area_id)
         .execute(writer.connection())?;
     let given = centroid_given(writer, area_id)?;
     if given == 0 {
-        diesel::sql_query("UPDATE area SET centroid_lon = ?, centroid_lat = ? WHERE id = ?")
+        cached_sql("UPDATE area SET centroid_lon = ?, centroid_lat = ? WHERE id = ?")
             .bind::<Double, _>(boundary.interior_point.0)
             .bind::<Double, _>(boundary.interior_point.1)
             .bind::<BigInt, _>(area_id)
@@ -161,7 +162,7 @@ fn write_one(writer: &mut ReleaseWriter, boundary: &PreparedBoundary) -> Result<
 }
 
 pub(crate) fn sync_centroid_rtree(writer: &mut ReleaseWriter, area_id: i64) -> Result<()> {
-    diesel::sql_query("DELETE FROM centroid_rtree WHERE id = ?")
+    cached_sql("DELETE FROM centroid_rtree WHERE id = ?")
         .bind::<BigInt, _>(area_id)
         .execute(writer.connection())?;
     if has_boundary(writer, area_id)? {
@@ -176,7 +177,7 @@ pub(crate) fn sync_centroid_rtree(writer: &mut ReleaseWriter, area_id: i64) -> R
         #[diesel(sql_type = Integer)]
         given: i32,
     }
-    let row = diesel::sql_query(
+    let row = cached_sql(
         "SELECT centroid_lon AS lon, centroid_lat AS lat, centroid_given AS given FROM area WHERE id = ?",
     )
     .bind::<BigInt, _>(area_id)
@@ -187,7 +188,7 @@ pub(crate) fn sync_centroid_rtree(writer: &mut ReleaseWriter, area_id: i64) -> R
         && row.given == 1
         && let (Some(lon), Some(lat)) = (row.lon, row.lat)
     {
-        diesel::sql_query(
+        cached_sql(
             "INSERT INTO centroid_rtree (id, min_x, max_x, min_y, max_y) VALUES (?, ?, ?, ?, ?)",
         )
         .bind::<BigInt, _>(area_id)
@@ -206,7 +207,7 @@ fn has_boundary(writer: &mut ReleaseWriter, area_id: i64) -> Result<bool> {
         #[diesel(sql_type = BigInt)]
         v: i64,
     }
-    let count = diesel::sql_query("SELECT count(*) AS v FROM boundary WHERE area_id = ?")
+    let count = cached_sql("SELECT count(*) AS v FROM boundary WHERE area_id = ?")
         .bind::<BigInt, _>(area_id)
         .load::<Row>(writer.connection())?
         .into_iter()
@@ -223,7 +224,7 @@ fn centroid_given(writer: &mut ReleaseWriter, area_id: i64) -> Result<i32> {
         v: i32,
     }
     Ok(
-        diesel::sql_query("SELECT centroid_given AS v FROM area WHERE id = ?")
+        cached_sql("SELECT centroid_given AS v FROM area WHERE id = ?")
             .bind::<BigInt, _>(area_id)
             .load::<Row>(writer.connection())?
             .into_iter()
@@ -239,7 +240,7 @@ fn source_release_id(writer: &mut ReleaseWriter, source: &SourceRef) -> Result<O
         #[diesel(sql_type = BigInt)]
         v: i64,
     }
-    Ok(diesel::sql_query(
+    Ok(cached_sql(
         "SELECT source_release.id AS v
          FROM source_release
          JOIN source ON source.id = source_release.source_id
@@ -253,13 +254,13 @@ fn source_release_id(writer: &mut ReleaseWriter, source: &SourceRef) -> Result<O
     .map(|row| row.v))
 }
 
-fn lookup(writer: &mut ReleaseWriter, sql: &str, key: &str) -> Result<Option<i64>> {
+fn lookup(writer: &mut ReleaseWriter, sql: &'static str, key: &str) -> Result<Option<i64>> {
     #[derive(QueryableByName)]
     struct Row {
         #[diesel(sql_type = BigInt)]
         v: i64,
     }
-    Ok(diesel::sql_query(sql)
+    Ok(cached_sql(sql)
         .bind::<Text, _>(key)
         .load::<Row>(writer.connection())?
         .into_iter()

@@ -106,14 +106,14 @@ Retires: "can this library be linked into each host at all", the Diesel behaviou
   - `pub fn sqlite_version(conn: &mut diesel::SqliteConnection) -> diesel::QueryResult<String>`
   - `uri::UriError { NotAbsolute, Unc }`; `uri::file_uri(path: &Path, query: &str) -> std::result::Result<String, UriError>` — `file:` + the encoded path, then `?` + `query` when `query` is not empty (spec 5.1). Accepts absolute local paths only. On Unix the original path bytes are percent-encoded, `/` is kept and a literal backslash becomes `%5C`. On Windows, disk paths and verbatim disk paths (`\\?\C:\...`) are accepted: separators become `/`, the verbatim prefix is removed and the drive is written `/C:/`. UNC, verbatim UNC and device-namespace paths are refused, as are relative paths. Only ASCII letters, digits, `-._~/` and the Windows drive colon are left as they are; every other byte is percent-encoded before the optional query is appended. Never use a lossy path conversion.
 
-- [ ] **Step 1: Write the workspace and the library manifest.** `rust-toolchain.toml`: `channel = "1.97.0"`, `targets = ["wasm32-unknown-unknown"]`. Workspace members `crates/geogenius` (others join in plans 3 and 4); `exclude = ["compat"]`. In `crates/geogenius/Cargo.toml`: `diesel = { version = "2.4", default-features = false, features = ["sqlite", "returning_clauses_for_sqlite_3_35"] }`; under `[target.'cfg(not(target_arch = "wasm32"))'.dependencies]`: `libsqlite3-sys = { version = ">=0.38.2, <0.41", default-features = false }`. License `MIT`, edition `2024`, `rust-version = "1.97.0"`.
+- [x] **Step 1: Write the workspace and the library manifest.** `rust-toolchain.toml`: `channel = "1.97.0"`, `targets = ["wasm32-unknown-unknown"]`. Workspace members `crates/geogenius` (others join in plans 3 and 4); `exclude = ["compat"]`. In `crates/geogenius/Cargo.toml`: `diesel = { version = "2.4", default-features = false, features = ["sqlite", "returning_clauses_for_sqlite_3_35"] }`; under `[target.'cfg(not(target_arch = "wasm32"))'.dependencies]`: `libsqlite3-sys = { version = ">=0.38.2, <0.41", default-features = false }`. License `MIT`, edition `2024`, `rust-version = "1.97.0"`.
 
-- [ ] **Step 2: Write the two compat packages** (spec Appendix B). Each is standalone (own lockfile, not in the workspace), depends on `geogenius = { path = "../../crates/geogenius" }`, and carries one host's pins:
+- [x] **Step 2: Write the two compat packages** (spec Appendix B). Each is standalone (own lockfile, not in the workspace), depends on `geogenius = { path = "../../crates/geogenius" }`, and carries one host's pins:
   - `host-a`: `diesel = { version = "=2.4.1", features = ["sqlite", "returning_clauses_for_sqlite_3_35", "64-column-tables"] }`, `diesel_migrations = "=2.4.0"`, `geo = { version = "0.34", default-features = false }`, `geo-types = "0.7"`, and under `cfg(not(target_arch = "wasm32"))`: `libsqlite3-sys = { version = "=0.38.2", features = ["bundled"] }`.
   - `host-b`: `diesel = { version = "=2.4.0", features = ["sqlite", "returning_clauses_for_sqlite_3_35"] }`, `diesel_migrations = "2.4"`, `libsqlite3-sys = { version = "=0.38.2", features = ["bundled"] }`.
   Each `main.rs` opens `:memory:` with Diesel, creates the `property` table of Appendix B, calls `geogenius::sqlite_version`, prints it, and exits 0. Plan 2 extends both. Both packages also declare the self-contained `crates/geogenius/tests/sqlite_capabilities.rs` as a `[[test]]` target by relative `path`, with the same dev-dependencies, so the ATTACH, DETACH, immutable-URI, `table!` and custom-function tests run under each host's exact Diesel and SQLite pins.
 
-- [ ] **Step 3: Write the failing tests.** Unit tests in `uri.rs`:
+- [x] **Step 3: Write the failing tests.** Unit tests in `uri.rs`:
 
 ```rust
 #[cfg(unix)]
@@ -167,10 +167,10 @@ Retires: "can this library be linked into each host at all", the Diesel behaviou
 }
 ```
 
-- [ ] **Step 4: Run them and see them fail.** `cargo test -p geogenius` → FAIL.
-- [ ] **Step 5: Implement `file_uri`, `sqlite_version`** and the test helpers.
+- [x] **Step 4: Run them and see them fail.** `cargo test -p geogenius` → FAIL.
+- [x] **Step 5: Implement `file_uri`, `sqlite_version`** and the test helpers.
 
-- [ ] **Step 6: Write `.github/workflows/ci.yml`.** Triggers: push and pull request. Jobs:
+- [x] **Step 6: Write `.github/workflows/ci.yml`.** Triggers: push and pull request. Jobs:
   - `test`: matrix `ubuntu-latest`, `ubuntu-24.04-arm`, `windows-latest`, `macos-latest`, `macos-15-intel`; runs `cargo test --workspace` and then `cargo test -p geogenius --features test-support`. Later plans add lines here; feature `tier-b` is never part of it.
   - `musl`: `ubuntu-latest`, `apt-get install musl-tools`, `rustup target add x86_64-unknown-linux-musl`, `cargo test -p geogenius --target x86_64-unknown-linux-musl`.
   - `system-sqlite`: `ubuntu-latest`, `apt-get install libsqlite3-dev sqlite3`, print `sqlite3 --version`, `cargo test -p geogenius --no-default-features`, then the same with `--features import`.
@@ -178,9 +178,9 @@ Retires: "can this library be linked into each host at all", the Diesel behaviou
   - `wasm` (`continue-on-error: true`): `cargo build -p geogenius --no-default-features --target wasm32-unknown-unknown`.
   - `lint`: `cargo fmt --check`, `cargo clippy --workspace --all-targets --all-features -- -D warnings`.
 
-- [ ] **Step 7: Run and record.** Locally: every test passes; both compat packages run; `cargo build -p geogenius --no-default-features` builds. **Pass:** all of these. **Stop and report** on: any resolution or link error (never loosen a host pin); `fallible_nullable_custom_function_in_rtree_join` impossible on either Diesel version (plan 2's SQL functions then need another error contract). If `schema_qualified_table_macro_reads_attached_db` cannot pass on either version, record it and carry on: plan 2 then ships `sql_query` helpers instead of a `table!` macro. **[CI]** the `test` matrix on Windows and macOS, including `windows_drive_path`. Record outcomes under "Task 1" in `docs/measurements.md`.
+- [x] **Step 7: Run and record.** Locally: every test passes; both compat packages run; `cargo build -p geogenius --no-default-features` builds. **Pass:** all of these. **Stop and report** on: any resolution or link error (never loosen a host pin); `fallible_nullable_custom_function_in_rtree_join` impossible on either Diesel version (plan 2's SQL functions then need another error contract). If `schema_qualified_table_macro_reads_attached_db` cannot pass on either version, record it and carry on: plan 2 then ships `sql_query` helpers instead of a `table!` macro. **[CI]** the `test` matrix on Windows and macOS, including `windows_drive_path`. Record outcomes under "Task 1" in `docs/measurements.md`.
 
-- [ ] **Step 8: Checkpoint.** Suggested message: `chore: Scaffold workspace, prove host link compatibility, add CI`.
+- [x] **Step 8: Checkpoint.** Suggested message: `chore: Scaffold workspace, prove host link compatibility, add CI`.
 
 ---
 
@@ -202,7 +202,7 @@ Retires: "can this library be linked into each host at all", the Diesel behaviou
   - `store::lock::{ShareGuard, ExclusiveGuard}` (release on drop; the file is never deleted); `lock_shared(path) -> Result<ShareGuard>` (waits; creates the file); `try_lock_exclusive(path) -> Result<Option<ExclusiveGuard>>` (never waits; creates the file); `is_live(path) -> Result<bool>` (never creates the file; a missing file is `false`; otherwise opens it read-only and returns `true` exactly when a shared lock cannot be taken without waiting); `is_free(path) -> Result<bool>` (never creates the file; a missing file is `true`; otherwise opens it read-only, returns whether an exclusive lock can be taken without waiting, and releases it at once — for dry runs). On `wasm32` all are no-ops.
   - test support: `support::child::{spawn(job: &str) -> Child /* waits for the ready file */, job() -> Option<String>, ready()}` per the test layout above.
 
-- [ ] **Step 1: Write the failing tests.** `tests/store_open.rs`:
+- [x] **Step 1: Write the failing tests.** `tests/store_open.rs`:
 
 ```rust
 #[test] fn registry_created_with_application_id_version_and_pragmas() { /* application_id 0x47475247; user_version 1; journal_mode "delete"; synchronous 3 (EXTRA) */ }
@@ -250,10 +250,10 @@ Retires: "can this library be linked into each host at all", the Diesel behaviou
 
 Unit tests in `keys.rs`: `compose_area_key("census","county","06075") == "census:county:06075"`; `validate_key("Census","authority")` is `Err`; `validate_file_name("2025-09","release")` is `Ok`; `validate_file_name("../x","release")` is `Err`; `require_non_blank("  ","name")` is `Err`.
 
-- [ ] **Step 2: Run to see them fail.** `cargo test -p geogenius --test store_open --test locks`.
-- [ ] **Step 3: Implement.** Locks use `std::fs::File::lock`, `lock_shared`, `try_lock` and `try_lock_shared` (stable since Rust 1.89); do not add a lock crate and do not call `flock`/`LockFileEx` directly. Never lock a file handle that already holds a lock, and never rely on converting one lock into another (the standard library leaves both unspecified). R*Tree tables are `CREATE VIRTUAL TABLE ... USING rtree(id, min_x, max_x, min_y, max_y)`.
-- [ ] **Step 4: Run.** PASS locally. **[CI]** `locks.rs` and `deleting_a_file_another_connection_has_open` on Windows and macOS; record the observed delete behaviour per OS under "Task 2".
-- [ ] **Step 5: Checkpoint.** Suggested message: `feat: Add errors, identifiers, storage layout, file-format checks and file locks`.
+- [x] **Step 2: Run to see them fail.** `cargo test -p geogenius --test store_open --test locks`.
+- [x] **Step 3: Implement.** Locks use `std::fs::File::lock`, `lock_shared`, `try_lock` and `try_lock_shared` (stable since Rust 1.89); do not add a lock crate and do not call `flock`/`LockFileEx` directly. Never lock a file handle that already holds a lock, and never rely on converting one lock into another (the standard library leaves both unspecified). R*Tree tables are `CREATE VIRTUAL TABLE ... USING rtree(id, min_x, max_x, min_y, max_y)`.
+- [x] **Step 4: Run.** PASS locally. **[CI]** `locks.rs` and `deleting_a_file_another_connection_has_open` on Windows and macOS; record the observed delete behaviour per OS under "Task 2".
+- [x] **Step 5: Checkpoint.** Suggested message: `feat: Add errors, identifiers, storage layout, file-format checks and file locks`.
 
 ---
 
@@ -270,7 +270,7 @@ Reference values that do not come from this library, written before the code the
 **Interfaces:**
 - Produces (test support): `golden::load<T: DeserializeOwned>(file: &str) -> Vec<T>`; one case struct per file. Every case has `id`, `source` (a citation or the derivation), inputs, `expected`. Later tasks consume these files; each names which.
 
-- [ ] **Step 1: Write tier A.** Each value's `source` says where it comes from; none may be produced by running this library. Tolerances are part of each case.
+- [x] **Step 1: Write tier A.** Each value's `source` says where it comes from; none may be produced by running this library. Tolerances are part of each case.
   - `geodesic.json` — inverse distances: (0,0)→(1,0) = 111,319.4908 m (WGS 84: a·π/180); (0,0)→(0,90) = 10,001,965.729 m (meridian quadrant); a point to itself = 0; pole to pole = 20,003,931.458 m; all ± 1 mm. Areas, ± 1e-6 relative: the one-degree square (0,0),(1,0),(1,1),(0,1) = 12,308,778,361.469 m² (GeographicLib polygon area), given in **both** winding orders with the same expected value; a square with a hole = outer − hole, with the hole given in both winding orders; the planar counter-clockwise rectangle (−179,0),(179,0),(179,1),(−179,1) = 24,619,443,759.3 m² — the two-degree band across the antimeridian, whose signed area is negative (GeographicLib; check: 2 × 12,308,778,361.47 plus six times the 314,500 m² bulge of a one-degree edge at latitude 1) — and the same ring reversed, same value.
   - `containment.json` (decided by exact arithmetic on coordinates exactly representable in binary): unit squares A = [0,1]×[0,1] and B = [1,2]×[0,1] — (0.5,0.5) in A only; (1,0.5) on the shared edge in both; (1,1) shared vertex in both; (1.5,0.5) in B only; (2.5,0.5) in neither; a square with a hole — a point in the hole is outside, a point on the hole's ring is inside; a multipolygon's second part; a point on a vertex of a concave polygon.
   - `envelope.json` — expected unpadded `edge_box` results, ± 1e-8 degrees (the padding is tested separately through `geographic_envelope`): edge (−10,45)→(10,45) reaches latitude 45.43854858674231 at longitude 0 (tan φ = tan 45° / cos 10°); an edge along the equator and an edge along a meridian have no bulge; a southern-hemisphere mirror; edge (179,0)→(−179,0): longitudes −180..180, latitudes 0..0; edge (170,10)→(−170,10): longitudes −180..180, maximum latitude atan(tan 10° / cos 10°) = 10.151081711048134°; edge (0,80)→(180,80): longitudes −180..180, maximum latitude 90; edge (0,89)→(40,90): longitudes −180..180, maximum latitude 90; edge (0,10)→(180,−10): everything (−180..180, −90..90).
@@ -279,7 +279,7 @@ Reference values that do not come from this library, written before the code the
   - `classification.json` — `child_coverage` → class on the raw value: 1.0, 0.999 → `contains`; the largest `f64` below 0.999, and 0.9989999996 → `mostly_contains`; 0.5 → `mostly_contains`; the largest `f64` below 0.5, and 0.4999999996 → `overlaps`; 0.0001 → `overlaps`. Near-threshold flag: 0.999 ± 5e-10 and 0.5 ± 5e-10 → true; 0.999 ± 2e-9 → false. Pairs: child = parent → `contains`, coverage 1; the covered example of spec 8.4 (parent `POLYGON((-11 30,11 30,11 45,0 45,-11 45,-11 30))`, child `POLYGON((-10 40,10 40,10 45,-10 45,-10 40))`) → `contains`, child coverage exactly 1, with a note that PostGIS reports about 0.9577 / `mostly_contains`; shared edge only → no relation.
   - `trigram.json`: `("word","two words") = 0.36363637` (PostgreSQL manual, pg_trgm); identical strings = 1; no shared trigram = 0; case-insensitive pair; punctuation-separated words; a one-letter word; an empty string = 0. Trigram sets: `"cat"` → `{"  c"," ca","cat","at "}` (manual).
 
-- [ ] **Step 2: Write `conformance/record.sql`** — tier B. Plain SQL needing only `CREATE EXTENSION IF NOT EXISTS postgis; CREATE EXTENSION IF NOT EXISTS pg_trgm;`. It embeds synthetic inputs as literals and emits JSON (`\t \a \o`) into `conformance/golden/postgis/`:
+- [x] **Step 2: Write `conformance/record.sql`** — tier B. Plain SQL needing only `CREATE EXTENSION IF NOT EXISTS postgis; CREATE EXTENSION IF NOT EXISTS pg_trgm;`. It embeds synthetic inputs as literals and emits JSON (`\t \a \o`) into `conformance/golden/postgis/`:
   - `distance.json`: `ST_Distance(geography, geography)` for about 40 point–polygon pairs, including every case of tier A's `distance.json` (sliver cases flagged), the antimeridian, a pole, and a point inside;
   - `area.json`: `ST_Area(geography)`, including both windings and the antimeridian band;
   - `intersection.json`: for about 30 pairs, `ST_Area(ST_Intersection(a,b)::geography)`, both coverages, `ST_Covers(a,b)` and `ST_Relate(a,b)`; includes the covered example (flagged `covered`) and every `overlay.json` pair;
@@ -288,14 +288,14 @@ Reference values that do not come from this library, written before the code the
   - `display.json`: for the two polygons at `EX/test/pgtap/write/test_boundary_display_geometry.sql:26-47` (`self_touching`, `collapsing`), each stage of `SQL2:150-180` separately, as WKT with `ST_IsValid` beside it: the input; the canonical geometry (after `ST_MakeValid` and polygon extraction when invalid); the raw `ST_QuantizeCoordinates(canonical, 6)`; the repaired polygonal extraction of that; and the final display geometry after the empty-means-canonical fallback.
   The README gives the recipe: `docker run --rm -e POSTGRES_PASSWORD=postgres -p 5432:5432 postgis/postgis`, then `psql -X -v ON_ERROR_STOP=1 -h localhost -U postgres -d postgres -f conformance/record.sql`, and says to write down the image tag and the output of `SELECT version(), postgis_full_version()`.
 
-- [ ] **Step 3: Write `golden_format.rs`** (fails until the files exist): every tier A file parses, every case has a non-empty unique `id` and `source`, no expected value is null.
+- [x] **Step 3: Write `golden_format.rs`** (fails until the files exist): every tier A file parses, every case has a non-empty unique `id` and `source`, no expected value is null.
 
-- [ ] **Step 4: Write `golden_postgis.rs`** (feature `tier-b`): one test per tier B file comparing this library's results under spec 8.5. It fails with `tier B not recorded: run conformance/record.sql` when a file is absent. Rules for flagged cases: `sliver` and `covered` cases assert this library's own stated answer and print PostGIS's; `non_ascii` similarity cases that differ are printed and must be listed in the README, not failed; `display.json` compares this library's stored display geometry with PostGIS's **final** display geometry (both valid; Hausdorff distance at most 1e-6 degrees; and the same answer to "did it fall back to the canonical shape"). Add CI job `golden-postgis` (`cargo test -p geogenius --features tier-b --test golden_postgis`, `continue-on-error: true` until the files exist). The bodies are completed by Tasks 4–7 as each function appears.
+- [x] **Step 4: Write `golden_postgis.rs`** (feature `tier-b`): one test per tier B file comparing this library's results under spec 8.5. It fails with `tier B not recorded: run conformance/record.sql` when a file is absent. Rules for flagged cases: `sliver` and `covered` cases assert this library's own stated answer and print PostGIS's; `non_ascii` similarity cases that differ are printed and must be listed in the README, not failed; `display.json` compares this library's stored display geometry with PostGIS's **final** display geometry (both valid; Hausdorff distance at most 1e-6 degrees; and the same answer to "did it fall back to the canonical shape"). Add CI job `golden-postgis` (`cargo test -p geogenius --features tier-b --test golden_postgis`, `continue-on-error: true` until the files exist). The bodies are completed by Tasks 4–7 as each function appears.
 
 - [ ] **Step 5: Record tier B if you can.** If the environment can start PostgreSQL with PostGIS (container or package), run `record.sql`, leave the output files in `conformance/golden/postgis/` and note the versions in the README. Otherwise this is **[OWNER]**: leave it open and say so in the hand-off. Nothing else in any plan depends on it. Until it is recorded and green, write nowhere that results agree with PostGIS — only that they agree with tier A.
 
-- [ ] **Step 6: Run.** `cargo test -p geogenius --test golden_format` → PASS.
-- [ ] **Step 7: Checkpoint.** Suggested message: `test: Add golden reference values and the PostGIS recording script`.
+- [x] **Step 6: Run.** `cargo test -p geogenius --test golden_format` → PASS.
+- [x] **Step 7: Checkpoint.** Suggested message: `test: Add golden reference values and the PostGIS recording script`.
 
 ---
 
@@ -315,7 +315,7 @@ Ports the final Elixir boundary write (spec 8.1, 8.2; `SQL2:150-180`).
   - `geom::prepare::round6(geom: &MultiPolygon<f64>) -> MultiPolygon<f64>`
   - `geom::covers::covers_point(geom: &MultiPolygon<f64>, lon: f64, lat: f64) -> bool`
 
-- [ ] **Step 1: Write the failing tests.** `tests/geom_prepare.rs`:
+- [x] **Step 1: Write the failing tests.** `tests/geom_prepare.rs`:
 
 ```rust
 #[test] fn rejects_non_polygonal_with_exact_message() { /* LineString -> "geometry must be POLYGON or MULTIPOLYGON, got LINESTRING" */ }
@@ -356,10 +356,10 @@ Ports the final Elixir boundary write (spec 8.1, 8.2; `SQL2:150-180`).
 }
 ```
 
-- [ ] **Step 2: Run to see them fail.**
-- [ ] **Step 3: Implement** with `geo::Validation`, `geo::MakeValid`, `geo::Orient`, `geo::InteriorPoint`, `geo::Covers` and the `wkb` crate. Do not write a point-in-polygon or a repair routine in `src/`. Fill in the `covers.json` and `display.json` bodies of `golden_postgis.rs`.
-- [ ] **Step 4: Run.** PASS. If a precondition of `display_geometry_repaired_after_rounding` does not hold (this library repairs the shape differently, so rounding no longer invalidates it), do not weaken the test: keep the Broadmoor case as a plain acceptance test (stored, valid display) and construct a second fixture in the test that does satisfy the precondition. Record which happened.
-- [ ] **Step 5: Checkpoint.** Suggested message: `feat: Accept, repair, orient and encode boundaries`.
+- [x] **Step 2: Run to see them fail.**
+- [x] **Step 3: Implement** with `geo::Validation`, `geo::MakeValid`, `geo::Orient`, `geo::InteriorPoint`, `geo::Covers` and the `wkb` crate. Do not write a point-in-polygon or a repair routine in `src/`. Fill in the `covers.json` and `display.json` bodies of `golden_postgis.rs`.
+- [x] **Step 4: Run.** PASS. If a precondition of `display_geometry_repaired_after_rounding` does not hold (this library repairs the shape differently, so rounding no longer invalidates it), do not weaken the test: keep the Broadmoor case as a plain acceptance test (stored, valid display) and construct a second fixture in the test that does satisfy the precondition. Record which happened.
+- [x] **Step 5: Checkpoint.** Suggested message: `feat: Accept, repair, orient and encode boundaries`.
 
 ---
 
@@ -386,7 +386,7 @@ Spec 8.3 and the area rule of 8.4.
   - `geom::geodesic::closest_point(geom: &MultiPolygon<f64>, lon: f64, lat: f64) -> (f64, f64)` — the one closest point on the sphere over all rings of all parts
   - `geom::geodesic::distance_to_m(geom: &MultiPolygon<f64>, lon: f64, lat: f64) -> f64` — 0 when covered, else `inverse_m(probe, closest_point(..))`
 
-- [ ] **Step 1: Write the failing tests.** `tests/geom_geodesic.rs`:
+- [x] **Step 1: Write the failing tests.** `tests/geom_geodesic.rs`:
 
 ```rust
 #[test] fn golden_geodesic_cases() { /* geodesic.json */ }
@@ -431,15 +431,15 @@ Spec 8.3 and the area rule of 8.4.
 #[test] fn radius_boxes_never_miss() { /* proptest: any point within radius_m (by inverse_m) of the centre lies in some box */ }
 ```
 
-- [ ] **Step 2: Run to see them fail.**
-- [ ] **Step 3: Implement.**
+- [x] **Step 2: Run to see them fail.**
+- [x] **Step 3: Implement.**
   - Area: build a hole-less `Polygon` from one ring and call `geo::GeodesicArea::geodesic_area_signed`; take the absolute value. Never call `geodesic_area_unsigned`.
   - Inverse: `geographiclib-rs`.
   - Closest point: for each ring, `geo::HaversineClosestPoint`; compare candidates across rings by `geo::Haversine` distance; keep one. `Closest::Intersection(p)` is that point; `Closest::Indeterminate` (a degenerate ring) falls back to that ring's nearest vertex by haversine distance.
   - Envelope: per edge, the table of spec 8.3. For an edge that does not wrap, the extreme latitude of its great circle counts only when that point of the circle lies between the endpoints. For Δλ > 180, compute the same on the short arc (shift one longitude by 360°) and set longitudes to −180..180.
   - Fill in `distance.json` and `area.json` in `golden_postgis.rs`.
-- [ ] **Step 4: Run.** PASS. **Stop and report** if `closest_point_matches_a_spherical_oracle` fails by more than 1 m: give the worst case. The fallback is a great-circle point-to-arc projection written in `geodesic.rs`, judged by the same tests. Record under "Task 5" which path was used and its worst error.
-- [ ] **Step 5: Checkpoint.** Suggested message: `feat: Add geographic envelopes, geodesic area and distance to a boundary`.
+- [x] **Step 4: Run.** PASS. **Stop and report** if `closest_point_matches_a_spherical_oracle` fails by more than 1 m: give the worst case. The fallback is a great-circle point-to-arc projection written in `geodesic.rs`, judged by the same tests. Record under "Task 5" which path was used and its worst error.
+- [x] **Step 5: Checkpoint.** Suggested message: `feat: Add geographic envelopes, geodesic area and distance to a boundary`.
 
 ---
 
@@ -466,7 +466,7 @@ Spec 8.4.
   - `geom::overlay::measure_pair(parent: &MultiPolygon<f64>, parent_area_m2: f64, child: &MultiPolygon<f64>, child_area_m2: f64) -> (Option<Measurement>, MeasurePath)` — the same rules without preparing
   - `geom::overlay::measure_by_overlay(parent, parent_area_m2, child, child_area_m2) -> Option<Measurement>` — the third rule only, always intersecting; for tests and tier B
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
 
 ```rust
 #[test] fn golden_classification_cases() { /* classification.json: thresholds, near_threshold, the three pair cases */ }
@@ -505,14 +505,14 @@ Spec 8.4.
 #[test] fn parent_measurer_is_usable_from_many_threads_when_each_builds_its_own() { /* std::thread::scope, 8 threads, same results */ }
 ```
 
-- [ ] **Step 2: Run to see them fail.**
-- [ ] **Step 3: Implement.**
+- [x] **Step 2: Run to see them fail.**
+- [x] **Step 3: Implement.**
   - Intersection: `i_overlay::core::overlay::Overlay::<i64>` with `IntOverlayOptions { preserve_input_collinear: true, preserve_output_collinear: true, ogc: true, output_direction: CounterClockwise, min_output_area: 0 }`, the intersect rule, and the fill rule `geo`'s own `BooleanOps::intersection` uses (`geo 0.34.0, src/algorithm/bool_ops/mod.rs`). Coordinates in: `(degrees * SCALE_UNITS_PER_DEGREE).round() as i64`; out: divide by the scale; then `geo::Orient`. Do not call `geo::BooleanOps` (32-bit engine, per-call scale, collinear vertices dropped).
   - Measuring a pair, in this order: either area ≤ 0 → `(None, ZeroArea)`; `geo::Relate` — interiors do not intersect → `(None, NoInteriorContact)`; parent covers child → `Covered` with intersection = child area, child coverage = 1.0, parent coverage = (child area / parent area) clamped; otherwise intersect, measure with `area_m2`, clamp both coverages to 0..1 (`Overlay`). When that area is 0, intersect once more at `RETRY_UNITS_PER_DEGREE`: a positive area is measured the same way (`OverlayRetried`), otherwise `(None, Unresolved)` (spec 8.4). `intersection`, `intersection_area_m2` and `measure_by_overlay` apply the same retry.
   - `ParentMeasurer` holds a `geo::PreparedGeometry` of the parent; `measure_pair` relates without preparing.
   - Fill in `intersection.json` in `golden_postgis.rs`.
-- [ ] **Step 4: Run.** PASS. **Stop and report** if the 64-bit engine cannot be driven as described, or `golden_overlay_cases` or `intersection_keeps_collinear_vertices` cannot pass with it: give the failing case. Do not fall back to `BooleanOps` silently.
-- [ ] **Step 5: Checkpoint.** Suggested message: `feat: Measure and classify how two boundaries overlap`.
+- [x] **Step 4: Run.** PASS. **Stop and report** if the 64-bit engine cannot be driven as described, or `golden_overlay_cases` or `intersection_keeps_collinear_vertices` cannot pass with it: give the failing case. Do not fall back to `BooleanOps` silently.
+- [x] **Step 5: Checkpoint.** Suggested message: `feat: Measure and classify how two boundaries overlap`.
 
 ---
 
@@ -527,7 +527,7 @@ Spec 8.6.
 **Interfaces:**
 - Produces: `trigram::normalize(s: &str) -> String` (lowercase); `trigram::trigrams(s: &str) -> BTreeSet<String>`; `trigram::similarity(a: &str, b: &str) -> f64`; `trigram::SIMILARITY_THRESHOLD: f64 = 0.3`.
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
 
 ```rust
 #[test] fn golden_trigram_cases() { /* trigram.json; scores within 1e-6 */ }
@@ -538,10 +538,10 @@ Spec 8.6.
 #[test] fn accented_letters_are_letters() { /* "Cañon City" keeps ñ inside a word */ }
 ```
 
-- [ ] **Step 2: Run to see them fail.**
-- [ ] **Step 3: Implement** per spec 8.6 (`char::is_alphanumeric`, `str::to_lowercase`). Fill in `similarity.json` in `golden_postgis.rs`: an `ascii` pair that differs by more than 1e-6 fails; a `non_ascii` pair that differs is printed with its strings.
-- [ ] **Step 4: Run.** PASS.
-- [ ] **Step 5: Checkpoint.** Suggested message: `feat: Add pg_trgm-compatible trigram similarity`.
+- [x] **Step 2: Run to see them fail.**
+- [x] **Step 3: Implement** per spec 8.6 (`char::is_alphanumeric`, `str::to_lowercase`). Fill in `similarity.json` in `golden_postgis.rs`: an `ascii` pair that differs by more than 1e-6 fails; a `non_ascii` pair that differs is printed with its strings.
+- [x] **Step 4: Run.** PASS.
+- [x] **Step 5: Checkpoint.** Suggested message: `feat: Add pg_trgm-compatible trigram similarity`.
 
 ---
 
@@ -574,7 +574,7 @@ Ports the set writes (`SQL1:1755-2200`, `2695-2800`) into one file with one writ
   - `ReleaseWriter::connection(&mut self) -> &mut SqliteConnection`
   Every write method called on its own is one transaction: all of the slice or none of it. Called inside `transaction`, it joins that transaction.
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
 
 ```rust
 #[test] fn meta_records_identity_and_manifest_digest() {}
@@ -599,10 +599,10 @@ Ports the set writes (`SQL1:1755-2200`, `2695-2800`) into one file with one writ
 #[test] fn sources_record_every_declared_field() { /* attribution, members, cache_key, operator_supplied round-trip; a source key with ':' is accepted; bytes 0 is refused */ }
 ```
 
-- [ ] **Step 2: Run to see them fail.** `cargo test -p geogenius --test writer_areas`.
-- [ ] **Step 3: Implement.** Read `SQL1:2029-2052` and `test_official_name.sql` before writing `official_name` maintenance; port that rule. Reduce each slice per key before writing: centroid = the last `Some`, attributes = the last occurrence.
-- [ ] **Step 4: Run.** PASS.
-- [ ] **Step 5: Checkpoint.** Suggested message: `feat: Write areas, names and codes into a release file`.
+- [x] **Step 2: Run to see them fail.** `cargo test -p geogenius --test writer_areas`.
+- [x] **Step 3: Implement.** Read `SQL1:2029-2052` and `test_official_name.sql` before writing `official_name` maintenance; port that rule. Reduce each slice per key before writing: centroid = the last `Some`, attributes = the last occurrence.
+- [x] **Step 4: Run.** PASS.
+- [x] **Step 5: Checkpoint.** Suggested message: `feat: Write areas, names and codes into a release file`.
 
 ---
 
@@ -631,7 +631,7 @@ Ports `put_boundaries` (`SQL2`) and the relation writes (`SQL1:2800-3066`).
   - `ArtifactOrigin { Downloaded, Cached, OperatorSupplied }`; `ArtifactObservation { pub logical_name: String, pub sha256: String, pub bytes: i64, pub origin: ArtifactOrigin }`
   - `ReleaseWriter::record_observations(&mut self, observations: &[ArtifactObservation]) -> Result<()>`
 
-- [ ] **Step 1: Write the failing tests.** `tests/writer_boundaries.rs`:
+- [x] **Step 1: Write the failing tests.** `tests/writer_boundaries.rs`:
 
 ```rust
 #[test] fn boundary_row_and_envelope_are_written() { /* geom decodes to the accepted shape; boundary_rtree has one row whose box contains geographic_envelope */ }
@@ -667,10 +667,10 @@ Ports `put_boundaries` (`SQL2`) and the relation writes (`SQL1:2800-3066`).
 }
 ```
 
-- [ ] **Step 2: Run to see them fail.**
-- [ ] **Step 3: Implement.** `prepare_boundary` = `accept` + `area_m2` + `geographic_envelope` + `wkb::encode`.
-- [ ] **Step 4: Run.** PASS.
-- [ ] **Step 5: Checkpoint.** Suggested message: `feat: Write boundaries, relations and artifact observations`.
+- [x] **Step 2: Run to see them fail.**
+- [x] **Step 3: Implement.** `prepare_boundary` = `accept` + `area_m2` + `geographic_envelope` + `wkb::encode`.
+- [x] **Step 4: Run.** PASS.
+- [x] **Step 5: Checkpoint.** Suggested message: `feat: Write boundaries, relations and artifact observations`.
 
 ---
 
@@ -692,7 +692,7 @@ Spec 7.3, 5.1, 8.8.
   - `verify::inspect_release(path: &Path) -> Result<ReleaseSummary>` — opens a closed release file read-only, checks the application id and format, reads `meta`, verifies, digests. `has_statistics` says whether `sqlite_stat1` exists. Nothing in the file proves that it was synced, and this function does not claim it.
   - `writer::FinalizedRelease` — opaque, not `Clone`, private fields; `path(&self) -> &Path`, `meta(&self) -> &ReleaseMeta`. Its only constructor is `ReleaseWriter::finalize(self) -> Result<FinalizedRelease>`, which returns it only after `ANALYZE` succeeded, the connection reported `delete` journal mode and closed, and every required sync succeeded. Plan 2's `finish_run` takes it, so a file whose sync failed cannot be completed.
 
-- [ ] **Step 1: Write the failing tests.** `tests/verify.rs` — one test per failure string of spec 7.3, each asserting the exact string and `ok == false`; for each of the two spatial indexes, three corruptions made directly in SQL (an entry deleted, an orphan entry inserted, a bound shrunk), each failing verification; plus:
+- [x] **Step 1: Write the failing tests.** `tests/verify.rs` — one test per failure string of spec 7.3, each asserting the exact string and `ok == false`; for each of the two spatial indexes, three corruptions made directly in SQL (an entry deleted, an orphan entry inserted, a bound shrunk), each failing verification; plus:
 
 ```rust
 #[test] fn geometry_is_required_by_collection_or_by_type() {
@@ -740,10 +740,10 @@ Spec 7.3, 5.1, 8.8.
 #[test] fn derived_measurements_are_within_tolerance_of_pinned_values() { /* 10 areas and 10 distances pinned as decimal constants; 1e-9 relative */ }
 ```
 
-- [ ] **Step 2: Run to see them fail.**
-- [ ] **Step 3: Implement.** `finalize`: `ANALYZE`; `PRAGMA journal_mode=DELETE`; close the connection; reopen the file with `OpenOptions::new().write(true)` (no truncate) and `sync_all`; on Unix `sync_all` the directory too; any sync error is returned. Digest input (spec 8.8): tables in a fixed order, rows ordered by natural key with row ids replaced by `area_key`; included — declarations, sources, artifacts with observed digest and size, area fields, given centroids, names, codes, geometry and display bytes, `repaired`, each relation's pair and measured/asserted flag, and its class unless it is measured with `near_threshold(child_coverage)`; excluded — `meta`, `area_m2`, intersection areas, coverages, computed centroids, origins.
-- [ ] **Step 4: Run, then pin.** Run once, paste the digest and the decimal constants into `digest_pin.rs`, run again → PASS. **[CI]** both tests on every matrix target with the same constants, and the Windows sync path. A target whose digest differs is reported with the first differing table row; do not move a field out of the digest to make it pass.
-- [ ] **Step 5: Checkpoint.** Suggested message: `feat: Verify and finalize release files with a structural digest`.
+- [x] **Step 2: Run to see them fail.**
+- [x] **Step 3: Implement.** `finalize`: `ANALYZE`; `PRAGMA journal_mode=DELETE`; close the connection; reopen the file with `OpenOptions::new().write(true)` (no truncate) and `sync_all`; on Unix `sync_all` the directory too; any sync error is returned. Digest input (spec 8.8): tables in a fixed order, rows ordered by natural key with row ids replaced by `area_key`; included — declarations, sources, artifacts with observed digest and size, area fields, given centroids, names, codes, geometry and display bytes, `repaired`, each relation's pair and measured/asserted flag, and its class unless it is measured with `near_threshold(child_coverage)`; excluded — `meta`, `area_m2`, intersection areas, coverages, computed centroids, origins.
+- [x] **Step 4: Run, then pin.** Run once, paste the digest and the decimal constants into `digest_pin.rs`, run again → PASS. **[CI]** both tests on every matrix target with the same constants, and the Windows sync path. A target whose digest differs is reported with the first differing table row; do not move a field out of the digest to make it pass.
+- [x] **Step 5: Checkpoint.** Suggested message: `feat: Verify and finalize release files with a structural digest`.
 
 ---
 
@@ -776,7 +776,7 @@ Spec 8.4. Retires: "is pure-Rust relation building fast enough, and how often do
 
   That is 69,711 boundaries, the production count (spec Appendix C). `state_fips`/`usps` are the 56 real pairs (50 states, DC 11, AS 60, GU 66, MP 69, PR 72, VI 78), so plan 3 can write the same features as provider-shaped files. For `0 < scale <= 1` each non-state count is `max(1, round(count × scale))`, halves up; states number 56 at `scale >= 0.1` and `max(1, round(560 × scale))` below it. At 0.01 the counts are 6, 32, 197, 129 and 338 (702 in all). State vertex counts scale down in proportion; the ranges above are for scale 1.
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
 
 ```rust
 #[test] fn equal_ranks_produce_nothing() {}
@@ -797,15 +797,15 @@ Spec 8.4. Retires: "is pure-Rust relation building fast enough, and how often do
 #[test] fn generator_is_deterministic_and_shaped() { /* same seed -> identical bytes; layer counts at scale 0.01; every geometry valid; codes match the rules above */ }
 ```
 
-- [ ] **Step 2: Run to see them fail.**
-- [ ] **Step 3: Implement.** The calling thread owns the connection and walks parents, and each parent's candidates of higher rank (through `boundary_rtree`), in `area_key` order.
+- [x] **Step 2: Run to see them fail.**
+- [x] **Step 3: Implement.** The calling thread owns the connection and walks parents, and each parent's candidates of higher rank (through `boundary_rtree`), in `area_key` order.
   - It reads candidate ids and WKB lengths before loading any blob. Every live WKB buffer counts toward `peak_inflight_bytes`: the parent, chunks being built, and units waiting in the wave.
   - A unit of work is one parent and one chunk of children. A chunk holds at most `chunk_bytes`, and at most what the wave has left after its parent. The wave runs before a unit that would not fit is loaded.
   - A single parent–child pair that alone exceeds a budget is processed with nothing else in flight. That exception never admits several children.
   - `pool.install` runs a wave: each task decodes its unit, builds its own `ParentMeasurer`, measures and returns rows. The calling thread writes them in input order as one transaction, reports progress and checks `cancelled`.
   - A measured row never replaces an asserted row for the same pair. No other pool, no channel, no shared cache.
-- [ ] **Step 4: Test, then measure.** `cargo test -p geogenius --features test-support --test relate` → PASS. Declare `[[bench]] name = "relate"` with `harness = false`; run `cargo bench -p geogenius --features test-support --bench relate`. It times one complete rebuild of a prebuilt `national(1.0, 1)` (setup time reported separately, no automatic repeats); take peak memory from the benchmark executable, not from cargo. Record under "Task 11": machine, threads, wall time, peak resident memory (for example from `/usr/bin/time -v`), and every field of `RelateStats`. Reference figure: the Postgres version took 48 minutes for this boundary count on an 8 GB machine (spec Appendix C). **Report as a miss** if wall time exceeds 48 minutes or peak resident memory exceeds 4 GB, with the share of time spent in pairs that took the overlay rule; do not add a speed-up without the owner's go-ahead. If the environment cannot run the full scale (time or memory limits), run the largest scale it can, record that scale, and list the full-scale run as open.
-- [ ] **Step 5: Checkpoint.** Suggested message: `feat: Build measured relations in parallel with progress and cancellation`.
+- [x] **Step 4: Test, then measure.** `cargo test -p geogenius --features test-support --test relate` → PASS. Declare `[[bench]] name = "relate"` with `harness = false`; run `cargo bench -p geogenius --features test-support --bench relate`. It times one complete rebuild of a prebuilt `national(1.0, 1)` (setup time reported separately, no automatic repeats); take peak memory from the benchmark executable, not from cargo. Record under "Task 11": machine, threads, wall time, peak resident memory (for example from `/usr/bin/time -v`), and every field of `RelateStats`. Reference figure: the Postgres version took 48 minutes for this boundary count on an 8 GB machine (spec Appendix C). **Report as a miss** if wall time exceeds 48 minutes or peak resident memory exceeds 4 GB, with the share of time spent in pairs that took the overlay rule; do not add a speed-up without the owner's go-ahead. If the environment cannot run the full scale (time or memory limits), run the largest scale it can, record that scale, and list the full-scale run as open.
+- [x] **Step 5: Checkpoint.** Suggested message: `feat: Build measured relations in parallel with progress and cancellation`.
 
 ---
 

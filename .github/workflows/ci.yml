@@ -1,0 +1,101 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - ubuntu-latest
+          - ubuntu-24.04-arm
+          - windows-latest
+          - macos-latest
+          - macos-15-intel
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.97.0
+      - run: cargo test --workspace
+      - run: cargo test -p geogenius --features test-support
+
+  musl:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.97.0
+        with:
+          targets: x86_64-unknown-linux-musl
+      - run: sudo apt-get update && sudo apt-get install -y musl-tools
+      - run: cargo test -p geogenius --target x86_64-unknown-linux-musl
+
+  system-sqlite:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.97.0
+      - run: sudo apt-get update && sudo apt-get install -y libsqlite3-dev sqlite3
+      - run: sqlite3 --version
+      - run: cargo test -p geogenius --no-default-features
+      - run: cargo test -p geogenius --no-default-features --features import
+
+  compat:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.97.0
+      - run: cargo run --manifest-path compat/host-a/Cargo.toml
+      - run: cargo test --manifest-path compat/host-a/Cargo.toml
+      - run: cargo run --manifest-path compat/host-b/Cargo.toml
+      - run: cargo test --manifest-path compat/host-b/Cargo.toml
+      - name: host-a links one libsqlite3-sys and Diesel 2.4.1
+        run: |
+          sys=$(cargo tree --manifest-path compat/host-a/Cargo.toml -i libsqlite3-sys)
+          echo "$sys"
+          echo "$sys" | grep -c 'libsqlite3-sys v' | grep -qx 1
+          echo "$sys" | grep -q 'libsqlite3-sys v0.38.2'
+          diesel=$(cargo tree --manifest-path compat/host-a/Cargo.toml -i diesel)
+          echo "$diesel"
+          echo "$diesel" | grep -c 'diesel v' | grep -qx 1
+          echo "$diesel" | grep -q 'diesel v2.4.1'
+      - name: host-b links one libsqlite3-sys and Diesel 2.4.0
+        run: |
+          sys=$(cargo tree --manifest-path compat/host-b/Cargo.toml -i libsqlite3-sys)
+          echo "$sys"
+          echo "$sys" | grep -c 'libsqlite3-sys v' | grep -qx 1
+          echo "$sys" | grep -q 'libsqlite3-sys v0.38.2'
+          diesel=$(cargo tree --manifest-path compat/host-b/Cargo.toml -i diesel)
+          echo "$diesel"
+          echo "$diesel" | grep -c 'diesel v' | grep -qx 1
+          echo "$diesel" | grep -q 'diesel v2.4.0'
+
+  wasm:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.97.0
+        with:
+          targets: wasm32-unknown-unknown
+      - run: cargo build -p geogenius --no-default-features --target wasm32-unknown-unknown
+
+  golden-postgis:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.97.0
+      - run: cargo test -p geogenius --features tier-b --test golden_postgis
+
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.97.0
+        with:
+          components: rustfmt, clippy
+      - run: cargo fmt --check
+      - run: cargo clippy --workspace --all-targets --all-features -- -D warnings

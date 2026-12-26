@@ -1,0 +1,55 @@
+[package]
+name = "geogenius"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+rust-version = "1.97.0"
+description = "A versioned catalog of named geographic areas for Rust and SQLite."
+repository = "https://github.com/AppraisalCraft/GeoGeniusRust"
+
+[features]
+default = ["bundled", "import"]
+bundled = ["libsqlite3-sys/bundled"]
+import = ["dep:rayon"]
+test-support = ["import"]
+tier-b = []
+
+[dependencies]
+diesel = { version = "2.4", default-features = false, features = ["sqlite", "returning_clauses_for_sqlite_3_35"] }
+rayon = { version = "1.12", optional = true }
+geo = { version = "0.34", default-features = false, features = ["spade"] }
+i_overlay = "9.5"
+geographiclib-rs = "0.2.7"
+geo-traits = "0.3"
+geo-types = "0.7"
+thiserror = "2"
+uuid = { version = "1", features = ["v4"] }
+wkb = "0.9"
+serde_json = "1"
+sha2 = "0.11"
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+uuid = { version = "1", features = ["v4", "js"] }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+libsqlite3-sys = { version = ">=0.38.2, <0.41", default-features = false }
+
+[dev-dependencies]
+tempfile = "3.27"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["arbitrary_precision", "preserve_order"] }
+proptest = "1.12"
+rayon = "1.12"
+
+[[test]]
+name = "golden_postgis"
+required-features = ["tier-b"]
+
+[[test]]
+name = "relate"
+required-features = ["test-support"]
+
+[[bench]]
+name = "relate"
+harness = false
+required-features = ["test-support"]

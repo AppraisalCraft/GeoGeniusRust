@@ -692,7 +692,7 @@ Spec 7.3, 5.1, 8.8.
   - `verify::inspect_release(path: &Path) -> Result<ReleaseSummary>` — opens a closed release file read-only, checks the application id and format, reads `meta`, verifies, digests. `has_statistics` says whether `sqlite_stat1` exists. Nothing in the file proves that it was synced, and this function does not claim it.
   - `writer::FinalizedRelease` — opaque, not `Clone`, private fields; `path(&self) -> &Path`, `meta(&self) -> &ReleaseMeta`. Its only constructor is `ReleaseWriter::finalize(self) -> Result<FinalizedRelease>`, which returns it only after `ANALYZE` succeeded, the connection reported `delete` journal mode and closed, and every required sync succeeded. Plan 2's `finish_run` takes it, so a file whose sync failed cannot be completed.
 
-- [ ] **Step 1: Write the failing tests.** `tests/verify.rs` — one test per failure string of spec 7.3, each asserting the exact string and `ok == false`; for each of the two spatial indexes, three corruptions made directly in SQL (an entry deleted, an orphan entry inserted, a bound shrunk), each failing verification; plus:
+- [x] **Step 1: Write the failing tests.** `tests/verify.rs` — one test per failure string of spec 7.3, each asserting the exact string and `ok == false`; for each of the two spatial indexes, three corruptions made directly in SQL (an entry deleted, an orphan entry inserted, a bound shrunk), each failing verification; plus:
 
 ```rust
 #[test] fn geometry_is_required_by_collection_or_by_type() {
@@ -740,10 +740,10 @@ Spec 7.3, 5.1, 8.8.
 #[test] fn derived_measurements_are_within_tolerance_of_pinned_values() { /* 10 areas and 10 distances pinned as decimal constants; 1e-9 relative */ }
 ```
 
-- [ ] **Step 2: Run to see them fail.**
-- [ ] **Step 3: Implement.** `finalize`: `ANALYZE`; `PRAGMA journal_mode=DELETE`; close the connection; reopen the file with `OpenOptions::new().write(true)` (no truncate) and `sync_all`; on Unix `sync_all` the directory too; any sync error is returned. Digest input (spec 8.8): tables in a fixed order, rows ordered by natural key with row ids replaced by `area_key`; included — declarations, sources, artifacts with observed digest and size, area fields, given centroids, names, codes, geometry and display bytes, `repaired`, each relation's pair and measured/asserted flag, and its class unless it is measured with `near_threshold(child_coverage)`; excluded — `meta`, `area_m2`, intersection areas, coverages, computed centroids, origins.
-- [ ] **Step 4: Run, then pin.** Run once, paste the digest and the decimal constants into `digest_pin.rs`, run again → PASS. **[CI]** both tests on every matrix target with the same constants, and the Windows sync path. A target whose digest differs is reported with the first differing table row; do not move a field out of the digest to make it pass.
-- [ ] **Step 5: Checkpoint.** Suggested message: `feat: Verify and finalize release files with a structural digest`.
+- [x] **Step 2: Run to see them fail.**
+- [x] **Step 3: Implement.** `finalize`: `ANALYZE`; `PRAGMA journal_mode=DELETE`; close the connection; reopen the file with `OpenOptions::new().write(true)` (no truncate) and `sync_all`; on Unix `sync_all` the directory too; any sync error is returned. Digest input (spec 8.8): tables in a fixed order, rows ordered by natural key with row ids replaced by `area_key`; included — declarations, sources, artifacts with observed digest and size, area fields, given centroids, names, codes, geometry and display bytes, `repaired`, each relation's pair and measured/asserted flag, and its class unless it is measured with `near_threshold(child_coverage)`; excluded — `meta`, `area_m2`, intersection areas, coverages, computed centroids, origins.
+- [x] **Step 4: Run, then pin.** Run once, paste the digest and the decimal constants into `digest_pin.rs`, run again → PASS. **[CI]** both tests on every matrix target with the same constants, and the Windows sync path. A target whose digest differs is reported with the first differing table row; do not move a field out of the digest to make it pass.
+- [x] **Step 5: Checkpoint.** Suggested message: `feat: Verify and finalize release files with a structural digest`.
 
 ---
 

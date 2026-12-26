@@ -7,6 +7,7 @@ pub mod keys;
 pub mod store;
 pub mod trigram;
 pub mod uri;
+pub mod verify;
 pub mod writer;
 
 pub use error::{Error, GeometryError, Result};

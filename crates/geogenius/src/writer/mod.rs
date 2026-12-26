@@ -2,7 +2,10 @@
 
 mod areas;
 mod boundaries;
+mod finalize;
 mod relations;
+
+pub use finalize::FinalizedRelease;
 
 use crate::error::{Error, Result};
 use crate::ids::{ReleaseId, RunId};
@@ -81,6 +84,8 @@ pub struct SourceRef {
 pub struct ReleaseWriter {
     conn: SqliteConnection,
     in_transaction: bool,
+    path: std::path::PathBuf,
+    meta: ReleaseMeta,
 }
 
 impl ReleaseWriter {
@@ -93,6 +98,8 @@ impl ReleaseWriter {
         let mut writer = Self {
             conn,
             in_transaction: false,
+            path: path.to_path_buf(),
+            meta: meta.clone(),
         };
         writer.write_meta(meta)?;
         Ok(writer)
@@ -170,6 +177,16 @@ impl ReleaseWriter {
     /// Record observed artifact digests and sizes.
     pub fn record_observations(&mut self, observations: &[ArtifactObservation]) -> Result<()> {
         self.with_transaction(|writer| relations::record_observations(writer, observations))
+    }
+
+    /// Analyze, switch to a delete journal, close and sync the file.
+    pub fn finalize(self) -> Result<FinalizedRelease> {
+        if self.in_transaction {
+            return Err(Error::InvalidArgument(
+                "cannot finalize while a transaction is open".into(),
+            ));
+        }
+        finalize::finalize(self)
     }
 
     /// Run `f` in one transaction. Writes inside it commit together or not at all.

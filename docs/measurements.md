@@ -165,3 +165,26 @@ Local checks on this machine, Rust 1.97.0:
 A given centroid is indexed in `centroid_rtree` only while the area has no boundary. Writing the boundary removes that row, and a later area upsert does not restore it.
 
 Windows and macOS: not yet confirmed on Windows/macOS.
+
+## Task 10
+
+Local checks on this machine, Rust 1.97.0:
+
+| Check | Result |
+|---|---|
+| `cargo test -p geogenius --test verify --test finalize --test digest_pin --lib` | pass (16 verify tests, 7 finalize tests, 2 digest pins, 2 finalize sync unit tests) |
+| `cargo test --workspace` | pass |
+| `cargo test -p geogenius --no-default-features` | pass |
+| clippy `-D warnings` and `cargo fmt --check` | pass |
+| wasm32 build, `--no-default-features` | pass |
+| `cargo test -p geogenius --target x86_64-unknown-linux-musl` | pass |
+
+Fixture digest: `9e12c86e71a321e82733934b09ec958ffc969efd95be2da6c2817eeff1cf0722`.
+
+Pinned areas (m²): 12308778361.469452, 24619443759.277206, 909307475358.5195, 12308778361.469452, 49238887518.55441, 3029449268.394951, 7892061583.206543, 12254063684.87748, 12144824143.115921, 11548563398.867828.
+
+Pinned distances (m): 0, 222630.55747958372, 62402.98527822008, 0, 156876.14940188665, 54785.80602572494, 111139.12522889776, 110563.45239796286, 110635.84878215777, 104312.05248932177.
+
+The digest pin and the Windows sync path are not yet confirmed on Windows/macOS.
+
+`sha2` 0.11 was added because the structural digest needs SHA-256 and the crate was not already in the lockfile.

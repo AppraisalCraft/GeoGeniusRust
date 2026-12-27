@@ -189,7 +189,7 @@ fn kill_after_the_finish_commit_is_a_completed_release() {
         ));
         // Its scratch files are all that is left to do.
         assert_eq!(site.catalog().gc().unwrap().work_dirs.len(), 1);
-        assert!(site.is_let_go(&run.id));
+        site.wait_until_let_go(&run.id);
     }
 }
 

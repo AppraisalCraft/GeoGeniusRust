@@ -462,6 +462,37 @@ fn many_areas_from_one_row_are_all_written() {
 }
 
 #[test]
+fn two_shapes_with_the_same_key_fail_the_import() {
+    let west = square("county", "AE", [0.0, 0.0, 1.0, 1.0]);
+    let east = square("county", "AE", [5.0, 0.0, 6.0, 1.0]);
+    // On one page, on two, and in two files.
+    let far: Vec<_> = std::iter::once(west.clone())
+        .chain((0..600).map(|n| dot(&format!("{n:04}"))))
+        .chain([east.clone()])
+        .collect();
+    let near = vec![west.clone(), west.clone(), east.clone()];
+    for (rows, second) in [(near, 3), (far, 602)] {
+        let site = Site::new();
+        assert_eq!(
+            reason(site.import(site.rows("r1", &rows))),
+            format!(
+                "record 1 of artifact world and record {second} of artifact world have different \
+                 boundaries but the same area key census:county:AE, and an area has only one. \
+                 Take the code from a field that is different for each of them"
+            )
+        );
+    }
+    let site = Site::new();
+    let sources = vec![
+        site.script_source("a", &[west]),
+        site.script_source("b", &[east]),
+    ];
+    let error = reason(site.import(request(site.manifest("r1", sources))));
+    let both = "record 1 of artifact a and record 1 of artifact b have different boundaries";
+    assert!(error.starts_with(both), "{error}");
+}
+
+#[test]
 fn relations_rebuild_when_any_provider_asks() {
     let site = Site::with(Script {
         relations: Relations::None,

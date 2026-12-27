@@ -1,0 +1,31 @@
+{
+  "collection": "tx_school_districts",
+  "collection_name": "Texas School Districts",
+  "release": "2025",
+  "provider": "shapefile",
+  "requires_geometry": true,
+  "authorities": [{ "key": "census", "name": "U.S. Census Bureau" }],
+  "area_types": [{ "key": "school_district", "rank": 50 }],
+  "sources": [
+    {
+      "source_key": "census:tiger2025_unsd_48",
+      "release_key": "TIGER2025",
+      "license": "public-domain",
+      "attribution": "U.S. Census Bureau TIGER/Line 2025 unified school districts",
+      "artifacts": [
+        {
+          "logical_name": "districts",
+          "format": "shapefile",
+          "url": "https://www2.census.gov/geo/tiger/TIGER2025/UNSD/tl_2025_48_unsd.zip",
+          "bytes": 16906575,
+          "sha256": "eb09241316f0814abf4d015f5981dd0c20347dc813ee2d6e204bf01378d1c2ab"
+        }
+      ]
+    }
+  ],
+  "options": {
+    "area_type": "school_district",
+    "code_property": "GEOID",
+    "name_property": "NAME"
+  }
+}

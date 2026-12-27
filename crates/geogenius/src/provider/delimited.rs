@@ -7,9 +7,10 @@ use super::quoted::Checked;
 use super::{ArtifactRead, Emit, Normalized, Provider, ProviderError, StageContext, StagedRow};
 use crate::manifest::{Artifact, Manifest};
 use crate::writer::AssertedRelation;
-use csv::{ByteRecord, ReaderBuilder};
+use csv::{ByteRecord, Reader, ReaderBuilder};
 use geo_types::{Geometry, Point};
 use serde_json::{Map, Value};
+use std::io::Read;
 
 const VOCABULARY: Vocabulary = Vocabulary {
     code: "code_column",
@@ -111,6 +112,23 @@ pub(super) fn point(
 pub type RowGeometry<'a> =
     dyn Fn(&Map<String, Value>) -> Result<Option<Geometry<f64>>, String> + 'a;
 
+/// Reads delimited text strictly: a quote that is out of place is an error, and so is a record
+/// over `limit` bytes. The header is a record like the others.
+#[doc(hidden)]
+pub fn reader<R: Read>(
+    source: R,
+    delimiter: u8,
+    limit: usize,
+) -> std::io::Result<Reader<impl Read + use<R>>> {
+    let checked = Checked::new(source, delimiter, limit)?;
+    Ok(ReaderBuilder::new()
+        .delimiter(delimiter)
+        .has_headers(false)
+        .flexible(true)
+        .buffer_capacity(64 * 1024)
+        .from_reader(checked))
+}
+
 /// Emit one row for each line after the header, keyed by the names in it. Every value is text.
 /// A line that is too short lacks its last columns, and what is beyond the header is dropped.
 pub fn stage_delimited(
@@ -126,14 +144,8 @@ pub fn stage_delimited(
         source,
         cancelled: ctx.cancelled,
     };
-    let checked = Checked::new(watched, delimiter, ctx.max_feature_bytes)
+    let mut reader = reader(watched, delimiter, ctx.max_feature_bytes)
         .map_err(|error| ProviderError(format!("artifact {name}: {error}")))?;
-    let mut reader = ReaderBuilder::new()
-        .delimiter(delimiter)
-        .has_headers(false)
-        .flexible(true)
-        .buffer_capacity(64 * 1024)
-        .from_reader(checked);
     let mut header: Option<Vec<String>> = None;
     let mut record = ByteRecord::new();
     while reader

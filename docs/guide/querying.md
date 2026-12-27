@@ -167,6 +167,25 @@ geogenius --root geo query code --code-type fips --value 48201
 geogenius --root geo query resolve --input '{"lon": -97.75, "lat": 30.5, "name": "Harris"}'
 ```
 
+### A CSV file of points
+
+`query points` adds to each row of a CSV file the areas that it is in, and prints a CSV file:
+
+```bash
+geogenius --root geo query points sales.csv --type county --type school_district --output tagged.csv
+```
+
+- For each type there is a column `geo_<type>` with the name and `geo_<type>_key` with the area
+  key. Several areas of one type are separated by `; `. Without `--type` there are columns for the
+  types that were found.
+- `--lon-column` and `--lat-column` name the columns with the coordinates, `longitude` and
+  `latitude` if not given, in upper or lower case.
+- `--within <AREA_KEY>` keeps only the rows inside that area.
+- A row without usable coordinates is kept, without areas, and its line is reported on stderr. If
+  no row has any, the command fails.
+- `--json` gives each row with all that a read returns, the release included.
+- The file must be UTF-8. `--output` never replaces a file.
+
 ## Speed
 
 With a synthetic national release of 219,711 areas and 69,711 boundaries, the 99th percentile

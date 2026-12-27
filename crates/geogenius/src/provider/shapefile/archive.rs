@@ -16,10 +16,11 @@ pub(super) struct Extracted {
     pub cpg: bool,
 }
 
-/// Write the archive's shapefile to `dir` as `layer.shp` and so on. No name from the archive is
-/// ever used for a file.
+/// Write the archive's shapefile, or the one among `wanted`, to `dir` as `layer.shp` and so on.
+/// No name from the archive is ever used for a file.
 pub(super) fn extract(
     source: impl Read + Seek,
+    wanted: &[String],
     dir: &Path,
     max_bytes: u64,
     cancelled: &(dyn Fn() -> bool + Sync),
@@ -42,7 +43,7 @@ pub(super) fn extract(
     if let Some(name) = names.iter().find(|name| escapes(name)) {
         return Err(format!("contains the member {name:?}, which leaves it"));
     }
-    let stem = layer(&names)?;
+    let stem = layer(&names, wanted)?;
     let mut left = max_bytes;
     let mut take = |extension: &str| -> Result<bool, String> {
         let Some(index) = member(&names, stem, extension)? else {
@@ -86,12 +87,26 @@ fn escapes(name: &str) -> bool {
     name.starts_with(['/', '\\']) || name.split(['/', '\\']).any(|part| part == "..")
 }
 
-/// The path of the only `.shp`, without the extension.
-fn layer(names: &[String]) -> Result<&str, String> {
-    let layers: Vec<&str> = names
-        .iter()
-        .filter_map(|name| name.strip_suffix(".shp"))
-        .collect();
+/// The path of the `.shp` to read, without the extension: the one that is wanted, or else the
+/// only one.
+fn layer<'a>(names: &'a [String], wanted: &'a [String]) -> Result<&'a str, String> {
+    let layers = stems(names);
+    match stems(wanted)[..] {
+        [] => {}
+        [one] if layers.contains(&one) => return Ok(one),
+        [one] => {
+            return Err(format!(
+                "does not contain {one}.shp, which `members` names; its .shp members are: {}",
+                listed(&layers)
+            ));
+        }
+        ref several => {
+            return Err(format!(
+                "names more than one .shp in `members` ({}), but only one can be read",
+                listed(several)
+            ));
+        }
+    }
     match layers[..] {
         [only] => Ok(only),
         [] => {
@@ -110,14 +125,25 @@ fn layer(names: &[String]) -> Result<&str, String> {
             };
             Err(format!("contains no .shp member{found}"))
         }
-        _ => {
-            let layers: Vec<String> = layers.iter().map(|stem| format!("{stem}.shp")).collect();
-            Err(format!(
-                "contains more than one .shp member ({}); picking one would publish half a dataset",
-                layers.join(", ")
-            ))
-        }
+        _ => Err(format!(
+            "contains more than one .shp member ({}); name the one to read in the artifact's \
+             `members`",
+            listed(&layers)
+        )),
     }
+}
+
+/// The paths of those that are a `.shp`, without the extension.
+fn stems(names: &[String]) -> Vec<&str> {
+    names
+        .iter()
+        .filter_map(|name| name.strip_suffix(".shp"))
+        .collect()
+}
+
+fn listed(stems: &[&str]) -> String {
+    let names: Vec<String> = stems.iter().map(|stem| format!("{stem}.shp")).collect();
+    names.join(", ")
 }
 
 /// The member that belongs to the layer. One that differs only in case could be meant as well.

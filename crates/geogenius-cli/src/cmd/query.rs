@@ -1,3 +1,4 @@
+use super::points::Points;
 use crate::Context;
 use crate::output::{Failure, json};
 use clap::{Args, Subcommand};
@@ -14,6 +15,8 @@ pub enum Query {
         #[command(flatten)]
         filter: FilterArgs,
     },
+    /// The areas that each row of a CSV file is in, added to it as columns
+    Points(Points),
     /// The areas near a point, nearest first
     Near {
         #[command(flatten)]
@@ -170,6 +173,7 @@ impl Query {
         let snapshot = ctx.inspect()?.snapshot()?;
         let found = match self {
             Query::Point { at, filter } => snapshot.areas_for_point(at.lon, at.lat, &filter.into()),
+            Query::Points(points) => return points.run(ctx, &snapshot),
             Query::Near {
                 at,
                 radius_m,

@@ -42,6 +42,15 @@ pub struct PreparedBoundary {
 }
 
 impl PreparedBoundary {
+    pub(crate) fn area_key(&self) -> &str {
+        &self.area_key
+    }
+
+    /// The shape to store, as well-known binary.
+    pub(crate) fn geom(&self) -> &[u8] {
+        &self.geom
+    }
+
     /// Bytes of the two stored geometries.
     pub fn bytes(&self) -> usize {
         self.geom.len() + self.display_geom.len()

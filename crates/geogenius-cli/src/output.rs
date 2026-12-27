@@ -4,7 +4,7 @@ use geogenius::Error;
 use geogenius::catalog::CandidateError;
 use serde::Serialize;
 use std::fmt::Display;
-use std::io::{ErrorKind, Write};
+use std::io::{ErrorKind, IsTerminal, Write};
 
 /// Why the command does not exit with 0.
 #[derive(Debug, PartialEq, Eq)]
@@ -110,8 +110,21 @@ fn visible(text: &str) -> String {
 }
 
 fn print(text: &str) -> Result<(), Failure> {
+    write(format!("{}\n", visible(text)).as_bytes())
+}
+
+/// Print a file. Only a terminal needs protection from what is in it.
+pub fn raw(bytes: &[u8]) -> Result<(), Failure> {
+    if std::io::stdout().is_terminal() {
+        write(visible(&String::from_utf8_lossy(bytes)).as_bytes())
+    } else {
+        write(bytes)
+    }
+}
+
+fn write(bytes: &[u8]) -> Result<(), Failure> {
     let mut stdout = std::io::stdout().lock();
-    match writeln!(stdout, "{}", visible(text)).and_then(|()| stdout.flush()) {
+    match stdout.write_all(bytes).and_then(|()| stdout.flush()) {
         // Whoever reads this, `head` for one, has seen enough.
         Err(error) if error.kind() == ErrorKind::BrokenPipe => Ok(()),
         result => result.map_err(Failure::failed),

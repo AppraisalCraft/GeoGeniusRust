@@ -1,15 +1,13 @@
 //! The `geogenius` command: a thin layer over the library. It reads arguments, makes one call
 //! and prints the result. Every rule, and every default, is the library's.
 
-// The help text writes placeholders as <root>.
-#![allow(rustdoc::invalid_html_tags)]
-
 mod cmd {
     pub mod artifacts;
     pub mod cache;
     pub mod check;
     pub mod import;
     pub mod lifecycle;
+    pub mod points;
     pub mod query;
     pub mod status;
 }

@@ -10,7 +10,7 @@ use geogenius::manifest::Manifest;
 use geogenius::read::{CodeOptions, Filter};
 use support::{network_import, registry};
 
-const MANIFEST: &str = include_str!("fixtures/us_neighborhoods/2018.json");
+const MANIFEST: &str = include_str!("../../../manifests/us_neighborhoods/2018.json");
 
 #[test]
 fn network_manifest_is_accepted() {

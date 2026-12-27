@@ -12,8 +12,11 @@ include = ["src/**/*.rs", "LICENSE"]
 [[bin]]
 name = "geogenius"
 path = "src/main.rs"
+# Its pages would be written over those of the library, which has the same name.
+doc = false
 
 [dependencies]
+csv = "1.4"
 clap = { version = "4.6", features = ["derive", "env"] }
 ctrlc = "3"
 geogenius = { path = "../geogenius", version = "0.1.0" }

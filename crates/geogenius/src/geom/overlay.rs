@@ -1,5 +1,6 @@
 //! Planar intersection, relation classification and pair measurement.
 
+use crate::error::Error;
 use crate::geom::geodesic::area_m2;
 use geo::coordinate_position::CoordPos;
 use geo::dimensions::Dimensions;
@@ -38,14 +39,16 @@ impl RelationType {
 }
 
 impl FromStr for RelationType {
-    type Err = ();
+    type Err = Error;
 
     fn from_str(value: &str) -> Result<Self, Self::Err> {
         match value {
             "contains" => Ok(Self::Contains),
             "mostly_contains" => Ok(Self::MostlyContains),
             "overlaps" => Ok(Self::Overlaps),
-            _ => Err(()),
+            _ => Err(Error::InvalidArgument(format!(
+                "unknown relation type {value:?}: expected contains, mostly_contains or overlaps"
+            ))),
         }
     }
 }

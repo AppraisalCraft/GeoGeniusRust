@@ -296,3 +296,35 @@ fn decode_rejects_junk() {
     assert!(matches!(decode(b"junk"), Err(GeometryError::Wkb(_))));
     assert!(matches!(decode(&[1, 2, 3]), Err(GeometryError::Wkb(_))));
 }
+
+#[test]
+fn repairing_the_display_leaves_the_canonical_geometry_alone() {
+    let input = polygon_from_wkt_coords(&[
+        (-122.2896171, 47.6280851),
+        (-122.2896177, 47.6279214),
+        (-122.2896177, 47.6279215),
+        (-122.2868289, 47.6298175),
+        (-122.2896171, 47.6280851),
+    ]);
+    let accepted = accept(&input).unwrap();
+    // The canonical shape is valid until it is rounded, and then needs a repair of its own.
+    assert!(accepted.repaired && accepted.display_repaired);
+    assert!(!round6(&accepted.geom).is_valid());
+    assert!(accepted.geom.is_valid() && accepted.display.is_valid());
+    let area = |geometry: &MultiPolygon<f64>| geo::Area::unsigned_area(geometry);
+    // Every canonical coordinate is one that was given, or the point where the ring crosses
+    // itself, where PostGIS splits it too. None was rounded.
+    let mut given: Vec<Coord<f64>> = geo::CoordsIter::coords_iter(&input).collect();
+    given.push(Coord {
+        x: -122.28961769963256,
+        y: 47.627921500249805,
+    });
+    for coord in geo::CoordsIter::coords_iter(&accepted.geom) {
+        assert!(given.contains(&coord), "{coord:?}");
+    }
+    assert!(area(&accepted.display) > 0.0);
+    // Rounding to six decimals moves a shape this small by half a percent of its area. PostGIS's
+    // `ST_QuantizeCoordinates` keeps more bits and stays within a tenth of one (spec 8.1).
+    let moved = (area(&accepted.display) / area(&accepted.geom) - 1.0).abs();
+    assert!((0.001..0.01).contains(&moved), "{moved}");
+}

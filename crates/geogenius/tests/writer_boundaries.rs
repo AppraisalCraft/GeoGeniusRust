@@ -523,3 +523,30 @@ fn prepare_boundary_is_callable_from_other_threads() {
     });
     assert!(results.iter().all(|bytes| bytes.unwrap_or(0) > 0));
 }
+
+#[test]
+fn only_the_last_boundary_of_an_area_in_a_batch_counts() {
+    let dir = TempDir::new().unwrap();
+    let mut writer = writer(&dir);
+    writer.upsert_areas(&[area("A", None)]).unwrap();
+    // The first names a source that does not exist, which no longer matters.
+    let mut first = boundary("A", rect(0.0, 0.0, 1.0, 1.0), "missing");
+    first.source_properties = serde_json::json!({"ordinal": 1})
+        .as_object()
+        .unwrap()
+        .clone();
+    let mut last = boundary("A", rect(2.0, 2.0, 3.0, 3.0), "src_a");
+    last.source_properties = serde_json::json!({"ordinal": 3})
+        .as_object()
+        .unwrap()
+        .clone();
+    let batch = [first, last].map(|input| prepare_boundary(&input).unwrap());
+    writer.put_boundaries(&batch).unwrap();
+    let conn = writer.connection();
+    let kept = "SELECT count(*) AS v FROM boundary
+        WHERE display_tier = 0 AND source_properties ->> 'ordinal' = 3";
+    assert_eq!(scalar_i64(conn, kept), 1);
+    assert_eq!(scalar_i64(conn, "SELECT count(*) AS v FROM boundary"), 1);
+    assert_eq!(scalar_f64(conn, "SELECT centroid_lon AS v FROM area"), 2.5);
+    assert_eq!(scalar_f64(conn, "SELECT centroid_lat AS v FROM area"), 2.5);
+}

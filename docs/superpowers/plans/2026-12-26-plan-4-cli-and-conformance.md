@@ -75,7 +75,7 @@ README.md, LICENSE, crates/*/LICENSE, docs/guide/*.md           Task 7
   - `geogenius check`; `geogenius cache add <file>...`
   - library: `Catalog::check(&self) -> Result<CheckReport>` with `CheckReport { pub sqlite_version: String, pub rtree: bool, pub json: bool, pub root_writable: bool, pub cache_writable: bool, pub registry_format: i32, pub releases_ok: Vec<String>, pub problems: Vec<String> }`. The library does not know which providers a binary registered, so the CLI's `check --json` document is the report plus a `providers` array the CLI adds from its own registry.
 
-- [ ] **Step 1: Write the failing tests** (`assert_cmd`):
+- [x] **Step 1: Write the failing tests** (`assert_cmd`):
 
 ```rust
 #[test] fn help_lists_every_command() { /* import, retry, status, publish, rollback, retire, gc, cache, artifacts, check, query */ }
@@ -90,10 +90,12 @@ README.md, LICENSE, crates/*/LICENSE, docs/guide/*.md           Task 7
 #[test] fn env_vars_supply_flags_and_flags_win() {}
 ```
 
-- [ ] **Step 2: Run to see them fail.** `cargo test -p geogenius-cli --test cli_basics`.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run.** PASS. **[CI]** `paths_with_spaces_and_unicode` and `env_vars_supply_flags_and_flags_win` on Windows (path-list separator `;`).
-- [ ] **Step 5: Checkpoint.** Suggested message: `feat: Add geogenius CLI with check and cache commands`.
+- [x] **Step 2: Run to see them fail.** `cargo test -p geogenius-cli --test cli_basics`.
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run.** PASS. **[CI]** `paths_with_spaces_and_unicode` and `env_vars_supply_flags_and_flags_win` on Windows (path-list separator `;`).
+- [x] **Step 5: Checkpoint.** Suggested message: `feat: Add geogenius CLI with check and cache commands`.
+
+As built: `serde` is a normal dependency of the library now, because the types the command prints implement `Serialize` in every build. `Catalog::inspect_with(layout)` was added so that `--cache` reaches read-only commands, and `Catalog::check` so that the checks are in the library. `--verbose` prints the library's `tracing` output. An `InvalidArgument` from any command exits with 2. A relative `--root` is made absolute. **[CI]** waits for the next push.
 
 ---
 
@@ -109,7 +111,7 @@ Replaces `mix geo_genius.import` and `mix geo_genius.status` (`EX/README.md:490-
 - Consumes: plan 3 `Importer::{import_blocking, retry_blocking}`, `ImportError`, `ImportEvent`; plan 2 `Catalog::{inspect, runs, run, published_release, releases}`.
 - Produces: `geogenius import --collection C --release R [--publish] [--threads N] [--downloads N] [--shapefile-mode native|ogr2ogr]`; `geogenius retry --run RUN [--publish] [--threads N] [--downloads N] [--shapefile-mode native|ogr2ogr]` (loads the manifest named by the run's own collection and release, then calls `retry_blocking`); `geogenius status [--collection C] [--run RUN]`. `import` and `retry` always run in this process and show progress until the run ends.
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
 
 ```rust
 #[test] fn import_runs_to_completion_and_prints_run_and_release_ids() { /* exit 0; stdout names run id, release id, "completed", "not published" */ }
@@ -147,10 +149,12 @@ Replaces `mix geo_genius.import` and `mix geo_genius.status` (`EX/README.md:490-
 #[test] fn progress_goes_to_stderr_not_stdout() {}
 ```
 
-- [ ] **Step 2: Run to see them fail.**
-- [ ] **Step 3: Implement.** No async runtime in the CLI. Order inside `import` and `retry`: create a `CancellationToken`; install the handler — `ctrlc::set_handler(move || token.cancel())`, which covers Ctrl-C and, on Windows, Ctrl-Break — **before** anything is registered; build the `Importer` with an observer that drives the progress display; call `import_blocking(request, &token)` / `retry_blocking(..)`, which returns only when the run's outcome is recorded; map the result to an exit code (a run that failed with error `cancelled` after the handler fired is 130). If `ctrlc` does not deliver Ctrl-Break on Windows (the [CI] run of `interrupt_cancels_cleanly` shows it), use `SetConsoleCtrlHandler` through the `windows-sys` crate for that platform and say so in the hand-off. Progress bars via `indicatif`, off when stderr is not a terminal.
-- [ ] **Step 4: Run.** PASS on Linux. **[CI]** both interrupt tests on Windows and macOS.
-- [ ] **Step 5: Checkpoint.** Suggested message: `feat: Import, retry and inspect runs from the CLI`.
+- [x] **Step 2: Run to see them fail.**
+- [x] **Step 3: Implement.** No async runtime in the CLI. Order inside `import` and `retry`: create a `CancellationToken`; install the handler — `ctrlc::set_handler(move || token.cancel())`, which covers Ctrl-C and, on Windows, Ctrl-Break — **before** anything is registered; build the `Importer` with an observer that drives the progress display; call `import_blocking(request, &token)` / `retry_blocking(..)`, which returns only when the run's outcome is recorded; map the result to an exit code (a run that failed with error `cancelled` after the handler fired is 130). If `ctrlc` does not deliver Ctrl-Break on Windows (the [CI] run of `interrupt_cancels_cleanly` shows it), use `SetConsoleCtrlHandler` through the `windows-sys` crate for that platform and say so in the hand-off. Progress bars via `indicatif`, off when stderr is not a terminal.
+- [x] **Step 4: Run.** PASS on Linux. **[CI]** both interrupt tests on Windows and macOS.
+- [x] **Step 5: Checkpoint.** Suggested message: `feat: Import, retry and inspect runs from the CLI`.
+
+As built: `import --json` prints a failed run on stdout too and still exits with 1 or 130. An import without `--manifests` or `GEOGENIUS_MANIFESTS` is a usage error. Both interrupt tests fail when the handler does not cancel, which was tried. **[CI]** waits for the next push.
 
 ---
 
@@ -164,7 +168,7 @@ Replaces `mix geo_genius.import` and `mix geo_genius.status` (`EX/README.md:490-
 - Consumes: plan 2 `Catalog::{inspect, plan_publish, publish, plan_rollback, rollback, plan_retire, retire_releases, plan_gc, gc, release, published_release, release_artifacts}` and their outcome types (`PublishOutcome`, `RollbackOutcome`, `RetireOutcome`, `GcPlan`, `ReleaseArtifact`), which gain `serde::Serialize` here.
 - Produces: `geogenius publish --collection C --release R [--yes]`; `geogenius rollback --collection C [--yes]`; `geogenius retire --collection C --keep N [--yes]`; `geogenius gc [--yes]`; `geogenius artifacts --collection C [--release R]`. Dry-run output: text lines beginning `Would `; with `--json`, one document `{"dry_run": true, "would": <the plan function's result>}`. A real run prints `{"dry_run": false, "did": <the outcome>}`.
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
 
 ```rust
 #[test] fn without_yes_nothing_changes() {
@@ -190,10 +194,12 @@ Replaces `mix geo_genius.import` and `mix geo_genius.status` (`EX/README.md:490-
 }
 ```
 
-- [ ] **Step 2: Run to see them fail.**
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run.** PASS.
-- [ ] **Step 5: Checkpoint.** Suggested message: `feat: Publish, roll back, retire and collect garbage from the CLI`.
+- [x] **Step 2: Run to see them fail.**
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run.** PASS.
+- [x] **Step 5: Checkpoint.** Suggested message: `feat: Publish, roll back, retire and collect garbage from the CLI`.
+
+As built: with `--yes`, a root without a catalog is an error, not a new empty catalog. `without_yes_nothing_changes` also removes a lock file first, because that is what shows whether a dry run opened the catalog for writing; it fails when one does, which was tried.
 
 ---
 
@@ -216,7 +222,7 @@ Replaces `mix geo_genius.import` and `mix geo_genius.status` (`EX/README.md:490-
   - shared filters: `--collection C`... `--type T`... (area types) `--release-id ID` `--include-retired`
   - Output: a JSON array of `AreaMatch`, always.
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
 
 ```rust
 #[test] fn point_returns_area_matches_as_json() { /* objects with area_key, release_key, match_method "containment", codes as an object of arrays ({} when none) */ }
@@ -234,10 +240,12 @@ Replaces `mix geo_genius.import` and `mix geo_genius.status` (`EX/README.md:490-
 #[test] fn query_on_a_root_being_imported_into_reads_the_published_release() {}
 ```
 
-- [ ] **Step 2: Run to see them fail.**
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4: Run.** PASS.
-- [ ] **Step 5: Checkpoint.** Suggested message: `feat: Query the catalog from the CLI`.
+- [x] **Step 2: Run to see them fail.**
+- [x] **Step 3: Implement.**
+- [x] **Step 4: Run.** PASS.
+- [x] **Step 5: Checkpoint.** Suggested message: `feat: Query the catalog from the CLI`.
+
+As built: tried on the real neighborhood release too; see `docs/measurements.md`.
 
 ---
 
@@ -316,7 +324,7 @@ Spec 8.5 states what must agree exactly and what may differ. This task turns the
   | `invariants/test_error_contracts.sql` | 19 | | | |
   | `invariants/test_lifecycle_invariants.sql` | 27 | | | |
 
-- [ ] **Step 1: Write the runner tests and the first vector file** (`spatial.json`, all 18 assertions of `test_spatial.sql`, with its later cases — the relocated release and the never-published collection — built from further `complete` steps):
+- [x] **Step 1: Write the runner tests and the first vector file** (`spatial.json`, all 18 assertions of `test_spatial.sql`, with its later cases — the relocated release and the never-published collection — built from further `complete` steps):
 
 ```rust
 #[test] fn conformance_vectors_pass() { /* load every conformance/vectors/*.json; one fresh catalog per file; run setup, then each case; collect all failures; assert none; print the case count per file */ }
@@ -332,10 +340,12 @@ Spec 8.5 states what must agree exactly and what may differ. This task turns the
 }
 ```
 
-- [ ] **Step 2: Run to see them fail.** `cargo test -p geogenius --test conformance`.
-- [ ] **Step 3: Implement the runner, then transcribe.** Vector sources: `resolution/*` (four files), `read/{test_hierarchy,test_seeded_reads,test_result_limit}`, `publication/test_lifecycle` (including retention), the `verify_release` cases of `invariants/test_lifecycle_invariants` (its foreign-collection case, lines 47–60, becomes an `AreaKeyConflict` case), `catalog/test_official_name`, `catalog/test_identity` (global `area_key`), `import/test_exact_registration`, `import/test_exact_retry`. The writer suites (`write/*`, `import/test_ingestion_writes`, `import/test_staging`, `catalog/test_metadata_only`) are `rust-test` rows pointing at the tests plans 1–3 wrote from them; add a Rust test where a row has none. Known `differs` rows: retry of a live latest attempt keeps Elixir's `not_failed` (so it is a `vector`), while owner-token replay is `differs 5.3`; an area with no codes is `differs 9.1`; the covered-child rule is `differs 8.4`.
-- [ ] **Step 4: Run.** PASS. Record the case count per file and the totals per disposition in `conformance/README.md`.
-- [ ] **Step 5: Checkpoint.** Suggested message: `test: Add conformance vectors and the assertion inventory`.
+- [x] **Step 2: Run to see them fail.** `cargo test -p geogenius --test conformance`.
+- [x] **Step 3: Implement the runner, then transcribe.** Vector sources: `resolution/*` (four files), `read/{test_hierarchy,test_seeded_reads,test_result_limit}`, `publication/test_lifecycle` (including retention), the `verify_release` cases of `invariants/test_lifecycle_invariants` (its foreign-collection case, lines 47–60, becomes an `AreaKeyConflict` case), `catalog/test_official_name`, `catalog/test_identity` (global `area_key`), `import/test_exact_registration`, `import/test_exact_retry`. The writer suites (`write/*`, `import/test_ingestion_writes`, `import/test_staging`, `catalog/test_metadata_only`) are `rust-test` rows pointing at the tests plans 1–3 wrote from them; add a Rust test where a row has none. Known `differs` rows: retry of a live latest attempt keeps Elixir's `not_failed` (so it is a `vector`), while owner-token replay is `differs 5.3`; an area with no codes is `differs 9.1`; the covered-child rule is `differs 8.4`.
+- [x] **Step 4: Run.** PASS. Record the case count per file and the totals per disposition in `conformance/README.md`.
+- [x] **Step 5: Checkpoint.** Suggested message: `test: Add conformance vectors and the assertion inventory`.
+
+As built: 168 vector cases in 13 files, and 818 inventory rows: 168 `vector`, 331 `rust-test`, 16 `differs`, 303 `not-ported`. Assertions that no Rust test covered got one. One of those tests found a difference that is fixed: `release_artifacts` showed what an unfinished run had observed. `Snapshot::boundary` is not in the vector format; Rust tests cover it. Nothing can change a completed release, so cases of the source that do use a second release.
 
 ---
 
@@ -397,9 +407,11 @@ The neighborhood archives are public (CC BY-SA 3.0) and are the data whose regio
 
   (20,782,724 bytes in total. These are the digests the production manifest reviewed; a mismatch means the public archive changed and is reported, not worked around.)
 
-- [ ] **Step 1: Write the ignored test** `network_neighborhoods_import`: import with `publish = true` into a temp root, default options, native shapefile mode. Assert: the run completes; `area_count == boundary_count`; the count is between 16,000 and 17,000 (the Elixir run published about 16,458); `skipped == 0`; no archive was refused for deleted DBF records, mismatched counts or an unassignable hole (if one is, report the archive and record — that is a finding about spec 8.7's rules, not a reason to relax them); `areas_by_code("region_id", "275963")` returns one area and `boundary` of that area returns a valid `display` geometry; `areas_by_code("region_id", "250149")` (Broadmoor) likewise; a point query at any one neighborhood's centroid returns it.
-- [ ] **Step 2: Run it if the environment has network access** — `cargo test -p geogenius-us-providers --test network_neighborhoods -- --ignored` — and record under "Plan 4 Task 6": machine, duration, peak memory, area count, the `normalizing` metrics `repaired`, `display_repaired` and `display_fallback`, and the state archive that holds region 275963. If there is no network access this step is **[OWNER]**; leave it open and say so.
-- [ ] **Step 3: Checkpoint.** Suggested message: `test: Add opt-in import of the public neighborhood archives`.
+- [x] **Step 1: Write the ignored test** `network_neighborhoods_import`: import with `publish = true` into a temp root, default options, native shapefile mode. Assert: the run completes; `area_count == boundary_count`; the count is between 16,000 and 17,000 (the Elixir run published about 16,458); `skipped == 0`; no archive was refused for deleted DBF records, mismatched counts or an unassignable hole (if one is, report the archive and record — that is a finding about spec 8.7's rules, not a reason to relax them); `areas_by_code("region_id", "275963")` returns one area and `boundary` of that area returns a valid `display` geometry; `areas_by_code("region_id", "250149")` (Broadmoor) likewise; a point query at any one neighborhood's centroid returns it.
+- [x] **Step 2: Run it if the environment has network access** — `cargo test -p geogenius-us-providers --test network_neighborhoods -- --ignored` — and record under "Plan 4 Task 6": machine, duration, peak memory, area count, the `normalizing` metrics `repaired`, `display_repaired` and `display_fallback`, and the state archive that holds region 275963. If there is no network access this step is **[OWNER]**; leave it open and say so.
+- [x] **Step 3: Checkpoint.** Suggested message: `test: Add opt-in import of the public neighborhood archives`.
+
+As built: the import passed twice; `docs/measurements.md` has the numbers. Region 275963 is in the archive of Georgia.
 
 ---
 
@@ -412,7 +424,7 @@ The neighborhood archives are public (CC BY-SA 3.0) and are the data whose regio
 
 **Interfaces:** none new.
 
-- [ ] **Step 1: Write the failing checks:**
+- [x] **Step 1: Write the failing checks:**
 
 ```rust
 #[test] fn every_package_ships_its_license_and_no_fixtures() {
@@ -429,17 +441,19 @@ The neighborhood archives are public (CC BY-SA 3.0) and are the data whose regio
 }
 ```
 
-- [ ] **Step 2: Run to see them fail.**
-- [ ] **Step 3: Write the documents.** Required contents:
+- [x] **Step 2: Run to see them fail.**
+- [x] **Step 3: Write the documents.** Required contents:
   - `getting-started.md`: add the dependency (with and without `bundled`; `default-features = false` for query-only; the `download` and `download-native-tls` features and what each compiles); open a catalog; import the demo manifest; publish; one point query.
   - `importing.md`: manifest reference; the four built-in providers and their options; the two US providers; writing a provider that reuses `stage_shapefile` / `stage_geojson_seq`; operator-supplied files and `geogenius cache add`; supplying your own `Downloader`; shapefile coordinate systems, sidecar matching, deleted records, hole rules and the `ogr2ogr` fallback; phases and metrics; retry and abandoned runs; the one cancellation rule and `detach()`; the threading model of spec section 10 and its limits; shapes that cross the antimeridian should arrive split (RFC 7946).
   - `querying.md`: every read with its arguments, defaults, errors, ordering and `AreaMatch` fields; snapshots; explicit releases; `boundary`; calling from async code with `spawn_blocking`.
   - `diesel-joins.md`: `with_attached`, the R*Tree join with its retired-area line, the table macro (or the helpers that replaced it), joining a projection keyed by `(release_id, area_key)`, the ten-attachment limit, and what can still be misused (spec 9.3).
   - `operations.md`: directory layout; what is safe to delete (nothing by hand — use `gc`; lock files stay); import without publishing, review, fill projections, then publish; rollback; retention and host projections; a checksum mismatch means a new reviewed manifest and a new source release key; `OutcomeUnknown` and `RecoveryRequired` and what to do; network filesystems and UNC roots unsupported; Windows notes; known limits with the measured numbers.
   - `differences-from-elixir.md`: the replacement table (spec 5.2), the drops and changes (5.3), the agreement table (8.5) worded as the "Revisit" note above requires, what is identical across platforms (8.8), and every accepted default (15), each with how the owner can change it.
-- [ ] **Step 4: Run** `cargo test --workspace --doc`, `cargo test -p geogenius --test package`, `cargo doc --workspace --no-deps` with `RUSTDOCFLAGS="-D warnings"` → all pass.
-- [ ] **Step 5: Full-suite gate.** `cargo test --workspace`, `cargo test -p geogenius --features test-support`, the `crash` job's targets with `--features test-hooks,test-support`, `cargo clippy --workspace --all-targets --all-features -- -D warnings`, `cargo fmt --check`, both compat programs, the query-only build, the `no-c` and `native-tls-only` tree checks. In the hand-off, list separately: what passed locally; what is confirmed by a CI run (with the run's URL); what is still unconfirmed on Windows or macOS; every open **[OWNER]** step (plan 1 Task 3 Step 5, plan 4 Task 6 Step 2 if not run); and every measured miss.
-- [ ] **Step 6: Checkpoint.** Suggested message: `docs: Add guides, differences from the Elixir version and package metadata`.
+- [x] **Step 4: Run** `cargo test --workspace --doc`, `cargo test -p geogenius --test package`, `cargo doc --workspace --no-deps` with `RUSTDOCFLAGS="-D warnings"` → all pass.
+- [x] **Step 5: Full-suite gate.** `cargo test --workspace`, `cargo test -p geogenius --features test-support`, the `crash` job's targets with `--features test-hooks,test-support`, `cargo clippy --workspace --all-targets --all-features -- -D warnings`, `cargo fmt --check`, both compat programs, the query-only build, the `no-c` and `native-tls-only` tree checks. In the hand-off, list separately: what passed locally; what is confirmed by a CI run (with the run's URL); what is still unconfirmed on Windows or macOS; every open **[OWNER]** step (plan 1 Task 3 Step 5, plan 4 Task 6 Step 2 if not run); and every measured miss.
+- [x] **Step 6: Checkpoint.** Suggested message: `docs: Add guides, differences from the Elixir version and package metadata`.
+
+As built: the examples in the guides are compiled as doc tests with the feature `test-support`, every command of `getting-started.md` is run by `getting_started_works`, and links between the documents are checked. CI builds the documentation with warnings as errors.
 
 ---
 

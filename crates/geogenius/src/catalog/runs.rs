@@ -24,6 +24,7 @@ use std::time::{Duration, Instant};
 
 /// Why a candidate was refused. Nothing is written when one is.
 #[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
+#[non_exhaustive]
 pub enum CandidateError {
     #[error("the release is completed, published, retired or part of the publication history")]
     Protected,
@@ -68,7 +69,7 @@ impl Candidate {
         validate_file_name(&self.collection_key, "collection key")?;
         validate_file_name(&self.release_key, "release key")?;
         require_non_blank(&self.manifest_sha256, "manifest sha256")?;
-        json_object(Some(&self.manifest_json))?;
+        json_object(Some(&self.manifest_json)).map_err(|error| invalid(error.to_string()))?;
         let mut names = BTreeSet::new();
         for source in &self.sources {
             require_non_blank(&source.source_key, "source key")?;
@@ -145,6 +146,12 @@ impl fmt::Display for RunStatus {
     }
 }
 
+impl serde::Serialize for RunStatus {
+    fn serialize<S: serde::Serializer>(&self, to: S) -> std::result::Result<S::Ok, S::Error> {
+        to.serialize_str(self.as_str())
+    }
+}
+
 impl FromStr for RunStatus {
     type Err = Error;
 
@@ -207,7 +214,8 @@ impl RunGuard {
 }
 
 /// What the registry knows about a run.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, serde::Serialize)]
+#[non_exhaustive]
 pub struct RunInfo {
     pub id: RunId,
     pub release_id: ReleaseId,
@@ -227,6 +235,7 @@ pub struct RunInfo {
 
 /// A completed run.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct Finished {
     pub release_id: ReleaseId,
     pub run_id: RunId,
@@ -565,6 +574,18 @@ impl Catalog {
         final_metrics: serde_json::Value,
         publish: bool,
     ) -> Result<Finished> {
+        self.finish_run_unless(guard, finalized, final_metrics, publish, &|| false)
+    }
+
+    /// `finish_run`, given up when `cancelled` says so before the commit.
+    pub(crate) fn finish_run_unless(
+        &self,
+        guard: &RunGuard,
+        finalized: FinalizedRelease,
+        final_metrics: serde_json::Value,
+        publish: bool,
+        cancelled: &dyn Fn() -> bool,
+    ) -> Result<Finished> {
         self.writable()?;
         self.own(guard)?;
         let run_id = guard.run_id();
@@ -600,6 +621,10 @@ impl Catalog {
         let result = with_release_attached(&mut conn, &path, |conn| {
             conn.immediate_transaction(|conn| {
                 let finished = complete(conn, guard, expected, &summary, final_metrics, publish)?;
+                // The last moment, because the registry's lock may have been waited for.
+                if cancelled() {
+                    return Err(Error::Cancelled);
+                }
                 crash_point("finish.before_commit");
                 Ok(finished)
             })
@@ -672,16 +697,34 @@ impl Catalog {
 
     /// Runs of one collection, or of all, newest first.
     pub fn runs(&self, collection: Option<&str>) -> Result<Vec<RunInfo>> {
-        let rows: Vec<RunRow> = self.read(|conn| {
-            Ok(diesel::sql_query(
-                "SELECT * FROM import_run
-                 WHERE candidate_collection_key = ifnull(?, candidate_collection_key)
-                 ORDER BY started_at DESC, attempt DESC, id",
-            )
-            .bind::<Nullable<Text>, _>(collection)
-            .load(conn)?)
-        })?;
+        let rows = self.read(|conn| run_rows(conn, collection))?;
         rows.into_iter().map(|row| self.run_info(row)).collect()
+    }
+
+    /// The same, and the releases that are published, both at one moment.
+    pub fn runs_and_published(
+        &self,
+        collection: Option<&str>,
+    ) -> Result<(Vec<RunInfo>, Vec<ReleaseInfo>)> {
+        loop {
+            let (rows, published) = self.read(|conn| {
+                let rows = run_rows(conn, collection)?;
+                Ok((rows, super::publication::all_published(conn, collection)?))
+            })?;
+            let mut runs = Vec::with_capacity(rows.len());
+            let mut changed = false;
+            for row in rows {
+                let status: RunStatus = row.status.parse()?;
+                let run = self.run_info(row)?;
+                changed |= run.status != status;
+                runs.push(run);
+            }
+            // A run that ended meanwhile may have published its release. It cannot end twice, so
+            // this comes to an end.
+            if !changed {
+                return Ok((runs, published));
+            }
+        }
     }
 
     fn run_info(&self, mut row: RunRow) -> Result<RunInfo> {
@@ -889,6 +932,16 @@ pub(super) fn record_failure(
     Ok(())
 }
 
+fn run_rows(conn: &mut SqliteConnection, collection: Option<&str>) -> Result<Vec<RunRow>> {
+    Ok(diesel::sql_query(
+        "SELECT * FROM import_run
+         WHERE candidate_collection_key = ifnull(?, candidate_collection_key)
+         ORDER BY started_at DESC, attempt DESC, id",
+    )
+    .bind::<Nullable<Text>, _>(collection)
+    .load(conn)?)
+}
+
 pub(super) fn check_meta(found: &ReleaseMeta, expected: &ReleaseMeta) -> Result<()> {
     let fields = [
         ("run", found.run_id.to_string(), expected.run_id.to_string()),
@@ -1086,7 +1139,7 @@ pub(super) fn parse_id<T: FromStr>(text: &str) -> Result<T> {
 }
 
 fn parse_json(text: &str) -> Result<serde_json::Value> {
-    serde_json::from_str(text).map_err(|error| invalid(format!("invalid JSON: {error}")))
+    serde_json::from_str(text).map_err(|error| Error::Constraint(format!("invalid JSON: {error}")))
 }
 
 /// Stored JSON as an object; nothing stored is an empty one.
@@ -1096,6 +1149,6 @@ pub(super) fn json_object(
     match text.map(parse_json).transpose()? {
         None => Ok(serde_json::Map::new()),
         Some(serde_json::Value::Object(object)) => Ok(object),
-        Some(_) => Err(invalid("expected a JSON object")),
+        Some(_) => Err(Error::Constraint("expected a JSON object".into())),
     }
 }

@@ -90,6 +90,29 @@ fn cancel_during_each_phase() {
     }
 }
 
+/// The last moment before the commit, which is after the file was read once more.
+#[test]
+fn cancel_while_the_finished_file_is_checked_again() {
+    let site = serving();
+    for (release, publish) in [("r2", false), ("r3", true)] {
+        let cancel = CancellationToken::new();
+        let observer = when_started(&site, {
+            let cancel = cancel.clone();
+            move || {
+                let cancel = cancel.clone();
+                on("finish.before_txn", Box::new(move || cancel.cancel()));
+            }
+        });
+        let request = ImportRequest {
+            publish,
+            ..site.rows(release, &[dot("1")])
+        };
+        let run = failure(importer(&site, observer).import_blocking(request, &cancel));
+        assert_eq!(run.error.as_deref(), Some("cancelled"), "{release}");
+        assert_eq!(served(&site), "r1", "{release}");
+    }
+}
+
 #[test]
 fn failure_inside_publishing_leaves_the_run_not_completed() {
     let site = serving();

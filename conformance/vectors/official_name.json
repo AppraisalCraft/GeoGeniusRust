@@ -1,0 +1,71 @@
+{
+  "source": "test/pgtap/catalog/test_official_name.sql",
+  "setup": [
+    {"op": "complete", "collection": "names", "release": "r1_none", "fixture": "names_none"},
+    {"op": "complete", "collection": "names", "release": "r1_official", "fixture": "names_official"},
+    {"op": "complete", "collection": "names", "release": "r1_alias", "fixture": "names_alias"},
+    {"op": "complete", "collection": "names", "release": "r1", "fixture": "names_localized"}
+  ],
+  "cases": [
+    {
+      "line": 40,
+      "name": "an area with no names has no official name in the release",
+      "call": {"read": "areas_by_code", "code_type": "unit", "code_value": "A", "filter": {"release": {"collection": "names", "release": "r1_none"}}},
+      "expect": {"rows": [{"name": null}]}
+    },
+    {
+      "line": 53,
+      "name": "adding an official name sets the release projection",
+      "call": {"read": "areas_by_code", "code_type": "unit", "code_value": "A", "filter": {"release": {"collection": "names", "release": "r1_official"}}},
+      "expect": {"rows": [{"name": "Alpha"}]}
+    },
+    {
+      "line": 66,
+      "name": "a non-official name never becomes the release official name",
+      "call": {"read": "areas_by_code", "code_type": "unit", "code_value": "A", "filter": {"release": {"collection": "names", "release": "r1_alias"}}},
+      "expect": {"rows": [{"name": "Alpha"}]}
+    },
+    {
+      "line": 79,
+      "name": "an unlocalized official name outranks an earlier localized name",
+      "call": {"read": "areas_by_code", "code_type": "unit", "code_value": "A", "filter": {"release": {"collection": "names", "release": "r1"}}},
+      "expect": {"rows": [{"name": "Alpha"}]}
+    },
+    {
+      "line": 100,
+      "name": "locale ordering ignores a non-official attachment when no unlocalized official name exists",
+      "call": {"read": "areas_by_code", "code_type": "unit", "code_value": "B", "filter": {"release": {"collection": "names", "release": "r1"}}},
+      "expect": {"rows": [{"name": "Bravo"}]}
+    },
+    {
+      "line": 134,
+      "name": "a second release does not inherit the first release selected names",
+      "steps": [
+        {"op": "complete", "collection": "names", "release": "r2_none", "fixture": "names_none"}
+      ],
+      "call": {"read": "areas_by_code", "code_type": "unit", "code_value": "A", "filter": {"release": {"collection": "names", "release": "r2_none"}}},
+      "expect": {"rows": [{"name": null}]}
+    },
+    {
+      "line": 147,
+      "name": "a candidate official name cannot contaminate another release",
+      "steps": [
+        {"op": "complete", "collection": "names", "release": "r2", "fixture": "names_candidate"}
+      ],
+      "call": {"read": "areas_by_code", "code_type": "unit", "code_value": "A", "filter": {"release": {"collection": "names", "release": "r1"}}},
+      "expect": {"rows": [{"name": "Alpha"}]}
+    },
+    {
+      "line": 155,
+      "name": "the candidate projects its own selected official name",
+      "call": {"read": "areas_by_code", "code_type": "unit", "code_value": "A", "filter": {"release": {"collection": "names", "release": "r2"}}},
+      "expect": {"rows": [{"name": "Candidate Alpha"}]}
+    },
+    {
+      "line": 163,
+      "name": "release_area_names exposes only names explicitly selected by the candidate",
+      "call": {"read": "areas_by_code_many", "code_type": "unit", "seeds": ["A", "B"], "filter": {"release": {"collection": "names", "release": "r2"}}},
+      "expect": {"rows": [{"name": "Candidate Alpha"}, {"name": null}]}
+    }
+  ]
+}

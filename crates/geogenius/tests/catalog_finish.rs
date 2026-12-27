@@ -588,3 +588,37 @@ fn fixture_complete_builds_a_file_that_inspects_ok() {
         (10, 6)
     );
 }
+
+#[test]
+fn a_completed_run_accepts_no_more_writes() {
+    let (dir, catalog) = catalog();
+    let guard = begin(&catalog, "r1", &small());
+    finish(&catalog, &guard, &small(), false);
+    let before = registry::dump(dir.path());
+    for to in [
+        RunStatus::Pending,
+        RunStatus::Downloading,
+        RunStatus::Publishing,
+    ] {
+        assert_eq!(
+            catalog
+                .advance_run(&guard, to, json!({}))
+                .unwrap_err()
+                .to_string(),
+            format!(
+                "import run {} cannot advance from completed to {to}",
+                guard.run_id()
+            )
+        );
+    }
+    let ended = format!("import run {} is completed", guard.run_id());
+    for error in [
+        catalog
+            .record_artifact(&guard, &seen("shapes", "aa", 1))
+            .unwrap_err(),
+        catalog.set_progress(&guard, &json!({})).unwrap_err(),
+    ] {
+        assert_eq!(error.to_string(), ended);
+    }
+    assert_eq!(registry::dump(dir.path()), before);
+}

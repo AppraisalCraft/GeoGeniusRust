@@ -1,0 +1,109 @@
+{
+  "source": "test/pgtap/resolution/test_cascade.sql",
+  "setup": [
+    {"op": "complete", "collection": "demo", "release": "r1", "fixture": "nested_postal", "publish": true},
+    {"op": "complete", "collection": "refdir", "release": "refdir_r1", "fixture": "directory", "publish": true},
+    {"op": "complete", "collection": "refdir", "release": "refdir_r2", "fixture": "directory_macon"}
+  ],
+  "cases": [
+    {
+      "line": 157,
+      "name": "containment outranks code when coordinates are present",
+      "call": {"read": "resolve", "lon": 0.75, "lat": 0.75, "code_type": "postal", "code_value": "30309"},
+      "expect": {"rows": [{"match_method": "containment"}]}
+    },
+    {
+      "line": 165,
+      "name": "code resolves when there are no coordinates",
+      "call": {"read": "resolve", "code_type": "postal", "code_value": "30309"},
+      "expect": {"rows": [{"match_method": "code"}]}
+    },
+    {
+      "line": 173,
+      "name": "the strategies argument reorders the cascade",
+      "call": {"read": "resolve", "lon": 0.75, "lat": 0.75, "strategies": ["code", "containment"], "code_type": "postal", "code_value": "30309"},
+      "expect": {"rows": [{"match_method": "code"}]}
+    },
+    {
+      "line": 181,
+      "name": "restricting strategies prevents a fallback",
+      "call": {"read": "resolve", "lon": 50.0, "lat": 50.0, "strategies": ["containment"]},
+      "expect": {"count": 0}
+    },
+    {
+      "line": 188,
+      "name": "name resolution runs when nothing earlier matches",
+      "call": {"read": "resolve", "name": "Alpha"},
+      "expect": {"rows": [{"match_method": "name"}]}
+    },
+    {
+      "line": 195,
+      "name": "a partial coordinate pair is rejected",
+      "call": {"read": "resolve", "lon": 0.5},
+      "expect": {"error_contains": "lon and lat must be supplied together"}
+    },
+    {
+      "line": 202,
+      "name": "a metadata-only area resolves through the code strategy",
+      "call": {"read": "resolve", "code_type": "postal", "code_value": "30301"},
+      "expect": {"keys": ["ref_auth:city:springfield_ga"]}
+    },
+    {
+      "line": 213,
+      "name": "a types filter that excludes the matched area suppresses a code resolution",
+      "call": {"read": "resolve", "code_type": "postal", "code_value": "30301", "filter": {"types": ["state"]}},
+      "expect": {"count": 0}
+    },
+    {
+      "line": 221,
+      "name": "a metadata-only area resolves through the name strategy",
+      "call": {"read": "resolve", "name": "Georgia"},
+      "expect": {"keys": ["ref_auth:state:GA"]}
+    },
+    {
+      "line": 228,
+      "name": "parent_area_key scopes the name branch to one subtree out of two equally-named candidates",
+      "call": {"read": "resolve", "name": "Springfield", "parent_area_key": "ref_auth:state:GA"},
+      "expect": {"count": 1}
+    },
+    {
+      "line": 236,
+      "name": "an explicit target_release_id reaches an unpublished release's data",
+      "call": {"read": "resolve", "name": "Macon", "filter": {"release": {"collection": "refdir", "release": "refdir_r2"}}},
+      "expect": {"keys": ["ref_auth:city:macon"]}
+    },
+    {
+      "line": 244,
+      "name": "without the pin, the unpublished release's area is not resolvable",
+      "call": {"read": "resolve", "name": "Macon"},
+      "expect": {"count": 0}
+    },
+    {
+      "line": 259,
+      "name": "a retired area is not resolvable through the code strategy by default",
+      "steps": [
+        {"op": "complete", "collection": "refdir", "release": "refdir_r1_retired", "fixture": "directory_retired", "publish": true}
+      ],
+      "call": {"read": "resolve", "code_type": "postal", "code_value": "30301"},
+      "expect": {"count": 0}
+    },
+    {
+      "line": 267,
+      "name": "include_retired reaches a retired area through the code strategy",
+      "call": {"read": "resolve", "code_type": "postal", "code_value": "30301", "filter": {"include_retired": true}},
+      "expect": {"keys": ["ref_auth:city:springfield_ga"]}
+    },
+    {
+      "line": 275,
+      "name": "a retired area is not resolvable through the name strategy by default",
+      "call": {"read": "resolve", "name": "Georgia"},
+      "expect": {"count": 0}
+    },
+    {
+      "line": 282,
+      "name": "include_retired reaches a retired area through the name strategy",
+      "call": {"read": "resolve", "name": "Georgia", "filter": {"include_retired": true}},
+      "expect": {"keys": ["ref_auth:state:GA"]}
+    }
+  ]
+}

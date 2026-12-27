@@ -41,15 +41,23 @@ impl ArtifactOrigin {
     }
 }
 
+impl serde::Serialize for ArtifactOrigin {
+    fn serialize<S: serde::Serializer>(&self, to: S) -> std::result::Result<S::Ok, S::Error> {
+        to.serialize_str(self.as_str())
+    }
+}
+
 impl std::str::FromStr for ArtifactOrigin {
-    type Err = ();
+    type Err = crate::error::Error;
 
     fn from_str(value: &str) -> std::result::Result<Self, Self::Err> {
         match value {
             "downloaded" => Ok(Self::Downloaded),
             "cached" => Ok(Self::Cached),
             "operator_supplied" => Ok(Self::OperatorSupplied),
-            _ => Err(()),
+            _ => Err(crate::error::Error::InvalidArgument(format!(
+                "unknown artifact origin {value:?}"
+            ))),
         }
     }
 }

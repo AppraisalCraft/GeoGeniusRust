@@ -192,3 +192,16 @@ fn objects_are_as_readable_as_any_new_file() {
     let mode = |path: &Path| fs::metadata(path).unwrap().permissions().mode();
     assert_eq!(mode(&cache.path(&added.sha256).unwrap()), mode(&input));
 }
+
+#[test]
+fn only_regular_files_can_be_added() {
+    let dir = TempDir::new().unwrap();
+    #[cfg(unix)]
+    let special = [dir.path().to_path_buf(), PathBuf::from("/dev/zero")];
+    #[cfg(not(unix))]
+    let special = [dir.path().to_path_buf()];
+    for path in special {
+        let error = cache(&dir).add(&path, &|| false).unwrap_err();
+        assert_eq!(error.to_string(), "it is not a regular file");
+    }
+}

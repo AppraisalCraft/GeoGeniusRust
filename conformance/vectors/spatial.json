@@ -1,0 +1,125 @@
+{
+  "source": "test/pgtap/resolution/test_spatial.sql",
+  "setup": [
+    {"op": "complete", "collection": "demo", "release": "r1", "fixture": "nested", "publish": true}
+  ],
+  "cases": [
+    {
+      "line": 7,
+      "name": "an interior point matches both nested areas",
+      "call": {"read": "areas_for_point", "lon": 0.25, "lat": 0.25},
+      "expect": {"count": 2}
+    },
+    {
+      "line": 13,
+      "name": "a point outside the inner area matches only the outer area",
+      "call": {"read": "areas_for_point", "lon": 0.75, "lat": 0.75},
+      "expect": {"count": 1}
+    },
+    {
+      "line": 19,
+      "name": "a point exactly on a shared boundary is included",
+      "call": {"read": "areas_for_point", "lon": 0.0, "lat": 0.0},
+      "expect": {"count": 2}
+    },
+    {
+      "line": 25,
+      "name": "the types filter narrows results",
+      "call": {"read": "areas_for_point", "lon": 0.25, "lat": 0.25, "filter": {"types": ["inner"]}},
+      "expect": {"count": 1}
+    },
+    {
+      "line": 32,
+      "name": "point matches are stamped as containment",
+      "call": {"read": "areas_for_point", "lon": 0.75, "lat": 0.75},
+      "expect": {"rows": [{"match_method": "containment"}]}
+    },
+    {
+      "line": 38,
+      "name": "a disjoint polygon overlaps nothing",
+      "call": {"read": "areas_for_geometry", "ring": [[2, 2], [3, 2], [3, 3], [2, 3], [2, 2]]},
+      "expect": {"count": 0}
+    },
+    {
+      "line": 46,
+      "name": "edge-only contact has zero intersection area and is excluded",
+      "call": {"read": "areas_for_geometry", "ring": [[1, 0], [2, 0], [2, 1], [1, 1], [1, 0]]},
+      "expect": {"count": 0}
+    },
+    {
+      "line": 54,
+      "name": "coverage_of_input is denominated by the input geometry",
+      "call": {"read": "areas_for_geometry", "ring": [[0, 0], [0.5, 0], [0.5, 0.5], [0, 0.5], [0, 0]], "filter": {"types": ["outer"]}},
+      "expect": {"numbers": [{"field": "coverage_of_input", "gt": 99.9}]}
+    },
+    {
+      "line": 64,
+      "name": "retired areas are excluded by default",
+      "steps": [
+        {"op": "complete", "collection": "demo", "release": "r1_retired", "fixture": "nested_b_retired", "publish": true}
+      ],
+      "call": {"read": "areas_for_point", "lon": 0.25, "lat": 0.25},
+      "expect": {"count": 1}
+    },
+    {
+      "line": 70,
+      "name": "include_retired brings retired areas back",
+      "call": {"read": "areas_for_point", "lon": 0.25, "lat": 0.25, "filter": {"include_retired": true}},
+      "expect": {"count": 2}
+    },
+    {
+      "line": 127,
+      "name": "pinning to r1 still finds its area even though r2 is now published",
+      "steps": [
+        {"op": "complete", "collection": "demo", "release": "r2", "fixture": "relocated", "publish": true}
+      ],
+      "call": {"read": "areas_for_point", "lon": 0.25, "lat": 0.25, "filter": {"release": {"collection": "demo", "release": "r1_retired"}}},
+      "expect": {"count": 1}
+    },
+    {
+      "line": 136,
+      "name": "pinning to r2 reflects r2's relocated geometry, not r1's",
+      "call": {"read": "areas_for_point", "lon": 0.25, "lat": 0.25, "filter": {"release": {"collection": "demo", "release": "r2"}}},
+      "expect": {"count": 0}
+    },
+    {
+      "line": 144,
+      "name": "a null target_release_id still resolves to the published release (now r2)",
+      "call": {"read": "areas_for_point", "lon": 0.25, "lat": 0.25},
+      "expect": {"count": 0}
+    },
+    {
+      "line": 150,
+      "name": "areas_for_geometry pinned to r1 still overlaps its area even though r2 is published",
+      "call": {"read": "areas_for_geometry", "ring": [[0, 0], [1, 0], [1, 1], [0, 1], [0, 0]], "filter": {"release": {"collection": "demo", "release": "r1_retired"}}},
+      "expect": {"count": 1}
+    },
+    {
+      "line": 159,
+      "name": "areas_for_geometry pinned to r2 reflects r2's relocated geometry",
+      "call": {"read": "areas_for_geometry", "ring": [[0, 0], [1, 0], [1, 1], [0, 1], [0, 0]], "filter": {"release": {"collection": "demo", "release": "r2"}}},
+      "expect": {"count": 0}
+    },
+    {
+      "line": 168,
+      "name": "areas_for_geometry with a null target_release_id also resolves to the published release",
+      "call": {"read": "areas_for_geometry", "ring": [[0, 0], [1, 0], [1, 1], [0, 1], [0, 0]]},
+      "expect": {"count": 0}
+    },
+    {
+      "line": 226,
+      "name": "a release in a never-published collection resolves when pinned explicitly",
+      "steps": [
+        {"op": "complete", "collection": "demo3", "release": "r3", "fixture": "zone"}
+      ],
+      "call": {"read": "areas_for_point", "lon": 5.25, "lat": 5.25, "filter": {"release": {"collection": "demo3", "release": "r3"}}},
+      "expect": {"count": 1}
+    },
+    {
+      "line": 234,
+      "name": "areas_for_geometry resolves a never-published collection's release when pinned explicitly",
+      "call": {"read": "areas_for_geometry", "ring": [[5, 5], [6, 5], [6, 6], [5, 6], [5, 5]], "filter": {"release": {"collection": "demo3", "release": "r3"}}},
+      "expect": {"count": 1}
+    }
+  ]
+}

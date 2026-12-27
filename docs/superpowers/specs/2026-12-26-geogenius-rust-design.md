@@ -513,12 +513,14 @@ catalog normally once.
   again; then one transaction moves the pointer and appends the event. Publishing the published
   release is a no-op with no event (`SQL1:3296-3303`). The outcome names the release and the one
   it replaced.
-- `rollback(collection)` — swaps pointer and previous, appends `rolled_back`, returns both. An
+- `rollback(collection)` — checks the previous release's file as `publish` does, swaps pointer and
+  previous, appends `rolled_back`, returns both. An
   unknown collection is an error ("collection `<key>` does not exist",
   `EX/lib/geo_genius.ex:342-355`); no previous release is "collection `<key>` has no previous
   release to roll back to" (`SQL1:3354-3407`).
 - `retire_releases(collection, keep)` — `keep >= 1`; an unknown collection is an error
-  (`SQL1:3435-3437`). Keeps the published release plus the `keep - 1` newest others, ordered by
+  (`SQL1:3435-3437`). Keeps `keep` releases: the published one, if any, and the newest others
+  (Elixir keeps one fewer when nothing is published), ordered by
   `completed_at DESC, id DESC`; retires the rest; clears `previous_release_id` when it names a
   retired release; keeps release rows (`SQL1:3408-3488`). Returns the retired releases, the files
   it deleted and the files it had to leave because they were in use.
@@ -1274,10 +1276,11 @@ A binary `geogenius` replaces the mix tasks (`EX/README.md:490-503`):
 | `geogenius gc --yes` | Remove orphans |
 | `geogenius cache add <file>` | Put an operator-supplied file in the cache; prints its SHA-256 |
 | `geogenius artifacts --collection C [--release R]` | List a release's artifacts with digests and local paths |
-| `geogenius check` | Verify the root: file formats, SQLite features, writable directories |
+| `geogenius check` | Verify the root: file formats and identities, writable directories |
 | `geogenius query point\|near\|code\|search\|children\|ancestors\|related\|resolve ...` | Run a read and print JSON |
 
-Global flags: `--root`, `--manifests` (repeatable), `--cache`, `--json`. `publish`, `rollback`,
+Global flags: `--root`, `--cache`, `--json`. `--manifests` (repeatable) goes before the command or
+after `import` and `retry`; all are searched, in order. `publish`, `rollback`,
 `retire` and `gc` do nothing without `--yes`; without it they open the root through
 `Catalog::inspect` and print what they would do. The CLI carries no defaults of its own for
 timeouts or sizes. Ctrl-C (and Ctrl-Break on Windows) cancels a running import cleanly; the
@@ -1392,6 +1395,8 @@ literal reading of the original brief, so the owner can reverse it later. Most i
 18. **Plain WKB, not GeoPackage blobs;** `import` and `download` are default features; download
     concurrency defaults to 2; distance ties order by `area_key`; lock files are never deleted.
 19. The remaining items of section 5.3.
+20. **Retention keeps as many releases as asked, published or not** (7.5); Elixir keeps one fewer
+    when nothing is published, so `keep = 1` retires every release. Alternative: as Elixir does.
 
 ## 16. Left to the builder
 

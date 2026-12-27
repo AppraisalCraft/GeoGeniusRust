@@ -279,6 +279,45 @@ fn names_that_become_paths_are_validated() {
 }
 
 #[test]
+fn load_refuses_a_manifest_of_another_release() {
+    let dir = tempfile::TempDir::new().unwrap();
+    std::fs::create_dir(dir.path().join("demo")).unwrap();
+    let path = dir.path().join("demo").join("r2.json");
+    let mut document = with("/collection", Some(json!("other")));
+    for (collection, release) in [("other", "r2"), ("demo", "r1")] {
+        document["collection"] = json!(collection);
+        document["release"] = json!(release);
+        std::fs::write(&path, document.to_string()).unwrap();
+        let error = Manifest::load("demo", "r2", &[dir.path().into()], &registry()).unwrap_err();
+        let expected = format!("it describes {collection}/{release}, not demo/r2");
+        assert!(error.to_string().contains(&expected), "{error}");
+    }
+}
+
+#[test]
+fn a_url_with_credentials_is_refused_without_repeating_them() {
+    for url in [
+        "https://me:hunter2@host/f",
+        "https://token@host",
+        "ftp://a:hunter2@h?x",
+        "https:\\\\me:hunter2@h",
+        "https:me:hunter2@h",
+    ] {
+        let reason = reason_of(with(&at(ARTIFACT, "url"), Some(json!(url))));
+        assert_eq!(reason, "url must not contain a user name or password");
+        let mut both = with(&at(ARTIFACT, "url"), Some(json!(url)));
+        both["sources"][0]["artifacts"][0]["operator_supplied"] = json!(true);
+        assert!(!reason_of(both).contains("hunter2"));
+    }
+    with_valid_url("https://host/a@b?c=@d");
+}
+
+fn with_valid_url(url: &str) {
+    let document = with(&at(ARTIFACT, "url"), Some(json!(url)));
+    Manifest::from_value(document, &registry()).unwrap();
+}
+
+#[test]
 fn windows_device_names_are_refused_by_load_on_every_platform() {
     for (collection, release) in [("con", "2026-01"), ("demo", "nul"), ("demo", "com1.x")] {
         let error = Manifest::load(collection, release, &[fixtures()], &registry()).unwrap_err();
@@ -581,7 +620,8 @@ fn load_searches_in_order_and_says_where() {
     ];
     for (dir, name) in dirs[1..].iter().zip(["Second", "Third"]) {
         std::fs::create_dir(dir.path().join("demo")).unwrap();
-        let document = with("/collection_name", Some(json!(name)));
+        let mut document = with("/collection_name", Some(json!(name)));
+        document["release"] = json!("r1");
         std::fs::write(dir.path().join("demo/r1.json"), document.to_string()).unwrap();
     }
     let paths: Vec<PathBuf> = dirs.iter().map(|dir| dir.path().to_path_buf()).collect();

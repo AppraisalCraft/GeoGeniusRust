@@ -1,0 +1,60 @@
+{
+  "collection": "demo",
+  "collection_name": "Demo Districts",
+  "release": "r1",
+  "provider": "geojson",
+  "authorities": [
+    {
+      "key": "demo",
+      "name": "Demo Operations"
+    }
+  ],
+  "area_types": [
+    {
+      "key": "region",
+      "rank": 10
+    },
+    {
+      "key": "district",
+      "rank": 20,
+      "requires_geometry": true
+    }
+  ],
+  "sources": [
+    {
+      "source_key": "demo:districts",
+      "license": "CC0-1.0",
+      "release_key": "2026-12",
+      "artifacts": [
+        {
+          "logical_name": "districts.geojson",
+          "operator_supplied": true,
+          "format": "geojson",
+          "sha256": "9e69434b2daf6a103b4d47e3125b641a56867ff7c66bad5881439548b52ec4a4",
+          "bytes": 577
+        }
+      ]
+    }
+  ],
+  "options": {
+    "area_type": "district",
+    "code_property": "id",
+    "name_property": "name",
+    "code_properties": [
+      {
+        "type": "district_id",
+        "property": "id"
+      }
+    ],
+    "implied_areas": [
+      {
+        "area_type": "region",
+        "code_property": "region",
+        "names": {
+          "west": "West Region",
+          "east": "East Region"
+        }
+      }
+    ]
+  }
+}

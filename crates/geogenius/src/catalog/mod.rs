@@ -1,10 +1,12 @@
 //! A catalog directory: the registry, its runs and its releases.
 
+mod check;
 mod definitions;
 mod pins;
 mod publication;
 mod runs;
 
+pub use check::CheckReport;
 pub use pins::{GcPlan, ReleaseArtifact, ReleasePin, ReleaseSelector};
 pub use publication::{PublishOutcome, ReleaseInfo, RetireOutcome, RollbackOutcome};
 pub use runs::{
@@ -16,7 +18,7 @@ use crate::error::{Error, Result};
 use crate::store::conn::{open_registry, open_registry_read_only};
 use crate::store::layout::Layout;
 use diesel::prelude::*;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 /// An open catalog. Share it between threads by reference, or clone it: clones use the same
@@ -47,7 +49,11 @@ impl Catalog {
     /// Open an existing catalog to look at it. Nothing under `root` is created or changed,
     /// and every method that would change something returns `Error::ReadOnly`.
     pub fn inspect(root: impl AsRef<Path>) -> Result<Catalog> {
-        let layout = Layout::new(root)?;
+        Self::inspect_with(Layout::new(root)?)
+    }
+
+    /// `inspect` a catalog whose artifact cache is somewhere else.
+    pub fn inspect_with(layout: Layout) -> Result<Catalog> {
         let registry = open_registry_read_only(&layout)
             .map_err(recovery)?
             .ok_or_else(|| {
@@ -93,6 +99,18 @@ impl Catalog {
         self.writable()?;
         self.registry().immediate_transaction(f)
     }
+}
+
+/// Paths as they are shown to people. JSON has no way to write one that is not Unicode.
+fn display_one<S: serde::Serializer>(path: &Path, to: S) -> std::result::Result<S::Ok, S::Error> {
+    to.collect_str(&path.display())
+}
+
+fn display_all<S: serde::Serializer>(
+    paths: &[PathBuf],
+    to: S,
+) -> std::result::Result<S::Ok, S::Error> {
+    to.collect_seq(paths.iter().map(|path| path.display().to_string()))
 }
 
 fn invalid(message: impl Into<String>) -> Error {

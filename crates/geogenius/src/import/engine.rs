@@ -259,13 +259,17 @@ impl Engine<'_> {
             Ok(((), metrics))
         })?;
         self.check()?;
+        let finish = |metrics, publish| {
+            let cancelled = || self.cancel.is_cancelled();
+            self.catalog
+                .finish_run_unless(guard, finalized, metrics, publish, &cancelled)
+        };
         if !self.publish {
-            self.catalog.finish_run(guard, finalized, metrics, false)?;
+            finish(metrics, false)?;
             return Ok(());
         }
         self.phase(guard, RunStatus::Publishing, last, || {
-            let finished = self.catalog.finish_run(guard, finalized, json!({}), true)?;
-            Ok((finished, json!({})))
+            Ok((finish(json!({}), true)?, json!({})))
         })?;
         Ok(())
     }

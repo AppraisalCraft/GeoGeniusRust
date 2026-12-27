@@ -3,10 +3,12 @@
 use super::hierarchy::Direction;
 use super::{AreaMatch, CodeOptions, Filter, Limit, MatchMethod, Snapshot, required};
 use crate::error::{Error, Result};
+use serde::Deserialize;
 use std::collections::HashSet;
 
 /// One way to find areas.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
 pub enum Strategy {
     Containment,
     Code,
@@ -15,7 +17,8 @@ pub enum Strategy {
 }
 
 /// What is known about a place. A strategy whose fields are missing or blank is skipped.
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq, Deserialize)]
+#[serde(default, deny_unknown_fields)]
 pub struct ResolveInput {
     pub lon: Option<f64>,
     pub lat: Option<f64>,

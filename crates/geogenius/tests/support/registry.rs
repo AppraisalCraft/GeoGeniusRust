@@ -27,9 +27,27 @@ pub fn execute(root: &Path, sql: &str) {
     connect(root).batch_execute(sql).unwrap();
 }
 
+/// The same for any database file.
+pub fn execute_file(path: &Path, sql: &str) {
+    let mut conn = SqliteConnection::establish(path.to_str().unwrap()).unwrap();
+    conn.batch_execute(sql).unwrap();
+}
+
 pub fn texts(root: &Path, sql: &str) -> Vec<String> {
+    texts_of(&mut connect(root), sql)
+}
+
+/// The same for one release file.
+pub fn release_texts(path: &Path, sql: &str) -> Vec<String> {
+    texts_of(
+        &mut geogenius::store::conn::open_release_read(path).unwrap(),
+        sql,
+    )
+}
+
+fn texts_of(conn: &mut SqliteConnection, sql: &str) -> Vec<String> {
     diesel::sql_query(sql)
-        .load::<TextRow>(&mut connect(root))
+        .load::<TextRow>(conn)
         .unwrap()
         .into_iter()
         .map(|row| row.v)

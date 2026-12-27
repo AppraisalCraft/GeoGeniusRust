@@ -1,0 +1,62 @@
+{
+  "source": "test/pgtap/read/test_seeded_reads.sql",
+  "setup": [
+    {"op": "complete", "collection": "demo", "release": "r1", "fixture": "two_families", "publish": true}
+  ],
+  "cases": [
+    {
+      "line": 88,
+      "name": "each row carries the seed that produced it",
+      "call": {"read": "children_of_many", "seeds": ["demo_auth:outer:A", "demo_auth:outer:P"], "max_depth": 1},
+      "expect": {"rows": [{"seed_key": "demo_auth:outer:A", "area_key": "demo_auth:inner:B"}, {"seed_key": "demo_auth:outer:P", "area_key": "demo_auth:inner:Q"}]}
+    },
+    {
+      "line": 99,
+      "name": "a seed with no children contributes zero rows rather than a row of nulls",
+      "call": {"read": "children_of_many", "seeds": ["demo_auth:outer:A", "demo_auth:outer:Z"], "max_depth": 1},
+      "expect": {"rows": [{"seed_key": "demo_auth:outer:A", "area_key": "demo_auth:inner:B"}]}
+    },
+    {
+      "line": 107,
+      "name": "an empty seed array returns zero rows",
+      "call": {"read": "children_of_many", "seeds": [], "max_depth": 1},
+      "expect": {"count": 0}
+    },
+    {
+      "line": 129,
+      "name": "a seed no area carries returns zero rows",
+      "call": {"read": "children_of_many", "seeds": ["demo_auth:outer:nope"], "max_depth": 1},
+      "expect": {"count": 0}
+    },
+    {
+      "line": 139,
+      "name": "rows come back in the seed array's order, not the seeds' sort order",
+      "call": {"read": "children_of_many", "seeds": ["demo_auth:outer:P", "demo_auth:outer:A"], "max_depth": 1},
+      "expect": {"rows": [{"seed_key": "demo_auth:outer:P"}, {"seed_key": "demo_auth:outer:A"}]}
+    },
+    {
+      "line": 155,
+      "name": "the plural result equals the singular results concatenated in seed order",
+      "call": {"read": "children_of_many", "seeds": ["demo_auth:outer:A", "demo_auth:outer:P"], "max_depth": 1},
+      "expect": {"keys": ["demo_auth:inner:B", "demo_auth:inner:Q"]}
+    },
+    {
+      "line": 183,
+      "name": "ancestors_of_many attributes each ancestor to the seed it was reached from",
+      "call": {"read": "ancestors_of_many", "seeds": ["demo_auth:inner:B", "demo_auth:inner:Q"], "max_depth": 1},
+      "expect": {"rows": [{"seed_key": "demo_auth:inner:B", "area_key": "demo_auth:outer:A"}, {"seed_key": "demo_auth:inner:Q", "area_key": "demo_auth:outer:P"}]}
+    },
+    {
+      "line": 191,
+      "name": "related_areas_many attributes each relation to the seed it was reached from",
+      "call": {"read": "related_areas_many", "seeds": ["demo_auth:inner:B", "demo_auth:inner:Q"]},
+      "expect": {"rows": [{"seed_key": "demo_auth:inner:B", "area_key": "demo_auth:outer:A"}, {"seed_key": "demo_auth:inner:Q", "area_key": "demo_auth:outer:P"}]}
+    },
+    {
+      "line": 201,
+      "name": "areas_by_code_many attributes each area to the code value that found it",
+      "call": {"read": "areas_by_code_many", "code_type": "fips", "seeds": ["01", "02"]},
+      "expect": {"rows": [{"seed_key": "01", "area_key": "demo_auth:outer:A"}, {"seed_key": "02", "area_key": "demo_auth:outer:P"}]}
+    }
+  ]
+}

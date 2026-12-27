@@ -1,0 +1,44 @@
+{
+  "source": "test/pgtap/read/test_result_limit.sql",
+  "setup": [
+    {"op": "complete", "collection": "demo", "release": "r1", "fixture": "probes", "publish": true}
+  ],
+  "cases": [
+    {
+      "line": 39,
+      "name": "search_areas with an explicit null limit returns every match",
+      "call": {"read": "search_areas", "query": "Probeton", "limit": null},
+      "expect": {"count": 60}
+    },
+    {
+      "line": 45,
+      "name": "search_areas with no limit returns the default 50",
+      "call": {"read": "search_areas", "query": "Probeton"},
+      "expect": {"count": 50}
+    },
+    {
+      "line": 51,
+      "name": "search_areas cuts to the limit it is given",
+      "call": {"read": "search_areas", "query": "Probeton", "limit": 5},
+      "expect": {"count": 5}
+    },
+    {
+      "line": 57,
+      "name": "areas_near with an explicit null limit returns every area in the radius",
+      "call": {"read": "areas_near", "lon": 100.03, "lat": 40.0, "radius_m": 20000, "limit": null},
+      "expect": {"count": 60}
+    },
+    {
+      "line": 63,
+      "name": "areas_near with no limit returns the default 50",
+      "call": {"read": "areas_near", "lon": 100.03, "lat": 40.0, "radius_m": 20000},
+      "expect": {"count": 50}
+    },
+    {
+      "line": 69,
+      "name": "areas_near cuts to the limit it is given",
+      "call": {"read": "areas_near", "lon": 100.03, "lat": 40.0, "radius_m": 20000, "limit": 5},
+      "expect": {"count": 5}
+    }
+  ]
+}

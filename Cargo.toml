@@ -1,4 +1,4 @@
 [workspace]
 resolver = "3"
-members = ["crates/geogenius", "crates/geogenius-us-providers"]
+members = ["crates/geogenius", "crates/geogenius-us-providers", "crates/geogenius-cli"]
 exclude = ["compat"]

@@ -183,6 +183,7 @@ impl Attached<'_> {
                 })?
             }
         };
+        catalog.open_pinned(&pin)?;
         let uri = file_uri(pin.path(), "mode=ro&immutable=1")?;
         self.conn.attach_database(&uri, &request.alias)?;
         // Held from here on, so that an error below detaches it too.

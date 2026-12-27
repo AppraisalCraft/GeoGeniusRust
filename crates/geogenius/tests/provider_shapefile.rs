@@ -170,7 +170,8 @@ fn classifies_nad83_geographic() {
 fn classifies_wgs84() {
     let ensemble = r#"GEOGCRS["WGS 84",ENSEMBLE["World Geodetic System 1984 ensemble",MEMBER["World Geodetic System 1984 (G730)"]],PRIMEM["Greenwich",0],CS[ellipsoidal,2],ANGLEUNIT["degree",0.0174532925199433]]"#;
     let marked = format!("\u{feff}{WGS84_PRJ}\r\n");
-    for text in [WGS84_PRJ, ensemble, &marked] {
+    let units = r#"GEOGCRS["WGS 84",DATUM["World Geodetic System 1984",ELLIPSOID["WGS 84",6378137,298.257223563,LENGTHUNIT["metre",1]]],PRIMEM["Greenwich",0,ANGLEUNIT["degree",0.0174532925199433]],CS[ellipsoidal,2],AXIS["latitude",north,ANGLEUNIT["degree",0.0174532925199433]],AXIS["longitude",east,ANGLEUNIT["degree",0.0174532925199433]]]"#;
+    for text in [WGS84_PRJ, ensemble, &marked, units] {
         assert_eq!(classify(text), Crs::Wgs84, "{text}");
     }
 }
@@ -182,7 +183,30 @@ fn everything_else_is_other() {
     let nad27 = NAD83_PRJ.replace("1983", "1927");
     let paris = WGS84_PRJ.replace("\"Greenwich\",0.0", "\"Paris\",2.337229166666667");
     let grads = WGS84_PRJ.replace("\"Degree\",0.0174532925199433", "\"Grad\",0.0157");
-    for text in [&harn, &nad27, &paris, &grads, "", "LOCAL_CS[\"x\"]"] {
+    // The keyword may be written out, the meridian moved, and a unit only called a degree.
+    let long = paris.replace("PRIMEM[", "PRIMEMERIDIAN[");
+    let moved = WGS84_PRJ.replace("\"Greenwich\",0.0", "\"Greenwich\",0.5");
+    let odd = WGS84_PRJ.replace("0.0174532925199433", "0.0157079632679");
+    // The degree is that of the meridian. The coordinates are in grads.
+    let mixed = WGS84_PRJ
+        .replace(
+            "0.0],UNIT",
+            "0.0,ANGLEUNIT[\"degree\",0.0174532925199433]],UNIT",
+        )
+        .replace("\"Degree\",0.0174532925199433", "\"Grad\",0.0157079632679");
+    let others = [
+        &harn,
+        &nad27,
+        &paris,
+        &grads,
+        &long,
+        &moved,
+        &odd,
+        &mixed,
+        "",
+        "LOCAL_CS[\"x\"]",
+    ];
+    for text in others {
         assert!(matches!(classify(text), Crs::Other(_)), "{text}");
     }
 }

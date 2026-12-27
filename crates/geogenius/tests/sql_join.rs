@@ -478,6 +478,22 @@ fn alias_is_validated() {
 }
 
 #[test]
+fn a_release_file_that_is_another_ones_is_not_attached() {
+    let (_dir, catalog) = catalog();
+    let r1 = complete(&catalog, "demo", "r1", &small(), false);
+    let r2 = complete(&catalog, "demo", "r2", &small(), true);
+    let path = |run_id| catalog.layout().data_path(run_id);
+    std::fs::copy(path(&r1.run_id), path(&r2.run_id)).unwrap();
+    let mut conn = memory();
+    let error = with_attached(&mut conn, &catalog, &geo(), |_, _| Ok(())).unwrap_err();
+    assert!(
+        error.to_string().contains("the release file names run"),
+        "{error}"
+    );
+    assert_eq!(schemas(&mut conn), ["main"]);
+}
+
+#[test]
 fn file_is_pinned_while_attached_and_released_after() {
     let (_dir, catalog) = catalog();
     let run = complete(&catalog, "demo", "r1", &small(), true);

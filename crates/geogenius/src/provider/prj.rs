@@ -23,8 +23,21 @@ pub fn classify(wkt: &str) -> Crs {
         .iter()
         .any(|start| text.starts_with(start));
     // The same datum can be counted from another meridian, or in another unit.
-    let greenwich = !text.contains("primem[") || text.contains("primem[\"greenwich\",0");
-    let degrees = text.contains("unit[\"degree");
+    let greenwich = ["primem[", "primemeridian["]
+        .iter()
+        .flat_map(|keyword| named_numbers(&text, keyword))
+        .all(|(_, name, number)| name == "greenwich" && number == Some(0.0));
+    let mut angles = named_numbers(&text, "unit[")
+        .filter(|(before, name, _)| {
+            let other = ["length", "scale", "time", "parametric"];
+            !other.iter().any(|kind| before.ends_with(kind)) && !["metre", "meter"].contains(name)
+        })
+        .peekable();
+    let degrees = angles.peek().is_some()
+        && angles.all(|(_, name, radians)| {
+            let degree = std::f64::consts::PI / 180.0;
+            name.starts_with("degree") && radians.is_some_and(|it| (it - degree).abs() < 1e-6)
+        });
     if geographic && greenwich && degrees {
         let datum = ["datum[\"", "ensemble[\""]
             .iter()
@@ -53,4 +66,20 @@ pub fn classify(wkt: &str) -> Crs {
         }
     }
     Crs::Other(wkt.chars().take(80).collect())
+}
+
+/// Each `keyword["name",number` of the text, with what is before it.
+fn named_numbers<'a>(
+    text: &'a str,
+    keyword: &'a str,
+) -> impl Iterator<Item = (&'a str, &'a str, Option<f64>)> {
+    text.match_indices(keyword).map(move |(at, _)| {
+        let inside = text[at + keyword.len()..].trim_start_matches('"');
+        let (name, rest) = inside.split_once('"').unwrap_or((inside, ""));
+        let number = rest.strip_prefix(',').and_then(|rest| {
+            let end = rest.find([',', ']']).unwrap_or(rest.len());
+            rest[..end].parse().ok()
+        });
+        (&text[..at], name, number)
+    })
 }

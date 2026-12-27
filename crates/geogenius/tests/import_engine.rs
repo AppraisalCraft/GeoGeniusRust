@@ -492,6 +492,19 @@ fn two_shapes_with_the_same_key_fail_the_import() {
     assert!(error.starts_with(both), "{error}");
 }
 
+/// A manifest for a GeoJSON file whose features are counties with their code in `id`.
+fn zones(site: &Site, release: &str, features: Value) -> geogenius::manifest::Manifest {
+    let text = json!({"type": "FeatureCollection", "features": features}).to_string();
+    let artifact = site.artifact("zones", "geojson", text.as_bytes());
+    let mut named = source("s", "geojson", vec![artifact]);
+    named["release_key"] = json!(release);
+    let mut document = document(release, vec![named]);
+    document["provider"] = json!("geojson");
+    document["options"] = json!({"area_type": "county", "code_property": "id"});
+    let providers = geogenius::provider::ProviderRegistry::with_builtins();
+    geogenius::manifest::Manifest::from_value(document, &providers).unwrap()
+}
+
 #[test]
 fn the_same_shape_written_another_way_is_no_conflict() {
     let site = Site::new();
@@ -508,19 +521,8 @@ fn the_same_shape_written_another_way_is_no_conflict() {
     // Another start, the other direction, and the holes and parts in another order.
     let again = json!([[[5, 5], [5, 0], [0, 0], [0, 5], [5, 5]], other_hole, hole]);
     let import = |release: &str, features: Value| {
-        let text = json!({"type": "FeatureCollection", "features": features}).to_string();
-        let artifact = site.artifact("zones", "geojson", text.as_bytes());
-        let mut named = source("s", "geojson", vec![artifact]);
-        named["release_key"] = json!(release);
-        let mut document = document(release, vec![named]);
-        document["provider"] = json!("geojson");
-        document["options"] = json!({"area_type": "county", "code_property": "id"});
-        let manifest = geogenius::manifest::Manifest::from_value(
-            document,
-            &geogenius::provider::ProviderRegistry::with_builtins(),
-        );
         let importer = site.builder().build().unwrap();
-        go(&importer, request(manifest.unwrap()))
+        go(&importer, request(zones(&site, release, features)))
     };
     let whole = feature(json!([first, far]));
     let run = import("r1", json!([whole, feature(json!([far, again]))])).unwrap();
@@ -529,6 +531,30 @@ fn the_same_shape_written_another_way_is_no_conflict() {
     let filled = json!([first[0], hole]);
     let error = reason(import("r2", json!([whole, feature(json!([far, filled]))])));
     assert!(error.contains("have different boundaries"), "{error}");
+}
+
+#[test]
+fn repairs_are_counted_the_same_whatever_the_page_size() {
+    let bowtie = json!({
+        "type": "Feature", "properties": {"id": "AE"},
+        "geometry": {"type": "Polygon", "coordinates": [[[0, 0], [2, 2], [2, 0], [0, 2], [0, 0]]]},
+    });
+    let metrics: Vec<Value> = [1, 100]
+        .into_iter()
+        .map(|page_rows| {
+            let site = Site::new();
+            let manifest = zones(&site, "r1", json!([bowtie, bowtie]));
+            let options = ImportOptions {
+                page_rows,
+                ..ImportOptions::default()
+            };
+            let importer = site.builder().options(options).build().unwrap();
+            go(&importer, request(manifest)).unwrap().stage_metrics["normalizing"].clone()
+        })
+        .collect();
+    assert_eq!(metrics[0], metrics[1]);
+    assert_eq!(metrics[0]["boundaries"], 2);
+    assert_eq!(metrics[0]["repaired"], 2);
 }
 
 #[test]

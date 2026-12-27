@@ -506,7 +506,7 @@ impl Engine<'_> {
         let options = &self.shared.options;
         let Staged { rows, about } = staged;
         let manifest = self.manifest;
-        let (mut areas, mut boundaries, mut skipped) = (0, 0, 0);
+        let (mut areas, mut skipped) = (0, 0);
         let mut stats = BoundaryStats::default();
         let mut shapes = Shapes::default();
         let mut done = 0;
@@ -520,6 +520,8 @@ impl Engine<'_> {
             for (position, mut row) in (done..).zip(described) {
                 for boundary in &row.boundaries {
                     shapes.check(about, position, boundary)?;
+                    // Counted here, because the writer sees repeated areas of one page only.
+                    stats.count(boundary);
                 }
                 page.areas.append(&mut row.areas);
                 page.names.append(&mut row.names);
@@ -527,7 +529,7 @@ impl Engine<'_> {
                 page.boundaries.append(&mut row.boundaries);
                 page.skipped += row.skipped;
             }
-            let written = writer.transaction(|writer| {
+            writer.transaction(|writer| {
                 writer.upsert_areas(&page.areas)?;
                 crash_point("import.normalizing.mid_page");
                 writer.put_names(&page.names)?;
@@ -535,16 +537,12 @@ impl Engine<'_> {
                 writer.put_boundaries(&page.boundaries)
             })?;
             areas += page.areas.len();
-            boundaries += page.boundaries.len();
             skipped += page.skipped;
-            stats.repaired += written.repaired;
-            stats.display_repaired += written.display_repaired;
-            stats.display_fell_back += written.display_fell_back;
             done += size;
             self.advance(guard, RunStatus::Normalizing, done, Some(about.count));
         }
         Ok(json!({
-            "areas": areas, "boundaries": boundaries, "skipped": skipped,
+            "areas": areas, "boundaries": stats.written, "skipped": skipped,
             "repaired": stats.repaired, "display_repaired": stats.display_repaired,
             "display_fallback": stats.display_fell_back,
         }))

@@ -6,7 +6,8 @@ in, first with the `geogenius` command and then from Rust. The demo's files are 
 
 ## The command
 
-From a checkout of this repository:
+The demo needs a checkout of this repository. [Download](../../README.md#the-command) the
+command, or build it there:
 
 ```bash
 cargo install --locked --path crates/geogenius-cli

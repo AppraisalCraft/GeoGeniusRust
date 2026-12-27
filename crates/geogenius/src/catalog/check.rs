@@ -1,12 +1,13 @@
 //! Looking a catalog directory over, for an operator who wants to know that it can be used.
 
 use super::runs::check_meta;
-use super::{Catalog, ReleaseInfo};
+use super::{Catalog, ReleaseInfo, ReleasePin};
 use crate::error::{Error, Result};
 use crate::ids::RunId;
 use crate::store::conn::{FORMAT_VERSION, open_release_read};
 use crate::store::layout::at;
 use crate::verify::read_meta;
+use diesel::sqlite::SqliteConnection;
 use serde::Serialize;
 use std::path::Path;
 
@@ -73,8 +74,15 @@ impl Catalog {
                 pin.path().display()
             )));
         }
-        let meta = read_meta(&mut open_release_read(pin.path())?)?;
-        check_meta(&meta, &self.expected_meta(release)?)
+        self.open_pinned(&pin).map(drop)
+    }
+
+    /// Open the file of a release, if it is the file of that release. Files can be mixed up when
+    /// a catalog directory is copied or restored by hand.
+    pub(crate) fn open_pinned(&self, pin: &ReleasePin) -> Result<SqliteConnection> {
+        let mut conn = open_release_read(pin.path())?;
+        check_meta(&read_meta(&mut conn)?, &self.expected_meta(pin.info())?)?;
+        Ok(conn)
     }
 }
 

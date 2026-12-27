@@ -1,0 +1,62 @@
+{
+  "source": "test/pgtap/read/test_hierarchy.sql",
+  "setup": [
+    {"op": "complete", "collection": "demo", "release": "r1", "fixture": "graph", "publish": true}
+  ],
+  "cases": [
+    {
+      "line": 173,
+      "name": "depth 1 returns both directly contained areas",
+      "call": {"read": "children_of", "area_key": "demo_auth:outer:A", "max_depth": 1},
+      "expect": {"count": 2}
+    },
+    {
+      "line": 180,
+      "name": "the types filter narrows children",
+      "call": {"read": "children_of", "area_key": "demo_auth:outer:A", "max_depth": 1, "filter": {"types": ["inner"]}},
+      "expect": {"count": 1}
+    },
+    {
+      "line": 187,
+      "name": "ancestors walk up to every containing area",
+      "call": {"read": "ancestors_of", "area_key": "demo_auth:innermost:C", "max_depth": 5},
+      "expect": {"count": 2}
+    },
+    {
+      "line": 194,
+      "name": "traversal results are stamped as relation matches",
+      "call": {"read": "children_of", "area_key": "demo_auth:outer:A", "max_depth": 1, "filter": {"types": ["inner"]}},
+      "expect": {"rows": [{"match_method": "relation"}]}
+    },
+    {
+      "line": 201,
+      "name": "related_areas filters by classification",
+      "call": {"read": "related_areas", "area_key": "demo_auth:outer:A", "classifications": ["contains"]},
+      "expect": {"count": 2}
+    },
+    {
+      "line": 208,
+      "name": "a two-node overlap cycle terminates at a generous max_depth without looping",
+      "call": {"read": "children_of", "area_key": "demo_auth:unranked:D", "max_depth": 1000},
+      "expect": {"count": 1}
+    },
+    {
+      "line": 215,
+      "name": "the visited-set guard excludes the origin area from its own children",
+      "call": {"read": "children_of", "area_key": "demo_auth:unranked:D", "max_depth": 1000},
+      "expect": {"keys": ["demo_auth:unranked:E"]}
+    },
+    {
+      "line": 222,
+      "name": "a three-node overlap cycle terminates and returns exactly its two other members, excluding the origin",
+      "call": {"read": "children_of", "area_key": "demo_auth:unranked:F", "max_depth": 1000},
+      "expect": {"keys_unordered": ["demo_auth:unranked:G", "demo_auth:unranked:H"]}
+    },
+    {
+      "line": 237,
+      "name": "convergent paths through a diamond collapse to exactly one row for the shared descendant",
+      "call": {"read": "children_of", "area_key": "demo_auth:unranked:W", "max_depth": 5},
+      "expect": {"keys_unordered": ["demo_auth:unranked:X", "demo_auth:unranked:Y", "demo_auth:unranked:Z"]}
+    }
+  ]
+}

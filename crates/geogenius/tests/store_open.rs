@@ -354,6 +354,10 @@ fn release_ddl_enforces_constraints() {
             "INSERT INTO area_type (key, rank) VALUES ('place', 200)",
         ),
         (
+            "duplicate area type",
+            "INSERT INTO area_type (key, rank) SELECT key, 999 FROM area_type WHERE id = 1",
+        ),
+        (
             "blank name",
             "INSERT INTO area_name (area_id, name, kind, name_norm, trigram_count) VALUES (1, '  ', 'alias', 'x', 1)",
         ),

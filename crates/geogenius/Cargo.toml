@@ -6,6 +6,8 @@ license = "MIT"
 rust-version = "1.97.0"
 description = "A versioned catalog of named geographic areas for Rust and SQLite."
 repository = "https://github.com/AppraisalCraft/GeoGeniusRust"
+readme = "../../README.md"
+include = ["src/**/*.rs", "LICENSE"]
 
 [features]
 default = ["bundled", "download"]
@@ -13,7 +15,6 @@ bundled = ["libsqlite3-sys/bundled"]
 import = [
     "dep:csv",
     "dep:rayon",
-    "dep:serde",
     "dep:shapefile",
     "dep:tempfile",
     "dep:tokio",
@@ -43,7 +44,7 @@ thiserror = "2"
 time = { version = "0.3.55", features = ["formatting", "macros", "parsing"] }
 uuid = { version = "1", features = ["v4"] }
 wkb = "0.9"
-serde = { version = "1", optional = true, features = ["derive"] }
+serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["float_roundtrip"] }
 sha2 = "0.11"
 shapefile = { version = "0.9", optional = true, features = ["encoding_rs"] }

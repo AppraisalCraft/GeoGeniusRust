@@ -1,4 +1,5 @@
 mod importing;
+mod support;
 
 use geogenius::catalog::{CandidateError, RunStatus};
 use geogenius::import::{ImportError, ImportEvent, ImportOptions, Observer, Progress};

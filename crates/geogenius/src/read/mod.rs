@@ -18,6 +18,7 @@ use crate::store::conn::open_release_read;
 use diesel::prelude::*;
 use diesel::sql_types::{BigInt, Double, Integer, Nullable, Text};
 use diesel::sqlite::Sqlite;
+use serde::Serialize;
 use std::cell::RefCell;
 use std::collections::{BTreeMap, HashMap};
 
@@ -63,6 +64,7 @@ impl Limit {
 
 /// Which kind of read found an area.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum MatchMethod {
     Containment,
     Overlap,
@@ -85,8 +87,15 @@ impl MatchMethod {
     }
 }
 
+impl Serialize for MatchMethod {
+    fn serialize<S: serde::Serializer>(&self, to: S) -> std::result::Result<S::Ok, S::Error> {
+        to.serialize_str(self.as_str())
+    }
+}
+
 /// One area found by a read.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[non_exhaustive]
 pub struct AreaMatch {
     pub collection_key: String,
     pub release_key: String,
@@ -114,7 +123,8 @@ pub struct AreaMatch {
 }
 
 /// An area found by a read of many inputs, with the input that found it.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[non_exhaustive]
 pub struct SeededMatch {
     pub seed_key: String,
     pub area: AreaMatch,

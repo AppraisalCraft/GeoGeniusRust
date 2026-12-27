@@ -33,6 +33,8 @@ fn publish_requires_completed_and_not_retired() {
         error.to_string(),
         format!("release {} is pending, not completed", guard.release_id())
     );
+    let refused = catalog.release("demo", "r1").unwrap().unwrap();
+    assert_eq!(refused.status, RunStatus::Pending);
     let retired = done(&catalog, "r2").release_id;
     registry::execute(
         dir.path(),
@@ -181,6 +183,7 @@ fn rollback_of_unknown_collection_is_an_error() {
         assert!(matches!(error, Error::NotFound(_)));
         assert_eq!(error.to_string(), "collection nope does not exist");
     }
+    assert!(catalog.published_release("nope").unwrap().is_none());
 }
 
 #[test]
@@ -268,7 +271,7 @@ fn retire_orders_by_completed_at_then_id() {
     ];
     registry::execute(dir.path(), "UPDATE release SET completed_at = 'same'");
     ids.sort();
-    let retired = catalog.retire_releases("demo", 2).unwrap().retired;
+    let retired = catalog.retire_releases("demo", 1).unwrap().retired;
     assert_eq!(retired.iter().map(|r| r.id).collect::<Vec<_>>(), [ids[0]]);
 }
 
@@ -343,7 +346,7 @@ fn plan_retire_changes_nothing_and_lists_what_retire_then_retires() {
         (registry::dump(dir.path()), registry::listing(dir.path())),
         before
     );
-    assert_eq!(keys(&plan), ["r4", "r3", "r2", "r1"]);
+    assert_eq!(keys(&plan), ["r3", "r2", "r1"]);
     let retired = catalog.retire_releases("demo", 2).unwrap().retired;
     assert_eq!(keys(&retired), keys(&plan));
 }
@@ -392,4 +395,44 @@ fn release_at_follows_events_including_rollback() {
         catalog.release_at("demo", "yesterday"),
         Err(Error::InvalidArgument(_))
     ));
+}
+
+#[test]
+fn retire_keeps_as_many_when_nothing_is_published() {
+    let (dir, catalog) = catalog();
+    five(&dir, &catalog);
+    assert_eq!(catalog.published_release("demo").unwrap(), None);
+    assert_eq!(
+        keys(&catalog.plan_retire("demo", 2).unwrap()),
+        ["r3", "r2", "r1"]
+    );
+    let retired = catalog.retire_releases("demo", 1).unwrap().retired;
+    assert_eq!(keys(&retired), ["r4", "r3", "r2", "r1"]);
+    assert_eq!(catalog.retire_releases("demo", 1).unwrap().retired, []);
+}
+
+#[test]
+fn rollback_to_a_file_that_cannot_be_used_changes_nothing() {
+    let (dir, catalog) = catalog();
+    let r1 = complete(&catalog, "demo", "r1", &small(), true);
+    complete(&catalog, "demo", "r2", &small(), true);
+    let file = catalog.layout().data_path(&r1.run_id);
+    let before = registry::dump(dir.path());
+    let refused = || {
+        for error in [
+            catalog.plan_rollback("demo").unwrap_err(),
+            catalog.rollback("demo").unwrap_err(),
+        ] {
+            assert!(
+                !error.to_string().contains("no previous release"),
+                "{error}"
+            );
+        }
+        assert_eq!(registry::dump(dir.path()), before);
+    };
+    registry::execute_file(&file, "UPDATE area_name SET name = 'changed'");
+    refused();
+    std::fs::remove_file(&file).unwrap();
+    refused();
+    assert!(catalog.snapshot().is_ok());
 }

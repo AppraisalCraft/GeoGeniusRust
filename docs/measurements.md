@@ -343,3 +343,40 @@ Peak resident memory was 273 MiB, against 566 MiB with the default limits.
 ### What the measurement found
 
 While normalizing, SQLite spent much of its time parsing: `diesel::sql_query` prepares its statement again on every call, and the writer has several statements for each row. `src/store/cached.rs` is a raw query that Diesel's own statement cache accepts, and the writer and the staging file now use it. The structural digests at both scales are the same as before.
+
+# Plan 4
+
+## The real neighborhood archives (Task 6)
+
+`cargo test --release -p geogenius-us-providers --test network_neighborhoods -- --ignored --nocapture`: the 42 public Zillow archives of 2018 (20,782,724 bytes), downloaded over HTTPS, imported and published. Machine: Apple M5, 10 cores, 32 GiB, macOS 26.6.1, Rust 1.97.0.
+
+| Measurement | Run 1 | Run 2 |
+|---|---|---|
+| Time, downloads included | 26.3 s | 48.7 s |
+| One-minute load average at the start | 5 to 6 | 8.3 |
+| Peak resident memory | 71.9 MB | not measured |
+
+The time is mostly that of the downloads, two at a time: from the cache the same import took 3.06 s with the release build of the command.
+
+| | |
+|---|---|
+| Digests that matched | 42 of 42 |
+| Records staged, skipped | 16,458 and 0 |
+| Areas, each with a boundary | 16,371 |
+| `repaired` | 25 |
+| `display_repaired` | 2 |
+| `display_fallback` | 0 |
+
+- 84 neighborhoods that cross a county line have a record for each county, with the same shape. That is why there are 87 more records than areas. Such an area keeps the codes of all its counties.
+- Region 275963 (West End, Augusta), whose shape failed the first import by the Elixir version, and region 250149 (Broadmoor, Seattle) have valid display shapes, and a point read at their centroids finds them.
+- With the command, every kind of `geogenius query` on this release answered in about 10 ms or less, start of the process included. The hierarchy reads find nothing, because the collection has one area type.
+
+## The real SimpleMaps files
+
+The free ("Basic") files, from the cache, with the release build of the command: US ZIP codes 1.95.1 (33,782 records) and US cities 1.94 (31,257 records). Same machine. The files are not in the repository.
+
+- As downloaded, the import fails at the first city: `county_fips 36081 is not among county_fips_all []`. The free cities file has no `county_fips_all`. The ZIP codes file has every column.
+- With a copy of the cities file that has `county_fips` as its only `county_fips_all`, the import took 10.8 s and 118 MB: 65,039 records staged, 68,328 areas, 156,992 asserted relations, published.
+- Texas has 254 counties and 1,836 cities two levels down. ZIP 78701 is below Travis County and Texas. `san fransisco` finds San Francisco first. The slowest query took 0.11 s, start of the process included.
+
+Not run: `census_tiger` on the real Census files.

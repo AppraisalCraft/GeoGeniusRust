@@ -523,3 +523,16 @@ fn two_artifacts_cannot_share_a_destination() {
     let error = resolve_all(&request, &runtime, &mut |_| Ok(())).unwrap_err();
     assert!(error.to_string().contains("same destination"), "{error}");
 }
+
+#[test]
+fn what_was_downloaded_stays_in_the_cache_when_a_later_download_fails() {
+    let mut setup = Setup::new(Some(Fake::with(&[("a", b"aa", 0)])));
+    setup.max_concurrent = 1;
+    let error = reason(
+        setup.resolve(vec![linked("a", b"aa"), linked("b", b"bb")]),
+        "b",
+    );
+    assert!(error.starts_with("could not download"), "{error}");
+    assert!(setup.cached(b"aa") && !setup.cached(b"bb"));
+    assert_eq!(setup.copies(), 0);
+}

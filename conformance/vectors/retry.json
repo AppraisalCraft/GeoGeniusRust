@@ -1,0 +1,224 @@
+{
+  "source": "test/pgtap/import/test_exact_retry.sql",
+  "setup": [
+    {"op": "begin", "collection": "retry_exact", "release": "r1", "fixture": "candidate_only"},
+    {"op": "fail", "collection": "retry_exact", "release": "r1", "error": "fixture failure: preserve me"}
+  ],
+  "cases": [
+    {
+      "line": 554,
+      "name": "retry refuses a manifest naming another collection",
+      "steps": [
+        {"op": "retry", "collection": "retry_exact", "release": "r1", "fixture": "one_area", "manifest_collection": "retry_other", "note": "corrected"}
+      ],
+      "expect": {"candidate_error": "candidate_mismatch"}
+    },
+    {
+      "line": 560,
+      "name": "a collection mismatch has a structured reason",
+      "steps": [
+        {"op": "retry", "collection": "retry_exact", "release": "r1", "fixture": "one_area", "manifest_collection": "retry_other", "note": "corrected"}
+      ],
+      "expect": {"candidate_error": "candidate_mismatch"}
+    },
+    {
+      "line": 566,
+      "name": "retry refuses a manifest naming another release",
+      "steps": [
+        {"op": "retry", "collection": "retry_exact", "release": "r1", "fixture": "one_area", "manifest_release": "r2", "note": "corrected"}
+      ],
+      "expect": {"candidate_error": "candidate_mismatch"}
+    },
+    {
+      "line": 572,
+      "name": "a release mismatch has a structured reason",
+      "steps": [
+        {"op": "retry", "collection": "retry_exact", "release": "r1", "fixture": "one_area", "manifest_release": "r2", "note": "corrected"}
+      ],
+      "expect": {"candidate_error": "candidate_mismatch"}
+    },
+    {
+      "line": 652,
+      "name": "an explicit corrected retry is enqueued",
+      "steps": [
+        {"op": "retry", "collection": "retry_exact", "release": "r1", "fixture": "one_area", "attempt": 1, "note": "corrected"}
+      ],
+      "expect": {"release": "r1", "status": "pending"}
+    },
+    {
+      "line": 664,
+      "name": "an explicit corrected retry creates attempt 2",
+      "call": {"lifecycle": "runs", "collection": "retry_exact"},
+      "expect": {"rows": [{"attempt": 2, "status": "pending"}, {"attempt": 1, "status": "failed"}]}
+    },
+    {
+      "line": 690,
+      "name": "attempt 1 remains failed after exact retry",
+      "call": {"lifecycle": "runs", "collection": "retry_exact"},
+      "expect": {"rows": [{"attempt": 2}, {"attempt": 1, "status": "failed"}]}
+    },
+    {
+      "line": 697,
+      "name": "attempt 1 retains its exact failure evidence",
+      "call": {"lifecycle": "runs", "collection": "retry_exact"},
+      "expect": {"rows": [{"attempt": 2, "error": null}, {"attempt": 1, "error": "fixture failure: preserve me"}]}
+    },
+    {
+      "line": 909,
+      "name": "a latest attempt that is still live receives an error decision",
+      "steps": [
+        {"op": "retry", "collection": "retry_exact", "release": "r1", "fixture": "one_area", "attempt": 2, "note": "corrected"}
+      ],
+      "expect": {"candidate_error": "not_failed"}
+    },
+    {
+      "line": 915,
+      "name": "retry_failed refuses a latest attempt that is still live",
+      "steps": [
+        {"op": "retry", "collection": "retry_exact", "release": "r1", "fixture": "one_area", "attempt": 2, "note": "corrected"}
+      ],
+      "expect": {"candidate_error": "not_failed"}
+    },
+    {
+      "line": 921,
+      "name": "a not-failed refusal performs zero writes",
+      "steps": [
+        {"op": "retry", "collection": "retry_exact", "release": "r1", "fixture": "one_area", "attempt": 2, "note": "corrected"}
+      ],
+      "expect": {"candidate_error": "not_failed"}
+    },
+    {
+      "line": 950,
+      "name": "an older failed attempt receives an error decision",
+      "steps": [
+        {"op": "fail", "collection": "retry_exact", "release": "r1", "error": "second fixture failure"},
+        {"op": "retry", "collection": "retry_exact", "release": "r1", "fixture": "one_area", "attempt": 1, "note": "corrected"}
+      ],
+      "expect": {"candidate_error": "not_latest_attempt"}
+    },
+    {
+      "line": 956,
+      "name": "retry_failed refuses an older failed attempt",
+      "steps": [
+        {"op": "retry", "collection": "retry_exact", "release": "r1", "fixture": "one_area", "attempt": 1, "note": "corrected"}
+      ],
+      "expect": {"candidate_error": "not_latest_attempt"}
+    },
+    {
+      "line": 962,
+      "name": "a nonlatest-attempt refusal performs zero writes",
+      "steps": [
+        {"op": "retry", "collection": "retry_exact", "release": "r1", "fixture": "one_area", "attempt": 1, "note": "corrected"}
+      ],
+      "expect": {"candidate_error": "not_latest_attempt"}
+    },
+    {
+      "line": 1049,
+      "name": "a completed unpublished attempt receives an error decision",
+      "steps": [
+        {"op": "complete", "collection": "retry_completed", "release": "r1", "fixture": "completed_area"},
+        {"op": "retry", "collection": "retry_completed", "release": "r1", "fixture": "completed_area"}
+      ],
+      "expect": {"candidate_error": "protected"}
+    },
+    {
+      "line": 1055,
+      "name": "retry_failed identifies a valid completed attempt as protected",
+      "steps": [
+        {"op": "retry", "collection": "retry_completed", "release": "r1", "fixture": "completed_area"}
+      ],
+      "expect": {"candidate_error": "protected"}
+    },
+    {
+      "line": 1061,
+      "name": "a completed-attempt refusal performs zero writes",
+      "steps": [
+        {"op": "retry", "collection": "retry_completed", "release": "r1", "fixture": "completed_area"}
+      ],
+      "expect": {"candidate_error": "protected"}
+    },
+    {
+      "line": 1172,
+      "name": "r1 is the prior-published rollback target before protected retry checks",
+      "steps": [
+        {"op": "complete", "collection": "retry_protected", "release": "r1", "fixture": "protected_area", "publish": true},
+        {"op": "complete", "collection": "retry_protected", "release": "r2", "fixture": "protected_area", "publish": true}
+      ],
+      "call": {"lifecycle": "published_release", "collection": "retry_protected"},
+      "expect": {"release": "r2", "previous": "r1"}
+    },
+    {
+      "line": 1196,
+      "name": "a prior-published rollback target receives an error decision",
+      "steps": [
+        {"op": "retry", "collection": "retry_protected", "release": "r1", "fixture": "protected_area"}
+      ],
+      "expect": {"candidate_error": "protected"}
+    },
+    {
+      "line": 1202,
+      "name": "retry_failed protects a prior-published rollback target",
+      "steps": [
+        {"op": "retry", "collection": "retry_protected", "release": "r1", "fixture": "protected_area"}
+      ],
+      "expect": {"candidate_error": "protected"}
+    },
+    {
+      "line": 1207,
+      "name": "a prior-published refusal performs zero writes",
+      "steps": [
+        {"op": "retry", "collection": "retry_protected", "release": "r1", "fixture": "protected_area"}
+      ],
+      "expect": {"candidate_error": "protected"}
+    },
+    {
+      "line": 1228,
+      "name": "a currently published release receives an error decision",
+      "steps": [
+        {"op": "retry", "collection": "retry_protected", "release": "r2", "fixture": "protected_area"}
+      ],
+      "expect": {"candidate_error": "protected"}
+    },
+    {
+      "line": 1234,
+      "name": "retry_failed protects the currently published release",
+      "steps": [
+        {"op": "retry", "collection": "retry_protected", "release": "r2", "fixture": "protected_area"}
+      ],
+      "expect": {"candidate_error": "protected"}
+    },
+    {
+      "line": 1239,
+      "name": "a current-publication refusal performs zero writes",
+      "steps": [
+        {"op": "retry", "collection": "retry_protected", "release": "r2", "fixture": "protected_area"}
+      ],
+      "expect": {"candidate_error": "protected"}
+    },
+    {
+      "line": 1263,
+      "name": "a retired release receives an error decision",
+      "steps": [
+        {"op": "retire", "collection": "retry_protected", "keep": 1},
+        {"op": "retry", "collection": "retry_protected", "release": "r1", "fixture": "protected_area"}
+      ],
+      "expect": {"candidate_error": "protected"}
+    },
+    {
+      "line": 1269,
+      "name": "retry_failed protects a retired release",
+      "steps": [
+        {"op": "retry", "collection": "retry_protected", "release": "r1", "fixture": "protected_area"}
+      ],
+      "expect": {"candidate_error": "protected"}
+    },
+    {
+      "line": 1274,
+      "name": "a retired-release refusal performs zero writes",
+      "steps": [
+        {"op": "retry", "collection": "retry_protected", "release": "r1", "fixture": "protected_area"}
+      ],
+      "expect": {"candidate_error": "protected"}
+    }
+  ]
+}

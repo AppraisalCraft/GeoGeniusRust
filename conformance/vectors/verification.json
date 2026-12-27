@@ -1,0 +1,107 @@
+{
+  "source": "test/pgtap/invariants/test_lifecycle_invariants.sql",
+  "setup": [
+    {"op": "complete", "collection": "other", "release": "r1", "fixture": "foreign_zone"}
+  ],
+  "cases": [
+    {
+      "line": 56,
+      "name": "verify_release fails a release holding an area from another collection",
+      "steps": [
+        {"op": "complete", "collection": "demo", "release": "r1", "fixture": "foreign_zone"}
+      ],
+      "expect": {"error_contains": "1 area keys belong to another collection (first: other_auth:zone:X, owned by other)"}
+    },
+    {
+      "line": 128,
+      "name": "an area carrying two codes of one type reports both, including the one looked up",
+      "steps": [
+        {"op": "complete", "collection": "demo", "release": "r1b", "fixture": "two_postal_codes"}
+      ],
+      "call": {"read": "areas_by_code", "code_type": "postal", "code_value": "30309", "filter": {"release": {"collection": "demo", "release": "r1b"}}},
+      "expect": {"rows": [{"codes": {"postal": ["30309", "30310"]}}]}
+    },
+    {
+      "line": 273,
+      "name": "re-publishing the current release preserves the rollback pointer",
+      "steps": [
+        {"op": "publish", "collection": "demo", "release": "r1b"},
+        {"op": "complete", "collection": "demo", "release": "r2", "fixture": "far_square", "publish": true},
+        {"op": "publish", "collection": "demo", "release": "r2"}
+      ],
+      "call": {"lifecycle": "published_release", "collection": "demo"},
+      "expect": {"release": "r2", "previous": "r1b"}
+    },
+    {
+      "line": 281,
+      "name": "re-publishing the current release appends no event",
+      "call": {"lifecycle": "published_release", "collection": "demo"},
+      "expect": {"events": ["published r1b", "published r2"]}
+    },
+    {
+      "line": 290,
+      "name": "rollback still reaches the last known-good release after a repeated publish",
+      "steps": [
+        {"op": "rollback", "collection": "demo"}
+      ],
+      "call": {"lifecycle": "published_release", "collection": "demo"},
+      "expect": {"release": "r1b"}
+    },
+    {
+      "line": 302,
+      "name": "retire_releases retires the completed release that is no longer published",
+      "steps": [
+        {"op": "retire", "collection": "demo", "keep": 1}
+      ],
+      "expect": {"retired": ["r2"]}
+    },
+    {
+      "line": 308,
+      "name": "the retired release row survives, marked retired",
+      "call": {"lifecycle": "releases", "collection": "demo"},
+      "expect": {"rows": [{"key": "r2", "retired": true}, {"key": "r1b", "retired": false}, {"key": "r1", "retired": false}]}
+    },
+    {
+      "line": 313,
+      "name": "retention leaves the publication event sequence intact",
+      "call": {"lifecycle": "published_release", "collection": "demo"},
+      "expect": {"events": ["published r1b", "published r2", "rolled_back r1b"]}
+    },
+    {
+      "line": 320,
+      "name": "retire_releases does not retire the same release twice",
+      "steps": [
+        {"op": "retire", "collection": "demo", "keep": 1}
+      ],
+      "expect": {"retired": []}
+    },
+    {
+      "line": 326,
+      "name": "retire_releases refuses an unknown collection",
+      "steps": [
+        {"op": "retire", "collection": "nope", "keep": 1}
+      ],
+      "expect": {"error_contains": "collection nope does not exist"}
+    },
+    {
+      "line": 336,
+      "name": "rollback refuses once retention has taken the release it would roll back to",
+      "steps": [
+        {"op": "rollback", "collection": "demo"}
+      ],
+      "expect": {"error_contains": "has no previous release to roll back to"}
+    },
+    {
+      "line": 347,
+      "name": "release_at resolves the collection's currently published release",
+      "call": {"lifecycle": "release_at", "collection": "demo", "as_of": "9999-01-01T00:00:00Z"},
+      "expect": {"release": "r1b"}
+    },
+    {
+      "line": 353,
+      "name": "release_at returns nothing for a moment before the collection published anything",
+      "call": {"lifecycle": "release_at", "collection": "demo", "as_of": "2000-01-01T00:00:00Z"},
+      "expect": {"release": null}
+    }
+  ]
+}

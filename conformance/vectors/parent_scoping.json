@@ -1,0 +1,38 @@
+{
+  "source": "test/pgtap/resolution/test_parent_scoping.sql",
+  "setup": [
+    {"op": "complete", "collection": "demo", "release": "r1", "fixture": "springfields", "publish": true}
+  ],
+  "cases": [
+    {
+      "line": 65,
+      "name": "parent scoping finds the child even when unrelated areas share its name",
+      "call": {"read": "resolve", "name": "Springfield", "parent_area_key": "demo_auth:outer:A", "strategies": ["name"]},
+      "expect": {"keys": ["demo_auth:city:CHILD"]}
+    },
+    {
+      "line": 73,
+      "name": "unscoped name search still returns every area sharing the name",
+      "call": {"read": "search_areas", "query": "Springfield", "limit": 50},
+      "expect": {"count": 31}
+    },
+    {
+      "line": 79,
+      "name": "parent scoping returns nothing when the parent has no matching child",
+      "call": {"read": "resolve", "name": "Springfield", "parent_area_key": "demo_auth:inner:B", "strategies": ["name"]},
+      "expect": {"count": 0}
+    },
+    {
+      "line": 87,
+      "name": "parent scoping narrows a code resolution to the scoped area",
+      "call": {"read": "resolve", "parent_area_key": "demo_auth:outer:A", "strategies": ["code"], "code_type": "slug", "code_value": "springfield"},
+      "expect": {"keys_unordered": ["demo_auth:city:CHILD"]}
+    },
+    {
+      "line": 97,
+      "name": "an unscoped code resolution still returns every area carrying the code",
+      "call": {"read": "resolve", "strategies": ["code"], "code_type": "slug", "code_value": "springfield"},
+      "expect": {"keys_unordered": ["demo_auth:city:CHILD", "demo_auth:city:NOISE1"]}
+    }
+  ]
+}

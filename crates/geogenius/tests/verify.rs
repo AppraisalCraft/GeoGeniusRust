@@ -141,6 +141,8 @@ fn release_with_no_source_releases_is_reported() {
     let mut writer = started(&dir, false, Some(false));
     with_area(&mut writer, "A", None);
     assert_failure(&mut writer, "release declares no source releases");
+    // And for that alone.
+    assert_eq!(report(&mut writer).failures.len(), 1);
 }
 
 #[test]
@@ -386,4 +388,36 @@ fn inspect_release_refuses_a_foreign_file() {
     let path = dir.path().join("foreign.db");
     std::fs::write(&path, b"not a geogenius file").unwrap();
     assert!(inspect_release(&path).is_err());
+}
+
+#[test]
+fn only_types_that_require_a_boundary_must_have_one() {
+    let dir = TempDir::new().unwrap();
+    let mut writer = started(&dir, false, Some(true));
+    writer
+        .declare(
+            &[],
+            &[AreaTypeDecl {
+                key: "record".into(),
+                rank: 99,
+                requires_geometry: Some(false),
+            }],
+            false,
+        )
+        .unwrap();
+    writer.put_sources(&[source()]).unwrap();
+    with_area(&mut writer, "A", None);
+    writer
+        .upsert_areas(&[AreaInput {
+            authority_key: "census".into(),
+            area_type_key: "record".into(),
+            code: "R1".into(),
+            centroid: None,
+            attributes: serde_json::Map::new(),
+        }])
+        .unwrap();
+    assert_eq!(report(&mut writer).failures, ["1 areas lack a boundary"]);
+    with_boundary(&mut writer, "A", rect(0.0, 0.0, 1.0, 1.0));
+    let report = report(&mut writer);
+    assert!(report.ok, "{:?}", report.failures);
 }

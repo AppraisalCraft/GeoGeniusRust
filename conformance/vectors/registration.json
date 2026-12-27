@@ -1,0 +1,241 @@
+{
+  "source": "test/pgtap/import/test_exact_registration.sql",
+  "cases": [
+    {
+      "line": 259,
+      "name": "an absent release is registered and enqueued",
+      "steps": [
+        {"op": "begin", "collection": "registration_live", "release": "r1", "fixture": "candidate_only"}
+      ],
+      "expect": {"release": "r1", "status": "pending"}
+    },
+    {
+      "line": 271,
+      "name": "an absent release starts at attempt 1",
+      "call": {"lifecycle": "runs", "collection": "registration_live"},
+      "expect": {"rows": [{"release": "r1", "attempt": 1, "status": "pending"}]}
+    },
+    {
+      "line": 351,
+      "name": "a different owner receives an error decision for a live import",
+      "steps": [
+        {"op": "begin", "collection": "registration_live", "release": "r1", "fixture": "candidate_only"}
+      ],
+      "expect": {"candidate_error": "live_import"}
+    },
+    {
+      "line": 357,
+      "name": "a different owner is refused as a live import",
+      "steps": [
+        {"op": "begin", "collection": "registration_live", "release": "r1", "fixture": "candidate_only"}
+      ],
+      "expect": {"candidate_error": "live_import"}
+    },
+    {
+      "line": 363,
+      "name": "a refused live owner performs zero writes",
+      "steps": [
+        {"op": "begin", "collection": "registration_live", "release": "r1", "fixture": "candidate_only"}
+      ],
+      "expect": {"candidate_error": "live_import"}
+    },
+    {
+      "line": 389,
+      "name": "a changed manifest receives an error decision while the import is live",
+      "steps": [
+        {"op": "begin", "collection": "registration_live", "release": "r1", "fixture": "candidate_only", "note": "changed"}
+      ],
+      "expect": {"candidate_error": "live_import"}
+    },
+    {
+      "line": 395,
+      "name": "live-state protection takes precedence over a changed manifest",
+      "steps": [
+        {"op": "begin", "collection": "registration_live", "release": "r1", "fixture": "candidate_only", "note": "changed"}
+      ],
+      "expect": {"candidate_error": "live_import"}
+    },
+    {
+      "line": 401,
+      "name": "a changed live manifest performs zero writes",
+      "steps": [
+        {"op": "begin", "collection": "registration_live", "release": "r1", "fixture": "candidate_only", "note": "changed"}
+      ],
+      "expect": {"candidate_error": "live_import"}
+    },
+    {
+      "line": 504,
+      "name": "ordinary prepare refuses a changed manifest for a failed candidate",
+      "steps": [
+        {"op": "fail", "collection": "registration_live", "release": "r1", "error": "fixture failure"},
+        {"op": "begin", "collection": "registration_live", "release": "r1", "fixture": "candidate_only", "note": "changed"}
+      ],
+      "expect": {"candidate_error": "manifest_changed"}
+    },
+    {
+      "line": 510,
+      "name": "ordinary prepare identifies the failed candidate manifest change",
+      "steps": [
+        {"op": "begin", "collection": "registration_live", "release": "r1", "fixture": "candidate_only", "note": "changed"}
+      ],
+      "expect": {"candidate_error": "manifest_changed"}
+    },
+    {
+      "line": 516,
+      "name": "a refused failed-candidate correction performs zero writes",
+      "steps": [
+        {"op": "begin", "collection": "registration_live", "release": "r1", "fixture": "candidate_only", "note": "changed"}
+      ],
+      "expect": {"candidate_error": "manifest_changed"}
+    },
+    {
+      "line": 540,
+      "name": "ordinary prepare refuses an identical failed candidate",
+      "steps": [
+        {"op": "begin", "collection": "registration_live", "release": "r1", "fixture": "candidate_only"}
+      ],
+      "expect": {"candidate_error": "failed"}
+    },
+    {
+      "line": 546,
+      "name": "an identical failed candidate directs the caller to explicit recovery",
+      "steps": [
+        {"op": "begin", "collection": "registration_live", "release": "r1", "fixture": "candidate_only"}
+      ],
+      "expect": {"candidate_error": "failed"}
+    },
+    {
+      "line": 552,
+      "name": "an identical failed-candidate refusal identifies the failed run",
+      "steps": [
+        {"op": "begin", "collection": "registration_live", "release": "r1", "fixture": "candidate_only"}
+      ],
+      "expect": {"candidate_error": "failed"}
+    },
+    {
+      "line": 558,
+      "name": "an identical failed-candidate refusal returns the failed attempt number",
+      "call": {"lifecycle": "runs", "collection": "registration_live"},
+      "expect": {"rows": [{"release": "r1", "attempt": 1, "status": "failed"}]}
+    },
+    {
+      "line": 564,
+      "name": "an identical failed-candidate refusal performs zero writes",
+      "steps": [
+        {"op": "begin", "collection": "registration_live", "release": "r1", "fixture": "candidate_only"}
+      ],
+      "expect": {"candidate_error": "failed"}
+    },
+    {
+      "line": 572,
+      "name": "ordinary prepare creates no replacement attempt for a failed candidate",
+      "call": {"lifecycle": "runs", "collection": "registration_live"},
+      "expect": {"rows": [{"release": "r1", "attempt": 1, "status": "failed"}]}
+    },
+    {
+      "line": 580,
+      "name": "ordinary prepare preserves the failed attempt as terminal evidence",
+      "call": {"lifecycle": "runs", "collection": "registration_live"},
+      "expect": {"rows": [{"release": "r1", "attempt": 1, "status": "failed"}]}
+    },
+    {
+      "line": 669,
+      "name": "an identical completed candidate receives an error decision",
+      "steps": [
+        {"op": "retry", "collection": "registration_live", "release": "r1", "fixture": "one_area"},
+        {"op": "complete", "collection": "registration_live", "release": "r1", "fixture": "one_area"},
+        {"op": "begin", "collection": "registration_live", "release": "r1", "fixture": "candidate_only"}
+      ],
+      "expect": {"candidate_error": "protected"}
+    },
+    {
+      "line": 675,
+      "name": "an identical completed candidate reports its protected state",
+      "steps": [
+        {"op": "begin", "collection": "registration_live", "release": "r1", "fixture": "candidate_only"}
+      ],
+      "expect": {"candidate_error": "protected"}
+    },
+    {
+      "line": 681,
+      "name": "a protected completed candidate exposes no claimable run id",
+      "steps": [
+        {"op": "begin", "collection": "registration_live", "release": "r1", "fixture": "candidate_only"}
+      ],
+      "expect": {"candidate_error": "protected"}
+    },
+    {
+      "line": 687,
+      "name": "an identical completed candidate performs zero writes",
+      "steps": [
+        {"op": "begin", "collection": "registration_live", "release": "r1", "fixture": "candidate_only"}
+      ],
+      "expect": {"candidate_error": "protected"}
+    },
+    {
+      "line": 712,
+      "name": "a changed completed candidate receives an error decision",
+      "steps": [
+        {"op": "begin", "collection": "registration_live", "release": "r1", "fixture": "candidate_only", "note": "changed"}
+      ],
+      "expect": {"candidate_error": "protected"}
+    },
+    {
+      "line": 718,
+      "name": "a changed completed candidate remains protected without reopening it",
+      "steps": [
+        {"op": "begin", "collection": "registration_live", "release": "r1", "fixture": "candidate_only", "note": "changed"}
+      ],
+      "expect": {"candidate_error": "protected"}
+    },
+    {
+      "line": 724,
+      "name": "a changed completed candidate performs zero writes",
+      "steps": [
+        {"op": "begin", "collection": "registration_live", "release": "r1", "fixture": "candidate_only", "note": "changed"}
+      ],
+      "expect": {"candidate_error": "protected"}
+    },
+    {
+      "line": 813,
+      "name": "a published candidate receives an error decision",
+      "steps": [
+        {"op": "complete", "collection": "registration_protected", "release": "r1", "fixture": "protected_area", "publish": true},
+        {"op": "begin", "collection": "registration_protected", "release": "r1", "fixture": "one_area", "note": "changed"}
+      ],
+      "expect": {"candidate_error": "protected"}
+    },
+    {
+      "line": 819,
+      "name": "publication protects a candidate from ordinary registration",
+      "steps": [
+        {"op": "begin", "collection": "registration_protected", "release": "r1", "fixture": "one_area", "note": "changed"}
+      ],
+      "expect": {"candidate_error": "protected"}
+    },
+    {
+      "line": 825,
+      "name": "a protected publication refusal performs zero writes",
+      "steps": [
+        {"op": "begin", "collection": "registration_protected", "release": "r1", "fixture": "one_area", "note": "changed"}
+      ],
+      "expect": {"candidate_error": "protected"}
+    },
+    {
+      "line": 860,
+      "name": "the first collection may register a provider-native source key",
+      "steps": [
+        {"op": "begin", "collection": "registration_source_a", "release": "r1", "fixture": "shared_source"}
+      ],
+      "expect": {"status": "pending"}
+    },
+    {
+      "line": 866,
+      "name": "another collection may independently register the same source key",
+      "steps": [
+        {"op": "begin", "collection": "registration_source_b", "release": "r1", "fixture": "shared_source"}
+      ],
+      "expect": {"status": "pending"}
+    }
+  ]
+}

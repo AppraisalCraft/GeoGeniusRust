@@ -75,10 +75,22 @@ impl Manifest {
         };
         let text = std::fs::read_to_string(path)
             .map_err(|error| refused(Some(path), format!("cannot be read: {error}")))?;
-        Manifest::from_json(&text, providers).map_err(|error| match error {
+        let manifest = Manifest::from_json(&text, providers).map_err(|error| match error {
             Error::Manifest { reason, .. } => refused(Some(path), reason),
             other => other,
-        })
+        })?;
+        let (found, wanted) = (
+            (manifest.collection(), manifest.release()),
+            (collection, release),
+        );
+        if found != wanted {
+            let reason = format!(
+                "it describes {}/{}, not {collection}/{release}",
+                found.0, found.1
+            );
+            return Err(refused(Some(path), reason));
+        }
+        Ok(manifest)
     }
 
     pub fn collection(&self) -> &str {
@@ -386,6 +398,10 @@ fn build_artifact(entry: &Value) -> Checked<Artifact> {
 fn location(map: &Map<String, Value>) -> Checked<(Option<String>, bool)> {
     let url = optional_string(map, "url")?;
     let operator_supplied = boolean(map, "operator_supplied")?.unwrap_or(false);
+    // It would be stored in the registry and in every release file, and printed in errors.
+    if url.as_deref().is_some_and(has_credentials) {
+        return Err("url must not contain a user name or password".into());
+    }
     if url.is_some() == operator_supplied {
         return Err(format!(
             "operator_supplied must be true with no url, or false with a url present; \
@@ -394,6 +410,14 @@ fn location(map: &Map<String, Value>) -> Checked<(Option<String>, bool)> {
         ));
     }
     Ok((url, operator_supplied))
+}
+
+/// As lenient as URL parsers are, which take any slashes, or none, before the host.
+fn has_credentials(url: &str) -> bool {
+    let rest = url.split_once(':').map_or(url, |(_, rest)| rest);
+    let rest = rest.trim_start_matches(|c: char| "/\\".contains(c) || c.is_whitespace());
+    let host = rest.split(['/', '\\', '?', '#']).next();
+    host.is_some_and(|host| host.contains('@'))
 }
 
 fn members(map: &Map<String, Value>) -> Checked<Vec<String>> {

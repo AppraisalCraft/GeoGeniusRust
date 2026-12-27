@@ -341,7 +341,7 @@ fn new_artifact_under_existing_source_release_is_accepted() {
 
 #[test]
 fn same_source_key_in_another_collection_is_independent() {
-    let (_dir, catalog) = catalog();
+    let (dir, catalog) = catalog();
     catalog
         .begin_run(&candidate("demo", "r1", &small()))
         .unwrap();
@@ -350,6 +350,55 @@ fn same_source_key_in_another_collection_is_independent() {
     catalog
         .begin_run(&candidate("second", "r1", &spec))
         .unwrap();
+    assert_eq!(
+        registry::texts(
+            dir.path(),
+            "SELECT collection_key || ' ' || source_key || ' ' || license AS v FROM source_def ORDER BY 1"
+        ),
+        ["demo src public", "second src other"]
+    );
+}
+
+#[test]
+fn run_and_release_keep_the_exact_manifest() {
+    let (dir, catalog) = catalog();
+    let mut wanted = candidate("demo", "r1", &small());
+    // Spacing and key order are the caller's.
+    wanted.manifest_json = "{ \"release\": \"r1\",  \"collection\": \"demo\" }".into();
+    let _guard = catalog.begin_run(&wanted).unwrap();
+    for table in ["import_run", "release"] {
+        assert_eq!(
+            registry::texts(
+                dir.path(),
+                &format!("SELECT manifest || ' ' || manifest_sha256 AS v FROM {table}")
+            ),
+            [format!(
+                "{} {}",
+                wanted.manifest_json, wanted.manifest_sha256
+            )],
+            "{table}"
+        );
+    }
+}
+
+#[test]
+fn an_expected_digest_in_upper_case_is_stored_in_lower_case() {
+    let (dir, catalog) = catalog();
+    let mut spec = small();
+    spec.sources[0].artifacts[0].sha256 = "AA".into();
+    catalog.begin_run(&candidate("demo", "r1", &spec)).unwrap();
+    // The same definition, so the same digest in lower case is no change.
+    catalog
+        .begin_run(&candidate("demo", "r2", &small()))
+        .unwrap();
+    assert_eq!(
+        registry::texts(
+            dir.path(),
+            "SELECT expected_sha256 AS v FROM import_run_artifact
+             UNION ALL SELECT definition ->> 'sha256' FROM artifact_def"
+        ),
+        ["aa", "aa", "aa"]
+    );
 }
 
 #[test]

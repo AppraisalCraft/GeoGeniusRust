@@ -5,7 +5,6 @@ use crate::geom::envelope::geographic_envelope;
 use crate::geom::overlay::near_threshold;
 use crate::geom::wkb::decode;
 use crate::hex::hex;
-use crate::ids::{ReleaseId, RunId};
 use crate::store::conn::open_release_read;
 use crate::writer::ReleaseMeta;
 use diesel::connection::DefaultLoadingMode;
@@ -271,18 +270,20 @@ fn load_rtree(
     Ok(map)
 }
 
-fn read_meta(conn: &mut SqliteConnection) -> Result<ReleaseMeta> {
-    let release_id = ReleaseId::from_str(&meta_value(conn, "release_id")?)
-        .map_err(|error| Error::InvalidArgument(error.to_string()))?;
-    let run_id = RunId::from_str(&meta_value(conn, "run_id")?)
-        .map_err(|error| Error::InvalidArgument(error.to_string()))?;
+pub(crate) fn read_meta(conn: &mut SqliteConnection) -> Result<ReleaseMeta> {
     Ok(ReleaseMeta {
-        release_id,
-        run_id,
+        release_id: meta_id(conn, "release_id")?,
+        run_id: meta_id(conn, "run_id")?,
         collection_key: meta_value(conn, "collection_key")?,
         release_key: meta_value(conn, "release_key")?,
         manifest_sha256: meta_value(conn, "manifest_sha256")?,
     })
+}
+
+fn meta_id<T: FromStr>(conn: &mut SqliteConnection, key: &str) -> Result<T> {
+    let text = meta_value(conn, key)?;
+    text.parse()
+        .map_err(|_| Error::Constraint(format!("the release file's {key} {text:?} is not an id")))
 }
 
 fn meta_value(conn: &mut SqliteConnection, key: &str) -> Result<String> {

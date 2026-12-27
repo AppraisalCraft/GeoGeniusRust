@@ -15,6 +15,10 @@ use sha2::{Digest, Sha256};
 /// The contents of one release.
 #[derive(Clone)]
 pub struct Spec {
+    /// The authority the helpers below give to every area.
+    pub authority: String,
+    /// The collection's policy, on top of each type's own.
+    pub requires_geometry: bool,
     pub authorities: Vec<AuthorityDecl>,
     pub types: Vec<AreaTypeDecl>,
     pub sources: Vec<SourceInput>,
@@ -36,6 +40,8 @@ impl Spec {
             requires_geometry: Some(requires_geometry),
         };
         Spec {
+            authority: "census".into(),
+            requires_geometry: false,
             authorities: vec![AuthorityDecl {
                 key: "census".into(),
                 name: "Census".into(),
@@ -57,22 +63,30 @@ impl Spec {
         }
     }
 
+    fn key(&self, area: &str) -> String {
+        format!("{}:{area}", self.authority)
+    }
+
     pub fn area(&mut self, area_type: &str, code: &str, name: &str) -> &mut AreaInput {
+        self.name(area_type, code, name, NameKind::Official);
+        self.unnamed(area_type, code)
+    }
+
+    pub fn unnamed(&mut self, area_type: &str, code: &str) -> &mut AreaInput {
         self.areas.push(AreaInput {
-            authority_key: "census".into(),
+            authority_key: self.authority.clone(),
             area_type_key: area_type.into(),
             code: code.into(),
             centroid: None,
             attributes: serde_json::Map::new(),
         });
-        self.name(area_type, code, name, NameKind::Official);
         self.areas.last_mut().unwrap()
     }
 
     pub fn shape(&mut self, area_type: &str, code: &str, name: &str, geometry: Geometry<f64>) {
         self.area(area_type, code, name);
         self.boundaries.push(BoundaryInput {
-            area_key: format!("census:{area_type}:{code}"),
+            area_key: self.key(&format!("{area_type}:{code}")),
             geometry,
             source: source_ref(),
             valid_from: None,
@@ -83,7 +97,7 @@ impl Spec {
 
     pub fn name(&mut self, area_type: &str, code: &str, name: &str, kind: NameKind) {
         self.names.push(NameInput {
-            area_key: format!("census:{area_type}:{code}"),
+            area_key: self.key(&format!("{area_type}:{code}")),
             name: name.into(),
             kind,
             locale: None,
@@ -93,23 +107,20 @@ impl Spec {
     /// An asserted relation between two areas given as `type:code`.
     pub fn relate(&mut self, parent: &str, child: &str, relation_type: RelationType) {
         self.asserted.push(AssertedRelation {
-            parent_area_key: format!("census:{parent}"),
-            child_area_key: format!("census:{child}"),
+            parent_area_key: self.key(parent),
+            child_area_key: self.key(child),
             relation_type,
         });
     }
 
     pub fn retire(&mut self, area: &str) {
-        self.retired.push((
-            format!("census:{area}"),
-            "2025-01-01T00:00:00Z".into(),
-            None,
-        ));
+        self.retired
+            .push((self.key(area), "2025-01-01T00:00:00Z".into(), None));
     }
 
     pub fn code(&mut self, area_type: &str, code: &str, code_type: &str, value: &str) {
         self.codes.push(CodeInput {
-            area_key: format!("census:{area_type}:{code}"),
+            area_key: self.key(&format!("{area_type}:{code}")),
             code_type: code_type.into(),
             code_value: value.into(),
         });
@@ -259,7 +270,7 @@ pub fn observe(catalog: &Catalog, guard: &RunGuard, spec: &Spec) -> Result<()> {
 /// Write and finalize the run's release file.
 pub fn write(guard: &RunGuard, spec: &Spec) -> Result<FinalizedRelease> {
     let mut writer = ReleaseWriter::create(&guard.release_path(), &guard.meta())?;
-    writer.declare(&spec.authorities, &spec.types, false)?;
+    writer.declare(&spec.authorities, &spec.types, spec.requires_geometry)?;
     writer.put_sources(&spec.sources)?;
     writer.upsert_areas(&spec.areas)?;
     writer.put_names(&spec.names)?;
@@ -304,13 +315,20 @@ pub fn build(catalog: &Catalog, guard: &RunGuard, spec: &Spec) -> Result<Finaliz
 }
 
 pub fn finish(catalog: &Catalog, guard: &RunGuard, spec: &Spec, publish: bool) -> Finished {
-    let finalized = build(catalog, guard, spec).unwrap();
+    try_finish(catalog, guard, spec, publish).unwrap()
+}
+
+pub fn try_finish(
+    catalog: &Catalog,
+    guard: &RunGuard,
+    spec: &Spec,
+    publish: bool,
+) -> Result<Finished> {
+    let finalized = build(catalog, guard, spec)?;
     if publish {
-        advance_to(catalog, guard, RunStatus::Publishing).unwrap();
+        advance_to(catalog, guard, RunStatus::Publishing)?;
     }
-    catalog
-        .finish_run(guard, finalized, json!({}), publish)
-        .unwrap()
+    catalog.finish_run(guard, finalized, json!({}), publish)
 }
 
 /// A completed release.

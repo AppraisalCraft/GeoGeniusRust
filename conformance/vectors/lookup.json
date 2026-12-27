@@ -1,0 +1,68 @@
+{
+  "source": "test/pgtap/resolution/test_lookup.sql",
+  "setup": [
+    {"op": "complete", "collection": "demo", "release": "r1", "fixture": "two_washingtons", "publish": true}
+  ],
+  "cases": [
+    {
+      "line": 66,
+      "name": "code lookup resolves an area",
+      "call": {"read": "areas_by_code", "code_type": "postal", "code_value": "30309"},
+      "expect": {"keys": ["demo_auth:outer:A"]}
+    },
+    {
+      "line": 72,
+      "name": "code lookups are stamped as code matches",
+      "call": {"read": "areas_by_code", "code_type": "postal", "code_value": "30309"},
+      "expect": {"rows": [{"match_method": "code"}]}
+    },
+    {
+      "line": 78,
+      "name": "an unknown code matches nothing",
+      "call": {"read": "areas_by_code", "code_type": "postal", "code_value": "99999"},
+      "expect": {"count": 0}
+    },
+    {
+      "line": 84,
+      "name": "proximity results carry a distance",
+      "call": {"read": "areas_near", "lon": 0.25, "lat": 0.25, "radius_m": 100000, "limit": 10, "filter": {"types": ["outer"]}},
+      "expect": {"numbers": [{"field": "distance_m", "gte": 0}]}
+    },
+    {
+      "line": 90,
+      "name": "nothing is near a far-away point",
+      "call": {"read": "areas_near", "lon": 50.0, "lat": 50.0, "radius_m": 1000, "limit": 10},
+      "expect": {"count": 0}
+    },
+    {
+      "line": 97,
+      "name": "trigram search finds an area by a name prefix",
+      "call": {"read": "search_areas", "query": "Alph", "limit": 1},
+      "expect": {"keys": ["demo_auth:outer:A"]}
+    },
+    {
+      "line": 103,
+      "name": "an unscoped code lookup returns every area carrying the code",
+      "call": {"read": "areas_by_code", "code_type": "slug", "code_value": "washington", "filter": {"release": {"collection": "demo", "release": "r1"}}},
+      "expect": {"count": 2}
+    },
+    {
+      "line": 111,
+      "name": "scoping to a parent keeps only that parent's descendant",
+      "call": {"read": "areas_by_code", "code_type": "slug", "code_value": "washington", "parent_area_key": "demo_auth:state:PA", "filter": {"release": {"collection": "demo", "release": "r1"}}},
+      "expect": {"keys": ["demo_auth:city:PA-WASH"]}
+    },
+    {
+      "line": 120,
+      "name": "scoping to a different parent selects the other area",
+      "call": {"read": "areas_by_code", "code_type": "slug", "code_value": "washington", "parent_area_key": "demo_auth:state:OH", "filter": {"release": {"collection": "demo", "release": "r1"}}},
+      "expect": {"count": 1}
+    },
+    {
+      "line": 129,
+      "name": "a parent with no descendants carrying the code matches nothing",
+      "call": {"read": "areas_by_code", "code_type": "slug", "code_value": "washington", "parent_area_key": "demo_auth:city:PA-WASH", "filter": {"release": {"collection": "demo", "release": "r1"}}},
+      "expect": {"count": 0}
+    }
+  ]
+}

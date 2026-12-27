@@ -2,9 +2,11 @@ mod support;
 
 use geogenius::Error;
 use geogenius::catalog::{
-    AwaitOutcome, Candidate, CandidateError, Catalog, DEFAULT_WAIT, RunGuard, RunStatus, Wait,
+    AwaitOutcome, Candidate, CandidateError, Catalog, DEFAULT_WAIT, ReleaseSelector, RunGuard,
+    RunStatus, Wait,
 };
 use geogenius::ids::RunId;
+use geogenius::writer::{ArtifactObservation, ArtifactOrigin};
 use serde_json::json;
 use std::path::Path;
 use std::time::{Duration, Instant};
@@ -321,4 +323,203 @@ fn await_returns_each_outcome() {
     ));
     assert_eq!(DEFAULT_WAIT, Duration::from_secs(1800));
     assert_eq!(Wait::default(), Wait::Default);
+}
+
+/// The small release with a second artifact.
+fn with_second_artifact() -> Spec {
+    let mut spec = small();
+    let mut second = spec.sources[0].artifacts[0].clone();
+    second.logical_name = "second".into();
+    second.sha256 = "bb".into();
+    spec.sources[0].artifacts.push(second);
+    spec
+}
+
+#[test]
+fn a_retry_replaces_the_candidate_and_keeps_the_first_attempts_evidence() {
+    let (dir, catalog) = catalog();
+    let root = dir.path();
+    let both = with_second_artifact();
+    let wanted = candidate("demo", "r1", &both);
+    let guard = catalog.begin_run(&wanted).unwrap();
+    advance_to(&catalog, &guard, RunStatus::Downloading).unwrap();
+    observe(&catalog, &guard, &both).unwrap();
+    catalog
+        .advance_run(&guard, RunStatus::Validating, json!({"rows": 2}))
+        .unwrap();
+    // The first attempt's own file declares what the correction then changes.
+    write(&guard, &both).unwrap();
+    catalog.fail_run(&guard, "preserve me").unwrap();
+    let first = *guard.run_id();
+    drop(guard);
+    support::wait_until_free(&catalog.layout().lock_path(&first));
+
+    let mut corrected = small();
+    corrected.authorities[0].name = "Corrected".into();
+    corrected.types[3].rank = 50;
+    let changed = with_note(candidate("demo", "r1", &corrected), "corrected");
+    let second = catalog.retry_run(&first, &changed).unwrap();
+
+    assert_eq!(
+        registry::texts(root, "SELECT manifest AS v FROM release"),
+        std::slice::from_ref(&changed.manifest_json)
+    );
+    assert_eq!(
+        registry::texts(
+            root,
+            "SELECT manifest AS v FROM import_run ORDER BY attempt"
+        ),
+        [wanted.manifest_json, changed.manifest_json]
+    );
+    let run = catalog.run(&first).unwrap().unwrap();
+    assert_eq!(
+        (run.status, run.error.as_deref()),
+        (RunStatus::Failed, Some("preserve me"))
+    );
+    assert_eq!(run.stage_metrics["downloading"], json!({"rows": 2}));
+    let selected = |run_id: &RunId| {
+        registry::texts(
+            root,
+            &format!(
+                "SELECT logical_name || ' ' || ifnull(observed_sha256, 'unseen') AS v
+                 FROM import_run_artifact WHERE run_id = '{run_id}' ORDER BY 1"
+            ),
+        )
+    };
+    assert_eq!(selected(&first), ["second bb", "shapes aa"]);
+    assert_eq!(selected(second.run_id()), ["shapes unseen"]);
+
+    finish(&catalog, &second, &corrected, false);
+    let declared = "SELECT (SELECT name FROM authority) || ' ' || rank AS v
+        FROM area_type WHERE key = 'zip'";
+    assert_eq!(
+        registry::release_texts(&second.release_path(), declared),
+        ["Corrected 50"]
+    );
+    assert_eq!(
+        registry::release_texts(
+            &second.release_path(),
+            "SELECT source_key || ' ' || logical_name AS v FROM artifact
+             JOIN source_release ON source_release.id = source_release_id
+             JOIN source ON source.id = source_id"
+        ),
+        ["src shapes"]
+    );
+}
+
+#[test]
+fn a_database_fault_during_a_retry_restores_everything() {
+    let (dir, catalog) = catalog();
+    let root = dir.path();
+    let first = failed(&catalog, "r1");
+    registry::execute(
+        root,
+        "CREATE TRIGGER fault BEFORE INSERT ON import_run_artifact
+         BEGIN SELECT RAISE(ABORT, 'forced failure'); END;",
+    );
+    let before = (registry::dump(root), registry::listing(root));
+    let corrected = with_note(candidate("demo", "r1", &small()), "corrected");
+    let error = catalog.retry_run(&first, &corrected).unwrap_err();
+    assert!(error.to_string().contains("forced failure"), "{error}");
+    let after = (registry::dump(root), registry::listing(root));
+    assert_eq!(after.0, before.0);
+    // Only the lock file of the attempt that did not come to be may be new.
+    assert!(
+        after
+            .1
+            .iter()
+            .all(|path| before.1.contains(path) || path.extension().is_some_and(|e| e == "lock")),
+        "{after:?}"
+    );
+    assert_eq!(catalog.runs(None).unwrap().len(), 1);
+}
+
+#[test]
+fn a_superseded_attempts_guard_can_write_nothing() {
+    let (dir, catalog) = catalog();
+    let guard = catalog
+        .begin_run(&candidate("demo", "r1", &small()))
+        .unwrap();
+    let finalized = build(&catalog, &guard, &small()).unwrap();
+    catalog.fail_run(&guard, "stopped").unwrap();
+    let second = catalog
+        .retry_run(guard.run_id(), &candidate("demo", "r1", &small()))
+        .unwrap();
+    let before = registry::dump(dir.path());
+    let seen = ArtifactObservation {
+        logical_name: "shapes".into(),
+        sha256: "aa".into(),
+        bytes: 1,
+        origin: ArtifactOrigin::Cached,
+    };
+    assert!(
+        catalog
+            .advance_run(&guard, RunStatus::Downloading, json!({}))
+            .is_err()
+    );
+    assert!(catalog.record_artifact(&guard, &seen).is_err());
+    assert!(catalog.set_progress(&guard, &json!({})).is_err());
+    assert!(
+        catalog
+            .finish_run(&guard, finalized, json!({}), false)
+            .is_err()
+    );
+    assert_eq!(registry::dump(dir.path()), before);
+    finish(&catalog, &second, &small(), true);
+}
+
+#[test]
+fn release_artifacts_show_only_what_the_completed_attempt_observed() {
+    let (_dir, catalog) = catalog();
+    let mut spec = with_second_artifact();
+    spec.sources[0].artifacts[1].required = false;
+    let guard = catalog.begin_run(&candidate("demo", "r1", &spec)).unwrap();
+    advance_to(&catalog, &guard, RunStatus::Downloading).unwrap();
+    observe(&catalog, &guard, &spec).unwrap();
+    catalog.fail_run(&guard, "stopped").unwrap();
+    let second = catalog
+        .retry_run(guard.run_id(), &candidate("demo", "r1", &spec))
+        .unwrap();
+    advance_to(&catalog, &second, RunStatus::Downloading).unwrap();
+    observe(&catalog, &second, &small()).unwrap();
+    advance_to(&catalog, &second, RunStatus::Verifying).unwrap();
+    let finalized = write(&second, &spec).unwrap();
+    catalog
+        .finish_run(&second, finalized, json!({}), false)
+        .unwrap();
+    let selector = ReleaseSelector::Release(*second.release_id());
+    let observed: Vec<_> = catalog
+        .release_artifacts(&selector)
+        .unwrap()
+        .into_iter()
+        .map(|artifact| (artifact.logical_name, artifact.observed_sha256))
+        .collect();
+    assert_eq!(
+        observed,
+        [
+            ("second".to_string(), None),
+            ("shapes".to_string(), Some("aa".to_string()))
+        ]
+    );
+}
+
+/// `test_ingestion_writes.sql:322`.
+#[test]
+fn release_artifacts_do_not_show_what_an_unfinished_run_observed() {
+    let (_dir, catalog) = catalog();
+    let guard = catalog
+        .begin_run(&candidate("demo", "r1", &small()))
+        .unwrap();
+    advance_to(&catalog, &guard, RunStatus::Downloading).unwrap();
+    observe(&catalog, &guard, &small()).unwrap();
+    let artifacts = catalog
+        .release_artifacts(&ReleaseSelector::Release(*guard.release_id()))
+        .unwrap();
+    assert_eq!(artifacts.len(), 1);
+    let artifact = &artifacts[0];
+    assert_eq!(
+        (&artifact.observed_sha256, artifact.observed_bytes),
+        (&None, None)
+    );
+    assert!(artifact.validated_at.is_none() && artifact.origin.is_none());
 }

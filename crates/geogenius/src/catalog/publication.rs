@@ -1,7 +1,7 @@
 //! Releases: which exist, which is published, and which are kept.
 
 use super::runs::{RunStatus, check_meta, parse_id, require_observations};
-use super::{Catalog, invalid};
+use super::{Catalog, display_all, invalid};
 use crate::error::{Error, Result};
 use crate::ids::{ReleaseId, RunId};
 use crate::test_hooks::crash_point;
@@ -9,10 +9,12 @@ use crate::verify::inspect_release;
 use crate::writer::{ReleaseMeta, stored_time, utc_now};
 use diesel::prelude::*;
 use diesel::sql_types::{BigInt, Nullable, Text};
+use serde::Serialize;
 use std::path::PathBuf;
 
 /// What the registry knows about a release.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[non_exhaustive]
 pub struct ReleaseInfo {
     pub id: ReleaseId,
     pub collection_key: String,
@@ -30,7 +32,8 @@ pub struct ReleaseInfo {
 }
 
 /// What publishing did, or would do.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[non_exhaustive]
 pub struct PublishOutcome {
     pub release: ReleaseInfo,
     /// The release it replaced.
@@ -40,18 +43,22 @@ pub struct PublishOutcome {
 }
 
 /// What rolling back did, or would do.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[non_exhaustive]
 pub struct RollbackOutcome {
     pub now: ReleaseInfo,
     pub was: ReleaseInfo,
 }
 
 /// What retention did.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+#[non_exhaustive]
 pub struct RetireOutcome {
     pub retired: Vec<ReleaseInfo>,
+    #[serde(serialize_with = "display_all")]
     pub files_deleted: Vec<PathBuf>,
     /// Still being read. `Catalog::gc` removes them later.
+    #[serde(serialize_with = "display_all")]
     pub files_deferred: Vec<PathBuf>,
 }
 
@@ -104,24 +111,12 @@ impl Catalog {
         let pin = self.pin_release(release_id)?;
         let info = pin.info();
         let run_id = info.readable()?;
-        let manifest_sha256 = self.read(|conn| {
-            require_observations(conn, &run_id)?;
-            Ok(super::runs::load_run(conn, &run_id)?.manifest_sha256)
-        })?;
+        self.read(|conn| require_observations(conn, &run_id))?;
         let summary = inspect_release(pin.path())?;
         if !summary.report.ok {
             return Err(Error::Verification(summary.report.failures));
         }
-        check_meta(
-            &summary.meta,
-            &ReleaseMeta {
-                release_id: info.id,
-                run_id,
-                collection_key: info.collection_key.clone(),
-                release_key: info.release_key.clone(),
-                manifest_sha256,
-            },
-        )?;
+        check_meta(&summary.meta, &self.expected_meta(info)?)?;
         if Some(&summary.structural_digest) != info.structural_digest.as_ref() {
             return Err(Error::Constraint(format!(
                 "the file of release {release_id} has changed since it was completed"
@@ -130,10 +125,18 @@ impl Catalog {
         Ok(pin)
     }
 
-    /// Serve the previously published release again.
+    /// Serve the previously published release again, after the checks that `publish` makes.
     pub fn rollback(&self, collection: &str) -> Result<RollbackOutcome> {
+        self.writable()?;
+        let planned = self.read(|conn| rollback_outcome(conn, collection))?;
+        let _pin = self.check_publishable(&planned.now.id)?;
         self.write(|conn| {
             let outcome = rollback_outcome(conn, collection)?;
+            if outcome.now.id != planned.now.id {
+                return Err(Error::Constraint(format!(
+                    "another release of {collection} was published meanwhile; nothing was changed"
+                )));
+            }
             move_pointer(
                 conn,
                 collection,
@@ -145,12 +148,28 @@ impl Catalog {
         })
     }
 
+    /// Check the previous release as `rollback` does and say what it would do.
     pub fn plan_rollback(&self, collection: &str) -> Result<RollbackOutcome> {
-        self.read(|conn| rollback_outcome(conn, collection))
+        let planned = self.read(|conn| rollback_outcome(conn, collection))?;
+        self.check_publishable(&planned.now.id)?;
+        Ok(planned)
     }
 
-    /// Keep the published release and the `keep - 1` newest others; retire the rest and
-    /// delete their files. Their registry rows and history stay.
+    /// What the file of a completed release has to say about itself.
+    pub(super) fn expected_meta(&self, info: &ReleaseInfo) -> Result<ReleaseMeta> {
+        let run_id = info.readable()?;
+        let run = self.read(|conn| super::runs::load_run(conn, &run_id))?;
+        Ok(ReleaseMeta {
+            release_id: info.id,
+            run_id,
+            collection_key: info.collection_key.clone(),
+            release_key: info.release_key.clone(),
+            manifest_sha256: run.manifest_sha256,
+        })
+    }
+
+    /// Keep `keep` releases: the published one, if there is one, and the newest others. Retire
+    /// the rest and delete their files. Their registry rows and history stay.
     pub fn retire_releases(&self, collection: &str, keep: u32) -> Result<RetireOutcome> {
         let mut retired = self.write(|conn| {
             let releases = to_retire(conn, collection, keep)?;
@@ -237,6 +256,20 @@ impl Catalog {
         Ok(rows.into_iter().map(|row| row.collection_key).collect())
     }
 
+    /// Every release that has a file, by collection and newest first.
+    pub(super) fn readable_releases(&self) -> Result<Vec<ReleaseInfo>> {
+        self.read(|conn| {
+            diesel::sql_query(
+                "SELECT * FROM release WHERE status = 'completed' AND retired_at IS NULL
+                 ORDER BY collection_key, created_at DESC, id DESC",
+            )
+            .load::<ReleaseRow>(conn)?
+            .into_iter()
+            .map(ReleaseInfo::try_from)
+            .collect()
+        })
+    }
+
     pub fn release(&self, collection: &str, release_key: &str) -> Result<Option<ReleaseInfo>> {
         self.read(|conn| find_release(conn, collection, release_key))
     }
@@ -287,6 +320,22 @@ fn rollback_outcome(conn: &mut SqliteConnection, collection: &str) -> Result<Rol
     }
 }
 
+pub(super) fn all_published(
+    conn: &mut SqliteConnection,
+    collection: Option<&str>,
+) -> Result<Vec<ReleaseInfo>> {
+    diesel::sql_query(
+        "SELECT release.* FROM publication JOIN release ON release.id = publication.release_id
+         WHERE publication.collection_key = ifnull(?, publication.collection_key)
+         ORDER BY publication.collection_key",
+    )
+    .bind::<Nullable<Text>, _>(collection)
+    .load::<ReleaseRow>(conn)?
+    .into_iter()
+    .map(ReleaseInfo::try_from)
+    .collect()
+}
+
 fn to_retire(conn: &mut SqliteConnection, collection: &str, keep: u32) -> Result<Vec<ReleaseInfo>> {
     if keep < 1 {
         return Err(invalid("keep must be at least 1"));
@@ -296,10 +345,11 @@ fn to_retire(conn: &mut SqliteConnection, collection: &str, keep: u32) -> Result
         "SELECT * FROM release
          WHERE collection_key = ?1 AND status = 'completed' AND retired_at IS NULL
            AND id NOT IN (SELECT release_id FROM publication WHERE collection_key = ?1)
-         ORDER BY completed_at DESC, id DESC LIMIT -1 OFFSET ?2",
+         ORDER BY completed_at DESC, id DESC LIMIT -1
+         OFFSET ?2 - (SELECT count(*) FROM publication WHERE collection_key = ?1)",
     )
     .bind::<Text, _>(collection)
-    .bind::<BigInt, _>(i64::from(keep) - 1)
+    .bind::<BigInt, _>(i64::from(keep))
     .load::<ReleaseRow>(conn)?
     .into_iter()
     .map(ReleaseInfo::try_from)

@@ -4,6 +4,9 @@ on:
   push:
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   test:
     strategy:
@@ -19,6 +22,10 @@ jobs:
       - uses: dtolnay/rust-toolchain@1.97.0
       - run: cargo test --workspace
       - run: cargo test -p geogenius --features test-support
+      # Alone, without the features that other crates and their tests turn on.
+      - run: cargo test -p geogenius-cli
+      - run: cargo check -p geogenius-us-providers
+      - run: cargo check -p geogenius --no-default-features --features bundled
 
   crash:
     strategy:
@@ -141,3 +148,6 @@ jobs:
           components: rustfmt, clippy
       - run: cargo fmt --check
       - run: cargo clippy --workspace --all-targets --all-features -- -D warnings
+      - run: cargo doc --workspace --no-deps --all-features
+        env:
+          RUSTDOCFLAGS: -D warnings

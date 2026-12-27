@@ -1,7 +1,7 @@
 mod support;
 
 use geogenius::Error;
-use geogenius::catalog::{Catalog, ReleaseSelector, RunStatus};
+use geogenius::catalog::{Catalog, CheckReport, ReleaseSelector, RunStatus};
 use geogenius::ids::RunId;
 use geogenius::writer::{ArtifactObservation, ArtifactOrigin};
 use serde_json::json;
@@ -159,4 +159,67 @@ fn open_never_deletes() {
     let catalog = Catalog::open(dir.path()).unwrap();
     assert_eq!(registry::listing(dir.path()), before);
     assert_eq!(catalog.plan_gc().unwrap().release_files.len(), 2);
+}
+
+#[test]
+fn check_finds_a_release_file_that_is_another_ones() {
+    let (_dir, catalog) = catalog();
+    let r1 = complete(&catalog, "demo", "r1", &small(), true);
+    let r2 = complete(&catalog, "demo", "r2", &small(), true);
+    let report = catalog.check().unwrap();
+    let ok = |report: &CheckReport| -> Vec<_> {
+        let releases = report.releases_ok.iter();
+        releases.map(|r| r.release_key.clone()).collect()
+    };
+    assert_eq!(ok(&report), ["r2", "r1"]);
+    assert!(report.problems.is_empty());
+
+    let path = |run_id| catalog.layout().data_path(run_id);
+    std::fs::copy(path(&r1.run_id), path(&r2.run_id)).unwrap();
+    let report = catalog.check().unwrap();
+    assert_eq!(ok(&report), ["r1"]);
+    let expected = format!(
+        "release demo/r2: the release file names run {}, expected {}",
+        r1.run_id, r2.run_id
+    );
+    assert_eq!(report.problems, [expected]);
+}
+
+#[test]
+fn check_needs_a_catalog_that_can_be_changed() {
+    let (dir, _catalog) = catalog();
+    let looked_at = Catalog::inspect(dir.path()).unwrap();
+    assert!(matches!(looked_at.check(), Err(Error::ReadOnly)));
+}
+
+#[test]
+fn check_and_publish_say_what_is_wrong_with_a_files_identity() {
+    let (_dir, catalog) = catalog();
+    let done = complete(&catalog, "demo", "r1", &small(), false);
+    let file = catalog.layout().data_path(&done.run_id);
+    for (key, value, wrong) in [
+        (
+            "manifest_sha256",
+            "other",
+            "the release file names manifest sha256 other, expected ",
+        ),
+        (
+            "run_id",
+            "broken",
+            "the release file's run_id \"broken\" is not an id",
+        ),
+    ] {
+        registry::execute_file(
+            &file,
+            &format!("UPDATE meta SET value = '{value}' WHERE key = '{key}'"),
+        );
+        let problems = catalog.check().unwrap().problems;
+        assert_eq!(problems.len(), 1);
+        assert!(
+            problems[0].starts_with(&format!("release demo/r1: {wrong}")),
+            "{problems:?}"
+        );
+        let error = catalog.publish(&done.release_id).unwrap_err();
+        assert!(matches!(error, Error::Constraint(_)), "{error:?}");
+    }
 }

@@ -269,7 +269,7 @@ Spec 11.2. Ports the flow of `EX/lib/geo_genius/pipeline/artifacts.ex`.
 - [x] **Step 4: Run.** PASS. **[CI]** `parsers_read_only_the_private_copy` and `add_never_replaces_an_existing_object` on Windows.
 - [x] **Step 5: Checkpoint.** Suggested message: `feat: Resolve artifacts into verified private copies`.
 
-Done except **[CI]**, which waits for the next push.
+**[CI]** passed in https://github.com/AppraisalCraft/GeoGeniusRust/actions/runs/52014613886.
 
 ---
 
@@ -323,7 +323,7 @@ Spec 11.2. Ports `EX/lib/geo_genius/downloaders/req.ex`; expectations from `EX/t
 - [x] **Step 5: Run.** PASS. **Stop and report** if `tls_backend_native()` or `tls_backend_rustls()` does not exist or the native-only tree still contains `aws-lc`; say what the tree shows.
 - [x] **Step 6: Checkpoint.** Suggested message: `feat: Download artifacts with byte cap, polite retry and no redirects`.
 
-As built: a small scripted server in `tests/download.rs` serves every case, so `wiremock` was not added, and the client needs no `stream` feature. Backoff times are checked in a unit test, because a paused tokio clock would also run out the client's own timeouts. An ignored test fetches from example.com and census.gov with whichever TLS is built. Done except **[CI]**, which waits for the next push.
+As built: a small scripted server in `tests/download.rs` serves every case, so `wiremock` was not added, and the client needs no `stream` feature. Backoff times are checked in a unit test, because a paused tokio clock would also run out the client's own timeouts. An ignored test fetches from example.com and census.gov with whichever TLS is built. **[CI]** passed in https://github.com/AppraisalCraft/GeoGeniusRust/actions/runs/52014613886.
 
 ---
 
@@ -498,7 +498,7 @@ const NAD83_PRJ: &str = r#"GEOGCS["GCS_North_American_1983",DATUM["D_North_Ameri
 
 As built: `src/provider/shapefile/{archive,table,rings,ogr2ogr}.rs` hold the parts. The `shapefile` crate's reader trusts the size a record states, so each 8-byte record header is read here and only the content is handed to the crate, after its ring and point counts are checked. The shapes are counted from those headers too, so all four counts are compared before the first row. The `dbase` crate reads type F as `f32` and does not give a column's decimals, so the header of the extracted copy is changed to call numbers and dates text, and `table.rs` reads their text. Column types other than C, N, F, D and L are refused by name, as are shapes other than polygons. An encoding that is not known is read as long as the text is ASCII. ISO-8859-1 is read as its superset Windows-1252. Rings without area are left out.
 
-Measured in a release build: 34,000 polygons of 2,000 vertices (1.1 GB) were staged with resident memory level to within 150 KiB; a 100,000-vertex exterior with 1,250 holes and 1,250 islands takes 0.8 s to assemble. The ignored test `native_reader_agrees_with_ogr2ogr` passed with GDAL installed here; the one difference is that GDAL gives a blank logical value as false, and this reader gives null. Done except **[CI]**.
+Measured in a release build: 34,000 polygons of 2,000 vertices (1.1 GB) were staged with resident memory level to within 150 KiB; a 100,000-vertex exterior with 1,250 holes and 1,250 islands takes 0.8 s to assemble. The ignored test `native_reader_agrees_with_ogr2ogr` passed with GDAL installed here; the one difference is that GDAL gives a blank logical value as false, and this reader gives null. **[CI]** passed in https://github.com/AppraisalCraft/GeoGeniusRust/actions/runs/52014613886.
 
 ---
 
@@ -811,7 +811,7 @@ Spec 7.4, 7.6.
 - [x] **Step 4: Run.** PASS locally. **[CI]** the whole file on Windows and macOS.
 - [x] **Step 5: Checkpoint.** Suggested message: `test: Prove imports survive kills and competing processes`.
 
-As built: no defect was found. `hard_kill_at_random_times` became `hard_kill_at_many_times`: its 20 delays are spread evenly over the time an import takes, which covers it better than chance. Locally all pass; **[CI]** waits for the next push.
+As built: no defect was found. `hard_kill_at_random_times` became `hard_kill_at_many_times`: its 20 delays are spread evenly over the time an import takes, which covers it better than chance. All pass locally, and on Windows, Linux and macOS in https://github.com/AppraisalCraft/GeoGeniusRust/actions/runs/52014613886.
 
 ---
 

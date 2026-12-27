@@ -1,9 +1,10 @@
 use diesel::prelude::*;
+use geogenius::geom::overlay::RelationType;
 use geogenius::ids::{ReleaseId, RunId};
 use geogenius::trigram::trigrams;
 use geogenius::writer::{
-    AreaInput, AreaTypeDecl, ArtifactInput, AuthorityDecl, CodeInput, NameInput, NameKind,
-    ReleaseMeta, ReleaseWriter, SourceInput,
+    AreaInput, AreaTypeDecl, ArtifactInput, AssertedRelation, AuthorityDecl, CodeInput, NameInput,
+    NameKind, ReleaseMeta, ReleaseWriter, SourceInput,
 };
 use std::path::{Path, PathBuf};
 use tempfile::TempDir;
@@ -790,4 +791,100 @@ fn built_at_is_utc_with_microseconds() {
     assert_eq!(row.value.len(), "2026-01-02T03:04:05.000006Z".len());
     assert!(row.value.ends_with('Z'));
     assert!(row.age_seconds.abs() < 60.0, "{}", row.value);
+}
+
+#[test]
+fn code_for_unknown_area_names_the_key() {
+    let dir = TempDir::new().unwrap();
+    let (mut writer, _) = open_writer(&dir);
+    declare(&mut writer);
+    let err = writer
+        .put_codes(&[CodeInput {
+            area_key: "acme:county:missing".into(),
+            code_type: "fips".into(),
+            code_value: "1".into(),
+        }])
+        .unwrap_err()
+        .to_string();
+    assert!(err.contains("area key acme:county:missing"), "{err}");
+}
+
+#[test]
+fn one_batch_leaves_the_same_rows_as_single_writes() {
+    let areas = [
+        area("A", Some((1.0, 1.0)), serde_json::json!({"pass": 1})),
+        area("B", Some((2.0, 2.0)), serde_json::json!({"pass": 1})),
+        area("A", Some((9.0, 9.0)), serde_json::json!({"pass": 2})),
+        area("C", None, serde_json::json!({})),
+    ];
+    let names = [
+        ("A", "Alpha"),
+        ("A", "Alpha"),
+        ("A", "Aardvark"),
+        ("B", "Bravo"),
+        ("C", "Charlie"),
+    ]
+    .map(|(code, name)| NameInput {
+        area_key: format!("acme:county:{code}"),
+        name: name.into(),
+        kind: NameKind::Official,
+        locale: None,
+    });
+    let codes = [("A", "01"), ("A", "01"), ("B", "01001")].map(|(code, value)| CodeInput {
+        area_key: format!("acme:county:{code}"),
+        code_type: "fips".into(),
+        code_value: value.into(),
+    });
+    let relations = [
+        (RelationType::Overlaps, "B"),
+        (RelationType::Contains, "B"),
+        (RelationType::Overlaps, "C"),
+    ]
+    .map(|(relation_type, child)| AssertedRelation {
+        parent_area_key: "acme:county:A".into(),
+        child_area_key: format!("acme:county:{child}"),
+        relation_type,
+    });
+    let rows = |size: usize| {
+        let dir = TempDir::new().unwrap();
+        let (mut writer, _) = open_writer(&dir);
+        declare(&mut writer);
+        for part in areas.chunks(size) {
+            writer.upsert_areas(part).unwrap();
+        }
+        for part in names.chunks(size) {
+            writer.put_names(part).unwrap();
+        }
+        for part in codes.chunks(size) {
+            writer.put_codes(part).unwrap();
+        }
+        for part in relations.chunks(size) {
+            writer.put_asserted_relations(part).unwrap();
+        }
+        let conn = writer.connection();
+        [
+            "SELECT group_concat(v, ' ') AS v FROM (SELECT code || '=' || official_name || '@' ||
+                ifnull(centroid_lon, '-') || attributes AS v FROM area ORDER BY code)",
+            "SELECT group_concat(v, ' ') AS v FROM (SELECT code || '=' || name || '/' || kind AS v
+                FROM area_name JOIN area ON area.id = area_id ORDER BY v)",
+            "SELECT group_concat(v, ' ') AS v FROM (SELECT code || '=' || code_type || '/' ||
+                code_value AS v FROM area_code JOIN area ON area.id = area_id ORDER BY v)",
+            "SELECT group_concat(v, ' ') AS v FROM (SELECT parent.code || '>' || child.code || '=' ||
+                relation_type AS v FROM relation
+                JOIN area AS parent ON parent.id = parent_area_id
+                JOIN area AS child ON child.id = child_area_id ORDER BY v)",
+        ]
+        .map(|sql| scalar_text(conn, sql))
+    };
+    let batched = rows(10);
+    assert_eq!(
+        batched,
+        [
+            r#"A=Aardvark@9.0{"pass":2} B=Bravo@2.0{"pass":1} C=Charlie@-{}"#,
+            "A=Aardvark/official A=Alpha/official B=Bravo/official C=Charlie/official",
+            "A=fips/01 B=fips/01001",
+            "A>B=contains A>C=overlaps",
+        ]
+    );
+    assert_eq!(rows(1), batched);
 }

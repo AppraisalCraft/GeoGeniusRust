@@ -1,0 +1,818 @@
+test/pgtap/catalog/test_identity.sql	5	not-ported checks that a Postgres table, column, view, function or index is installed
+test/pgtap/catalog/test_identity.sql	6	not-ported checks that a Postgres table, column, view, function or index is installed
+test/pgtap/catalog/test_identity.sql	7	not-ported checks that a Postgres table, column, view, function or index is installed
+test/pgtap/catalog/test_identity.sql	8	not-ported checks that a Postgres table, column, view, function or index is installed
+test/pgtap/catalog/test_identity.sql	9	not-ported checks that a Postgres table, column, view, function or index is installed
+test/pgtap/catalog/test_identity.sql	10	not-ported checks that a Postgres table, column, view, function or index is installed
+test/pgtap/catalog/test_identity.sql	28	vector
+test/pgtap/catalog/test_identity.sql	34	vector
+test/pgtap/catalog/test_identity.sql	41	vector
+test/pgtap/catalog/test_identity.sql	53	rust-test retire_area_sets_fields_and_refuses_self_successor
+test/pgtap/catalog/test_identity.sql	60	rust-test release_ddl_enforces_constraints
+test/pgtap/catalog/test_identity.sql	74	vector
+test/pgtap/catalog/test_identity.sql	80	not-ported a name's kind is a Rust enum, so no other kind can be written
+test/pgtap/catalog/test_identity.sql	88	rust-test codes_are_idempotent_and_indexed
+test/pgtap/catalog/test_identity.sql	89	rust-test search_uses_the_trigram_table
+test/pgtap/catalog/test_metadata_only.sql	36	rust-test each_release_keeps_its_own_declarations
+test/pgtap/catalog/test_metadata_only.sql	91	rust-test one_batch_leaves_the_same_rows_as_single_writes
+test/pgtap/catalog/test_metadata_only.sql	99	rust-test asserted_relation_has_no_measurements
+test/pgtap/catalog/test_metadata_only.sql	107	rust-test self_relation_is_refused
+test/pgtap/catalog/test_metadata_only.sql	120	rust-test release_ddl_enforces_constraints
+test/pgtap/catalog/test_metadata_only.sql	139	rust-test relation_to_unknown_area_names_the_key
+test/pgtap/catalog/test_metadata_only.sql	153	rust-test relation_to_unknown_area_names_the_key
+test/pgtap/catalog/test_metadata_only.sql	176	rust-test a_release_without_boundaries_answers_every_read_that_needs_none
+test/pgtap/catalog/test_metadata_only.sql	183	rust-test a_release_without_boundaries_answers_every_read_that_needs_none
+test/pgtap/catalog/test_metadata_only.sql	191	rust-test a_release_without_boundaries_answers_every_read_that_needs_none
+test/pgtap/catalog/test_metadata_only.sql	208	rust-test a_release_without_boundaries_answers_every_read_that_needs_none
+test/pgtap/catalog/test_metadata_only.sql	215	rust-test a_release_without_boundaries_answers_every_read_that_needs_none
+test/pgtap/catalog/test_metadata_only.sql	223	rust-test a_release_without_boundaries_answers_every_read_that_needs_none
+test/pgtap/catalog/test_metadata_only.sql	232	rust-test a_release_without_boundaries_answers_every_read_that_needs_none
+test/pgtap/catalog/test_metadata_only.sql	241	rust-test a_release_without_boundaries_answers_every_read_that_needs_none
+test/pgtap/catalog/test_metadata_only.sql	249	rust-test a_release_without_boundaries_answers_every_read_that_needs_none
+test/pgtap/catalog/test_metadata_only.sql	258	rust-test a_release_without_boundaries_answers_every_read_that_needs_none
+test/pgtap/catalog/test_metadata_only.sql	265	rust-test a_release_without_boundaries_answers_every_read_that_needs_none
+test/pgtap/catalog/test_metadata_only.sql	320	rust-test geometry_is_required_by_collection_or_by_type
+test/pgtap/catalog/test_metadata_only.sql	332	rust-test verification_failure_fails_the_run_with_the_report
+test/pgtap/catalog/test_metadata_only.sql	401	rust-test only_types_that_require_a_boundary_must_have_one
+test/pgtap/catalog/test_metadata_only.sql	420	rust-test only_types_that_require_a_boundary_must_have_one
+test/pgtap/catalog/test_official_name.sql	40	vector
+test/pgtap/catalog/test_official_name.sql	53	vector
+test/pgtap/catalog/test_official_name.sql	66	vector
+test/pgtap/catalog/test_official_name.sql	79	vector
+test/pgtap/catalog/test_official_name.sql	100	vector
+test/pgtap/catalog/test_official_name.sql	134	vector
+test/pgtap/catalog/test_official_name.sql	147	vector
+test/pgtap/catalog/test_official_name.sql	155	vector
+test/pgtap/catalog/test_official_name.sql	163	vector
+test/pgtap/catalog/test_partition_index_propagation.sql	49	not-ported partitions: every release is a file of its own
+test/pgtap/catalog/test_partition_index_propagation.sql	55	not-ported partitions: every release is a file of its own
+test/pgtap/catalog/test_partition_index_propagation.sql	61	not-ported partitions: every release is a file of its own
+test/pgtap/catalog/test_partition_index_propagation.sql	75	not-ported partitions: every release is a file of its own
+test/pgtap/catalog/test_partition_index_propagation.sql	86	not-ported Postgres index choice: attributes are JSON text and the release schema is fixed
+test/pgtap/catalog/test_release_schema.sql	5	not-ported checks that a Postgres table, column, view, function or index is installed
+test/pgtap/catalog/test_release_schema.sql	6	not-ported checks that a Postgres table, column, view, function or index is installed
+test/pgtap/catalog/test_release_schema.sql	7	not-ported checks that a Postgres table, column, view, function or index is installed
+test/pgtap/catalog/test_release_schema.sql	8	not-ported checks that a Postgres table, column, view, function or index is installed
+test/pgtap/catalog/test_release_schema.sql	9	not-ported checks that a Postgres table, column, view, function or index is installed
+test/pgtap/catalog/test_release_schema.sql	10	not-ported checks that a Postgres table, column, view, function or index is installed
+test/pgtap/catalog/test_release_schema.sql	11	not-ported checks that a Postgres table, column, view, function or index is installed
+test/pgtap/catalog/test_release_schema.sql	18	rust-test publish_requires_completed_and_not_retired
+test/pgtap/catalog/test_release_schema.sql	38	rust-test publish_reports_previous_and_event_sequence_increases
+test/pgtap/catalog/test_release_schema.sql	44	rust-test fail_of_a_completed_run_is_an_error
+test/pgtap/catalog/test_release_schema.sql	51	rust-test sha256_must_be_64_lower_hex
+test/pgtap/catalog/test_release_schema.sql	60	rust-test statuses_round_trip_as_text
+test/pgtap/catalog/test_release_schema.sql	71	rust-test same_source_key_in_another_collection_is_independent
+test/pgtap/catalog/test_release_schema.sql	94	rust-test retire_clears_previous_when_it_was_retired
+test/pgtap/catalog/test_spatial_tables.sql	5	not-ported checks that a Postgres table, column, view, function or index is installed
+test/pgtap/catalog/test_spatial_tables.sql	6	not-ported checks that a Postgres table, column, view, function or index is installed
+test/pgtap/catalog/test_spatial_tables.sql	7	not-ported checks that a Postgres table, column, view, function or index is installed
+test/pgtap/catalog/test_spatial_tables.sql	8	not-ported checks that a Postgres table, column, view, function or index is installed
+test/pgtap/catalog/test_spatial_tables.sql	10	not-ported partitions: every release is a file of its own
+test/pgtap/catalog/test_spatial_tables.sql	18	not-ported checks that a Postgres table, column, view, function or index is installed
+test/pgtap/catalog/test_spatial_tables.sql	19	not-ported checks that a Postgres table, column, view, function or index is installed
+test/pgtap/catalog/test_spatial_tables.sql	20	not-ported checks that a Postgres table, column, view, function or index is installed
+test/pgtap/catalog/test_spatial_tables.sql	38	not-ported partitions: every release is a file of its own
+test/pgtap/catalog/test_spatial_tables.sql	51	not-ported partitions: every release is a file of its own
+test/pgtap/catalog/test_spatial_tables.sql	62	not-ported partitions: every release is a file of its own
+test/pgtap/import/test_attempt_execution.sql	52	not-ported checks that a Postgres table, column, view, function or index is installed
+test/pgtap/import/test_attempt_execution.sql	57	not-ported checks that a Postgres table, column, view, function or index is installed
+test/pgtap/import/test_attempt_execution.sql	62	not-ported checks that a Postgres table, column, view, function or index is installed
+test/pgtap/import/test_attempt_execution.sql	67	not-ported checks that a Postgres table, column, view, function or index is installed
+test/pgtap/import/test_attempt_execution.sql	73	not-ported no separate executor claim: begin_run returns the guard that holds the lock
+test/pgtap/import/test_attempt_execution.sql	81	not-ported no separate executor claim: begin_run returns the guard that holds the lock
+test/pgtap/import/test_attempt_execution.sql	91	not-ported checks that a Postgres table, column, view, function or index is installed
+test/pgtap/import/test_attempt_execution.sql	96	not-ported no separate executor claim: begin_run returns the guard that holds the lock
+test/pgtap/import/test_attempt_execution.sql	110	not-ported no separate executor claim: begin_run returns the guard that holds the lock
+test/pgtap/import/test_attempt_execution.sql	116	not-ported no separate executor claim: begin_run returns the guard that holds the lock
+test/pgtap/import/test_attempt_execution.sql	122	rust-test live_import_is_refused_while_lock_held
+test/pgtap/import/test_attempt_execution.sql	131	rust-test live_import_is_refused_while_lock_held
+test/pgtap/import/test_attempt_execution.sql	151	not-ported no separate executor claim: begin_run returns the guard that holds the lock
+test/pgtap/import/test_attempt_execution.sql	161	not-ported no separate executor claim: begin_run returns the guard that holds the lock
+test/pgtap/import/test_attempt_execution.sql	170	not-ported no separate executor claim: begin_run returns the guard that holds the lock
+test/pgtap/import/test_attempt_execution.sql	221	not-ported no separate executor claim: begin_run returns the guard that holds the lock
+test/pgtap/import/test_attempt_execution.sql	247	not-ported no separate executor claim: begin_run returns the guard that holds the lock
+test/pgtap/import/test_attempt_execution.sql	268	rust-test publish_requires_completed_and_not_retired
+test/pgtap/import/test_attempt_execution.sql	277	rust-test publish_requires_completed_and_not_retired
+test/pgtap/import/test_attempt_execution.sql	296	not-ported a finished file has no writer: finalize consumes it, and every reader opens it read-only
+test/pgtap/import/test_attempt_execution.sql	306	not-ported a finished file has no writer: finalize consumes it, and every reader opens it read-only
+test/pgtap/import/test_attempt_execution.sql	318	not-ported staging does not go through the catalog, so a completed release cannot be staged into
+test/pgtap/import/test_attempt_execution.sql	328	not-ported staging does not go through the catalog, so a completed release cannot be staged into
+test/pgtap/import/test_attempt_fencing.sql	222	not-ported checks that a Postgres table, column, view, function or index is installed
+test/pgtap/import/test_attempt_fencing.sql	250	rust-test fail_is_recorded_and_is_a_no_op_on_a_failed_run
+test/pgtap/import/test_attempt_fencing.sql	258	rust-test fail_is_recorded_and_is_a_no_op_on_a_failed_run
+test/pgtap/import/test_attempt_fencing.sql	275	rust-test observation_rules
+test/pgtap/import/test_attempt_fencing.sql	288	rust-test observation_rules
+test/pgtap/import/test_attempt_fencing.sql	299	rust-test observation_rules
+test/pgtap/import/test_attempt_fencing.sql	316	not-ported leases and heartbeats: a run is live while its importer holds an OS file lock
+test/pgtap/import/test_attempt_fencing.sql	327	not-ported leases and heartbeats: a run is live while its importer holds an OS file lock
+test/pgtap/import/test_attempt_fencing.sql	343	not-ported leases and heartbeats: a run is live while its importer holds an OS file lock
+test/pgtap/import/test_attempt_fencing.sql	387	rust-test a_stale_guard_cannot_finish_after_a_retry
+test/pgtap/import/test_attempt_fencing.sql	398	rust-test a_superseded_attempts_guard_can_write_nothing
+test/pgtap/import/test_attempt_fencing.sql	409	rust-test a_superseded_attempts_guard_can_write_nothing
+test/pgtap/import/test_attempt_fencing.sql	422	rust-test a_superseded_attempts_guard_can_write_nothing
+test/pgtap/import/test_attempt_fencing.sql	453	not-ported each attempt writes a release file of its own, so one attempt has no way to write to another's
+test/pgtap/import/test_attempt_fencing.sql	461	not-ported each attempt writes a release file of its own, so one attempt has no way to write to another's
+test/pgtap/import/test_attempt_fencing.sql	472	not-ported each attempt writes a release file of its own, so one attempt has no way to write to another's
+test/pgtap/import/test_attempt_fencing.sql	483	not-ported no run id is passed to a write: it goes through the guard or the writer of an existing run
+test/pgtap/import/test_attempt_fencing.sql	494	not-ported each attempt writes a release file of its own, so one attempt has no way to write to another's
+test/pgtap/import/test_attempt_fencing.sql	506	not-ported no run id is passed to a write: it goes through the guard or the writer of an existing run
+test/pgtap/import/test_attempt_fencing.sql	518	not-ported each attempt writes a release file of its own, so one attempt has no way to write to another's
+test/pgtap/import/test_attempt_fencing.sql	529	not-ported no run id is passed to a write: it goes through the guard or the writer of an existing run
+test/pgtap/import/test_attempt_fencing.sql	540	not-ported each attempt writes a release file of its own, so one attempt has no way to write to another's
+test/pgtap/import/test_attempt_fencing.sql	551	not-ported no run id is passed to a write: it goes through the guard or the writer of an existing run
+test/pgtap/import/test_attempt_fencing.sql	562	not-ported each attempt writes a release file of its own, so one attempt has no way to write to another's
+test/pgtap/import/test_attempt_fencing.sql	576	not-ported no run id is passed to a write: it goes through the guard or the writer of an existing run
+test/pgtap/import/test_attempt_fencing.sql	590	not-ported each attempt writes a release file of its own, so one attempt has no way to write to another's
+test/pgtap/import/test_attempt_fencing.sql	601	not-ported no run id is passed to a write: it goes through the guard or the writer of an existing run
+test/pgtap/import/test_attempt_fencing.sql	612	not-ported each attempt writes a release file of its own, so one attempt has no way to write to another's
+test/pgtap/import/test_attempt_fencing.sql	625	not-ported each attempt writes a release file of its own, so one attempt has no way to write to another's
+test/pgtap/import/test_attempt_fencing.sql	637	not-ported each attempt writes a release file of its own, so one attempt has no way to write to another's
+test/pgtap/import/test_attempt_fencing.sql	648	not-ported each attempt writes a release file of its own, so one attempt has no way to write to another's
+test/pgtap/import/test_attempt_fencing.sql	664	not-ported each attempt writes a release file of its own, so one attempt has no way to write to another's
+test/pgtap/import/test_attempt_fencing.sql	676	not-ported each attempt writes a release file of its own, so one attempt has no way to write to another's
+test/pgtap/import/test_attempt_fencing.sql	684	not-ported each attempt writes a release file of its own, so one attempt has no way to write to another's
+test/pgtap/import/test_attempt_fencing.sql	692	rust-test a_superseded_attempts_guard_can_write_nothing
+test/pgtap/import/test_attempt_fencing.sql	700	rust-test a_superseded_attempts_guard_can_write_nothing
+test/pgtap/import/test_attempt_fencing.sql	714	rust-test a_superseded_attempts_guard_can_write_nothing
+test/pgtap/import/test_attempt_fencing.sql	723	rust-test phase_metrics_are_stored_under_the_previous_phase
+test/pgtap/import/test_attempt_fencing.sql	732	rust-test observation_rules
+test/pgtap/import/test_attempt_fencing.sql	757	rust-test observation_rules
+test/pgtap/import/test_attempt_fencing.sql	768	rust-test observation_rules
+test/pgtap/import/test_attempt_fencing.sql	784	rust-test rows_round_trip_in_order_with_any_geometry_type
+test/pgtap/import/test_attempt_fencing.sql	791	rust-test rows_round_trip_in_order_with_any_geometry_type
+test/pgtap/import/test_attempt_fencing.sql	809	rust-test fixture_complete_builds_a_file_that_inspects_ok
+test/pgtap/import/test_attempt_fencing.sql	819	rust-test fixture_complete_builds_a_file_that_inspects_ok
+test/pgtap/import/test_attempt_fencing.sql	831	rust-test fixture_complete_builds_a_file_that_inspects_ok
+test/pgtap/import/test_attempt_fencing.sql	842	rust-test fixture_complete_builds_a_file_that_inspects_ok
+test/pgtap/import/test_attempt_fencing.sql	854	rust-test fixture_complete_builds_a_file_that_inspects_ok
+test/pgtap/import/test_attempt_fencing.sql	864	rust-test explicit_release_reads_an_unpublished_release
+test/pgtap/import/test_attempt_fencing.sql	874	rust-test fixture_complete_builds_a_file_that_inspects_ok
+test/pgtap/import/test_attempt_fencing.sql	884	rust-test fixture_complete_builds_a_file_that_inspects_ok
+test/pgtap/import/test_attempt_fencing.sql	899	rust-test fixture_complete_builds_a_file_that_inspects_ok
+test/pgtap/import/test_attempt_fencing.sql	919	rust-test rebuild_deletes_measured_and_keeps_asserted
+test/pgtap/import/test_attempt_fencing.sql	930	rust-test fixture_complete_builds_a_file_that_inspects_ok
+test/pgtap/import/test_attempt_fencing.sql	940	rust-test rebuild_deletes_measured_and_keeps_asserted
+test/pgtap/import/test_attempt_fencing.sql	954	rust-test finalized_file_opens_read_only_and_has_statistics
+test/pgtap/import/test_attempt_fencing.sql	968	rust-test fixture_complete_builds_a_file_that_inspects_ok
+test/pgtap/import/test_attempt_fencing.sql	982	rust-test finish_with_publish_requires_publishing_and_moves_pointer
+test/pgtap/import/test_exact_attempt_artifacts.sql	86	rust-test a_retry_replaces_the_candidate_and_keeps_the_first_attempts_evidence
+test/pgtap/import/test_exact_attempt_artifacts.sql	139	rust-test observation_rules
+test/pgtap/import/test_exact_attempt_artifacts.sql	150	rust-test observation_rules
+test/pgtap/import/test_exact_attempt_artifacts.sql	170	rust-test a_superseded_attempts_guard_can_write_nothing
+test/pgtap/import/test_exact_attempt_artifacts.sql	233	rust-test release_artifacts_show_only_what_the_completed_attempt_observed
+test/pgtap/import/test_exact_registration.sql	232	not-ported checks that a Postgres table, column, view, function or index is installed
+test/pgtap/import/test_exact_registration.sql	259	vector
+test/pgtap/import/test_exact_registration.sql	265	rust-test first_candidate_creates_collection_release_attempt_one_and_selection
+test/pgtap/import/test_exact_registration.sql	271	vector
+test/pgtap/import/test_exact_registration.sql	277	rust-test run_and_release_keep_the_exact_manifest
+test/pgtap/import/test_exact_registration.sql	284	rust-test run_and_release_keep_the_exact_manifest
+test/pgtap/import/test_exact_registration.sql	308	differs 5.3
+test/pgtap/import/test_exact_registration.sql	314	differs 5.3
+test/pgtap/import/test_exact_registration.sql	320	differs 5.3
+test/pgtap/import/test_exact_registration.sql	326	differs 5.3
+test/pgtap/import/test_exact_registration.sql	351	vector
+test/pgtap/import/test_exact_registration.sql	357	vector
+test/pgtap/import/test_exact_registration.sql	363	vector
+test/pgtap/import/test_exact_registration.sql	389	vector
+test/pgtap/import/test_exact_registration.sql	395	vector
+test/pgtap/import/test_exact_registration.sql	401	vector
+test/pgtap/import/test_exact_registration.sql	431	rust-test dead_importer_is_reported_abandoned
+test/pgtap/import/test_exact_registration.sql	437	differs 5.3
+test/pgtap/import/test_exact_registration.sql	443	rust-test dead_importer_is_reported_abandoned
+test/pgtap/import/test_exact_registration.sql	504	vector
+test/pgtap/import/test_exact_registration.sql	510	vector
+test/pgtap/import/test_exact_registration.sql	516	vector
+test/pgtap/import/test_exact_registration.sql	540	vector
+test/pgtap/import/test_exact_registration.sql	546	vector
+test/pgtap/import/test_exact_registration.sql	552	vector
+test/pgtap/import/test_exact_registration.sql	558	vector
+test/pgtap/import/test_exact_registration.sql	564	vector
+test/pgtap/import/test_exact_registration.sql	572	vector
+test/pgtap/import/test_exact_registration.sql	580	vector
+test/pgtap/import/test_exact_registration.sql	669	vector
+test/pgtap/import/test_exact_registration.sql	675	vector
+test/pgtap/import/test_exact_registration.sql	681	vector
+test/pgtap/import/test_exact_registration.sql	687	vector
+test/pgtap/import/test_exact_registration.sql	712	vector
+test/pgtap/import/test_exact_registration.sql	718	vector
+test/pgtap/import/test_exact_registration.sql	724	vector
+test/pgtap/import/test_exact_registration.sql	813	vector
+test/pgtap/import/test_exact_registration.sql	819	vector
+test/pgtap/import/test_exact_registration.sql	825	vector
+test/pgtap/import/test_exact_registration.sql	860	vector
+test/pgtap/import/test_exact_registration.sql	866	vector
+test/pgtap/import/test_exact_registration.sql	872	rust-test same_source_key_in_another_collection_is_independent
+test/pgtap/import/test_exact_registration.sql	882	not-ported checks that a Postgres table, column, view, function or index is installed
+test/pgtap/import/test_exact_retry.sql	282	not-ported checks that a Postgres table, column, view, function or index is installed
+test/pgtap/import/test_exact_retry.sql	442	rust-test rebuild_deletes_measured_and_keeps_asserted
+test/pgtap/import/test_exact_retry.sql	450	rust-test asserted_relation_has_no_measurements
+test/pgtap/import/test_exact_retry.sql	554	vector
+test/pgtap/import/test_exact_retry.sql	560	vector
+test/pgtap/import/test_exact_retry.sql	566	vector
+test/pgtap/import/test_exact_retry.sql	572	vector
+test/pgtap/import/test_exact_retry.sql	578	rust-test retry_checks_in_order_and_writes_nothing_on_refusal
+test/pgtap/import/test_exact_retry.sql	604	rust-test a_database_fault_during_a_retry_restores_everything
+test/pgtap/import/test_exact_retry.sql	619	rust-test a_database_fault_during_a_retry_restores_everything
+test/pgtap/import/test_exact_retry.sql	625	rust-test a_database_fault_during_a_retry_restores_everything
+test/pgtap/import/test_exact_retry.sql	652	vector
+test/pgtap/import/test_exact_retry.sql	658	rust-test retry_of_failed_creates_next_attempt_and_updates_the_release
+test/pgtap/import/test_exact_retry.sql	664	vector
+test/pgtap/import/test_exact_retry.sql	670	rust-test retry_of_failed_creates_next_attempt_and_updates_the_release
+test/pgtap/import/test_exact_retry.sql	676	rust-test a_retry_replaces_the_candidate_and_keeps_the_first_attempts_evidence
+test/pgtap/import/test_exact_retry.sql	683	rust-test a_retry_replaces_the_candidate_and_keeps_the_first_attempts_evidence
+test/pgtap/import/test_exact_retry.sql	690	vector
+test/pgtap/import/test_exact_retry.sql	697	vector
+test/pgtap/import/test_exact_retry.sql	704	rust-test a_retry_replaces_the_candidate_and_keeps_the_first_attempts_evidence
+test/pgtap/import/test_exact_retry.sql	711	rust-test a_retry_replaces_the_candidate_and_keeps_the_first_attempts_evidence
+test/pgtap/import/test_exact_retry.sql	721	rust-test a_retry_replaces_the_candidate_and_keeps_the_first_attempts_evidence
+test/pgtap/import/test_exact_retry.sql	732	rust-test a_retry_replaces_the_candidate_and_keeps_the_first_attempts_evidence
+test/pgtap/import/test_exact_retry.sql	742	rust-test a_retry_replaces_the_candidate_and_keeps_the_first_attempts_evidence
+test/pgtap/import/test_exact_retry.sql	751	rust-test a_retry_replaces_the_candidate_and_keeps_the_first_attempts_evidence
+test/pgtap/import/test_exact_retry.sql	761	rust-test a_retry_replaces_the_candidate_and_keeps_the_first_attempts_evidence
+test/pgtap/import/test_exact_retry.sql	768	rust-test a_retry_replaces_the_candidate_and_keeps_the_first_attempts_evidence
+test/pgtap/import/test_exact_retry.sql	779	rust-test a_retry_replaces_the_candidate_and_keeps_the_first_attempts_evidence
+test/pgtap/import/test_exact_retry.sql	790	rust-test retry_deletes_the_old_attempts_files_after_commit
+test/pgtap/import/test_exact_retry.sql	797	rust-test retry_deletes_the_old_attempts_files_after_commit
+test/pgtap/import/test_exact_retry.sql	804	rust-test retry_deletes_the_old_attempts_files_after_commit
+test/pgtap/import/test_exact_retry.sql	811	rust-test retry_deletes_the_old_attempts_files_after_commit
+test/pgtap/import/test_exact_retry.sql	818	rust-test retry_deletes_the_old_attempts_files_after_commit
+test/pgtap/import/test_exact_retry.sql	825	not-ported no area dictionary is shared between releases: every release file has its own areas
+test/pgtap/import/test_exact_retry.sql	832	not-ported no area dictionary is shared between releases: every release file has its own areas
+test/pgtap/import/test_exact_retry.sql	842	not-ported no area dictionary is shared between releases: every release file has its own areas
+test/pgtap/import/test_exact_retry.sql	852	not-ported no area dictionary is shared between releases: every release file has its own areas
+test/pgtap/import/test_exact_retry.sql	861	not-ported no area dictionary is shared between releases: every release file has its own areas
+test/pgtap/import/test_exact_retry.sql	871	not-ported no area dictionary is shared between releases: every release file has its own areas
+test/pgtap/import/test_exact_retry.sql	881	rust-test retry_deletes_the_old_attempts_files_after_commit
+test/pgtap/import/test_exact_retry.sql	909	vector
+test/pgtap/import/test_exact_retry.sql	915	vector
+test/pgtap/import/test_exact_retry.sql	921	vector
+test/pgtap/import/test_exact_retry.sql	950	vector
+test/pgtap/import/test_exact_retry.sql	956	vector
+test/pgtap/import/test_exact_retry.sql	962	vector
+test/pgtap/import/test_exact_retry.sql	1049	vector
+test/pgtap/import/test_exact_retry.sql	1055	vector
+test/pgtap/import/test_exact_retry.sql	1061	vector
+test/pgtap/import/test_exact_retry.sql	1172	vector
+test/pgtap/import/test_exact_retry.sql	1196	vector
+test/pgtap/import/test_exact_retry.sql	1202	vector
+test/pgtap/import/test_exact_retry.sql	1207	vector
+test/pgtap/import/test_exact_retry.sql	1228	vector
+test/pgtap/import/test_exact_retry.sql	1234	vector
+test/pgtap/import/test_exact_retry.sql	1239	vector
+test/pgtap/import/test_exact_retry.sql	1263	vector
+test/pgtap/import/test_exact_retry.sql	1269	vector
+test/pgtap/import/test_exact_retry.sql	1274	vector
+test/pgtap/import/test_executor_identity_fencing.sql	22	not-ported checks that a Postgres table, column, view, function or index is installed
+test/pgtap/import/test_executor_identity_fencing.sql	29	not-ported no separate executor claim: begin_run returns the guard that holds the lock
+test/pgtap/import/test_executor_identity_fencing.sql	39	not-ported no separate executor claim: begin_run returns the guard that holds the lock
+test/pgtap/import/test_executor_identity_fencing.sql	48	rust-test guard_methods_refuse_another_runs_guard
+test/pgtap/import/test_executor_identity_fencing.sql	58	not-ported no separate executor claim: begin_run returns the guard that holds the lock
+test/pgtap/import/test_executor_identity_fencing.sql	71	rust-test guard_methods_refuse_another_runs_guard
+test/pgtap/import/test_executor_identity_fencing.sql	87	rust-test phase_metrics_are_stored_under_the_previous_phase
+test/pgtap/import/test_executor_identity_fencing.sql	95	not-ported checks that a Postgres table, column, view, function or index is installed
+test/pgtap/import/test_executor_identity_fencing.sql	100	not-ported checks that a Postgres table, column, view, function or index is installed
+test/pgtap/import/test_executor_identity_fencing.sql	105	not-ported checks that a Postgres table, column, view, function or index is installed
+test/pgtap/import/test_executor_identity_fencing.sql	110	not-ported checks that a Postgres table, column, view, function or index is installed
+test/pgtap/import/test_executor_identity_fencing.sql	115	not-ported checks that a Postgres table, column, view, function or index is installed
+test/pgtap/import/test_executor_identity_fencing.sql	120	not-ported checks that a Postgres table, column, view, function or index is installed
+test/pgtap/import/test_executor_identity_fencing.sql	125	not-ported checks that a Postgres table, column, view, function or index is installed
+test/pgtap/import/test_executor_identity_fencing.sql	130	not-ported checks that a Postgres table, column, view, function or index is installed
+test/pgtap/import/test_ingestion_writes.sql	5	not-ported checks that a Postgres table, column, view, function or index is installed
+test/pgtap/import/test_ingestion_writes.sql	7	not-ported checks that a Postgres table, column, view, function or index is installed
+test/pgtap/import/test_ingestion_writes.sql	9	not-ported checks that a Postgres table, column, view, function or index is installed
+test/pgtap/import/test_ingestion_writes.sql	11	not-ported checks that a Postgres table, column, view, function or index is installed
+test/pgtap/import/test_ingestion_writes.sql	13	not-ported checks that a Postgres table, column, view, function or index is installed
+test/pgtap/import/test_ingestion_writes.sql	15	not-ported checks that a Postgres table, column, view, function or index is installed
+test/pgtap/import/test_ingestion_writes.sql	17	not-ported checks that a Postgres table, column, view, function or index is installed
+test/pgtap/import/test_ingestion_writes.sql	19	not-ported checks that a Postgres table, column, view, function or index is installed
+test/pgtap/import/test_ingestion_writes.sql	21	not-ported checks that a Postgres table, column, view, function or index is installed
+test/pgtap/import/test_ingestion_writes.sql	23	not-ported checks that a Postgres table, column, view, function or index is installed
+test/pgtap/import/test_ingestion_writes.sql	26	not-ported checks that a Postgres table, column, view, function or index is installed
+test/pgtap/import/test_ingestion_writes.sql	29	not-ported checks that a Postgres table, column, view, function or index is installed
+test/pgtap/import/test_ingestion_writes.sql	32	not-ported checks that a Postgres table, column, view, function or index is installed
+test/pgtap/import/test_ingestion_writes.sql	36	not-ported checks that a Postgres table, column, view, function or index is installed
+test/pgtap/import/test_ingestion_writes.sql	37	not-ported checks that a Postgres table, column, view, function or index is installed
+test/pgtap/import/test_ingestion_writes.sql	38	not-ported checks that a Postgres table, column, view, function or index is installed
+test/pgtap/import/test_ingestion_writes.sql	39	not-ported checks that a Postgres table, column, view, function or index is installed
+test/pgtap/import/test_ingestion_writes.sql	41	not-ported checks that a Postgres table, column, view, function or index is installed
+test/pgtap/import/test_ingestion_writes.sql	42	not-ported checks that a Postgres table, column, view, function or index is installed
+test/pgtap/import/test_ingestion_writes.sql	48	rust-test first_candidate_creates_collection_release_attempt_one_and_selection
+test/pgtap/import/test_ingestion_writes.sql	53	rust-test new_artifact_under_existing_source_release_is_accepted
+test/pgtap/import/test_ingestion_writes.sql	59	rust-test changed_source_definition_is_refused
+test/pgtap/import/test_ingestion_writes.sql	66	rust-test changed_source_definition_is_refused
+test/pgtap/import/test_ingestion_writes.sql	72	not-ported no separate source writes: begin_run registers a whole candidate, collection included
+test/pgtap/import/test_ingestion_writes.sql	81	rust-test first_candidate_creates_collection_release_attempt_one_and_selection
+test/pgtap/import/test_ingestion_writes.sql	87	not-ported no free-form source release metadata: its date is stored and compared instead
+test/pgtap/import/test_ingestion_writes.sql	93	rust-test new_artifact_under_existing_source_release_is_accepted
+test/pgtap/import/test_ingestion_writes.sql	100	rust-test changed_source_definition_is_refused
+test/pgtap/import/test_ingestion_writes.sql	108	rust-test changed_source_definition_is_refused
+test/pgtap/import/test_ingestion_writes.sql	115	not-ported no separate source writes: begin_run registers a whole candidate, collection included
+test/pgtap/import/test_ingestion_writes.sql	124	rust-test first_candidate_creates_collection_release_attempt_one_and_selection
+test/pgtap/import/test_ingestion_writes.sql	138	rust-test new_artifact_under_existing_source_release_is_accepted
+test/pgtap/import/test_ingestion_writes.sql	147	rust-test changed_source_definition_is_refused
+test/pgtap/import/test_ingestion_writes.sql	157	rust-test new_artifact_under_existing_source_release_is_accepted
+test/pgtap/import/test_ingestion_writes.sql	163	rust-test changed_source_definition_is_refused
+test/pgtap/import/test_ingestion_writes.sql	169	rust-test artifact_needs_exactly_one_location
+test/pgtap/import/test_ingestion_writes.sql	178	rust-test artifact_needs_exactly_one_location
+test/pgtap/import/test_ingestion_writes.sql	187	not-ported no separate source writes: begin_run registers a whole candidate, collection included
+test/pgtap/import/test_ingestion_writes.sql	205	rust-test an_expected_digest_in_upper_case_is_stored_in_lower_case
+test/pgtap/import/test_ingestion_writes.sql	213	rust-test an_expected_digest_in_upper_case_is_stored_in_lower_case
+test/pgtap/import/test_ingestion_writes.sql	251	rust-test run_and_release_keep_the_exact_manifest
+test/pgtap/import/test_ingestion_writes.sql	259	rust-test release_artifacts_lists_every_field
+test/pgtap/import/test_ingestion_writes.sql	267	rust-test observation_rules
+test/pgtap/import/test_ingestion_writes.sql	280	rust-test observation_rules
+test/pgtap/import/test_ingestion_writes.sql	293	rust-test observation_rules
+test/pgtap/import/test_ingestion_writes.sql	316	rust-test release_artifacts_lists_every_field
+test/pgtap/import/test_ingestion_writes.sql	322	rust-test release_artifacts_do_not_show_what_an_unfinished_run_observed
+test/pgtap/import/test_ingestion_writes.sql	330	rust-test a_retry_replaces_the_candidate_and_keeps_the_first_attempts_evidence
+test/pgtap/import/test_ingestion_writes.sql	339	rust-test observation_rules
+test/pgtap/import/test_ingestion_writes.sql	350	rust-test observation_rules
+test/pgtap/import/test_ingestion_writes.sql	392	rust-test release_artifacts_lists_every_field
+test/pgtap/import/test_ingestion_writes.sql	405	not-ported no separate source writes: begin_run registers a whole candidate, collection included
+test/pgtap/import/test_ingestion_writes.sql	412	rust-test first_candidate_creates_collection_release_attempt_one_and_selection
+test/pgtap/import/test_ingestion_writes.sql	424	not-ported partitions: every release is a file of its own
+test/pgtap/import/test_ingestion_writes.sql	439	not-ported no open_release: a release is only begun or retried, and a second begin is refused
+test/pgtap/import/test_ingestion_writes.sql	451	rust-test run_and_release_keep_the_exact_manifest
+test/pgtap/import/test_ingestion_writes.sql	488	not-ported no separate source writes: begin_run registers a whole candidate, collection included
+test/pgtap/import/test_ingestion_writes.sql	495	not-ported no separate source writes: begin_run registers a whole candidate, collection included
+test/pgtap/import/test_ingestion_writes.sql	504	not-ported no separate source writes: begin_run registers a whole candidate, collection included
+test/pgtap/import/test_ingestion_writes.sql	517	not-ported no separate source writes: begin_run registers a whole candidate, collection included
+test/pgtap/import/test_ingestion_writes.sql	555	not-ported a finished file has no writer: finalize consumes it, and every reader opens it read-only
+test/pgtap/import/test_ingestion_writes.sql	564	rust-test completed_identical_candidate_is_protected_and_writes_nothing
+test/pgtap/import/test_lifecycle_transitions.sql	41	rust-test statuses_advance_only_in_order
+test/pgtap/import/test_lifecycle_transitions.sql	53	rust-test statuses_advance_only_in_order
+test/pgtap/import/test_lifecycle_transitions.sql	65	rust-test statuses_advance_only_in_order
+test/pgtap/import/test_lifecycle_transitions.sql	77	rust-test statuses_advance_only_in_order
+test/pgtap/import/test_lifecycle_transitions.sql	85	rust-test statuses_advance_only_in_order
+test/pgtap/import/test_lifecycle_transitions.sql	97	rust-test statuses_advance_only_in_order
+test/pgtap/import/test_lifecycle_transitions.sql	105	rust-test statuses_advance_only_in_order
+test/pgtap/import/test_lifecycle_transitions.sql	113	rust-test statuses_advance_only_in_order
+test/pgtap/import/test_lifecycle_transitions.sql	125	rust-test statuses_advance_only_in_order
+test/pgtap/import/test_lifecycle_transitions.sql	161	rust-test statuses_advance_only_in_order
+test/pgtap/import/test_lifecycle_transitions.sql	168	not-ported leases and heartbeats: a run is live while its importer holds an OS file lock
+test/pgtap/import/test_lifecycle_transitions.sql	182	rust-test fail_is_recorded_and_is_a_no_op_on_a_failed_run
+test/pgtap/import/test_lifecycle_transitions.sql	189	not-ported leases and heartbeats: a run is live while its importer holds an OS file lock
+test/pgtap/import/test_lifecycle_transitions.sql	197	rust-test statuses_advance_only_in_order
+test/pgtap/import/test_lifecycle_transitions.sql	333	rust-test finish_requires_every_required_artifact_observed
+test/pgtap/import/test_lifecycle_transitions.sql	347	rust-test finish_requires_every_required_artifact_observed
+test/pgtap/import/test_lifecycle_transitions.sql	355	not-ported leases and heartbeats: a run is live while its importer holds an OS file lock
+test/pgtap/import/test_lifecycle_transitions.sql	377	rust-test publish_reinspects_the_file_and_rechecks_observations
+test/pgtap/import/test_lifecycle_transitions.sql	390	rust-test publish_reinspects_the_file_and_rechecks_observations
+test/pgtap/import/test_lifecycle_transitions.sql	402	rust-test finish_requires_every_required_artifact_observed
+test/pgtap/import/test_lifecycle_transitions.sql	409	rust-test finish_requires_every_required_artifact_observed
+test/pgtap/import/test_lifecycle_transitions.sql	417	rust-test finish_with_publish_requires_publishing_and_moves_pointer
+test/pgtap/import/test_lifecycle_transitions.sql	424	rust-test finish_with_publish_requires_publishing_and_moves_pointer
+test/pgtap/import/test_lifecycle_transitions.sql	431	rust-test finish_completes_run_and_release_together
+test/pgtap/import/test_lifecycle_transitions.sql	439	rust-test finish_without_publish_requires_verifying
+test/pgtap/import/test_lifecycle_transitions.sql	449	rust-test guard_methods_refuse_another_runs_guard
+test/pgtap/import/test_lifecycle_transitions.sql	459	rust-test finish_requires_every_required_artifact_observed
+test/pgtap/import/test_lifecycle_transitions.sql	474	rust-test finish_requires_every_required_artifact_observed
+test/pgtap/import/test_lifecycle_transitions.sql	482	not-ported leases and heartbeats: a run is live while its importer holds an OS file lock
+test/pgtap/import/test_lifecycle_transitions.sql	491	rust-test finish_requires_every_required_artifact_observed
+test/pgtap/import/test_lifecycle_transitions.sql	499	rust-test finish_refuses_a_release_that_fails_verification
+test/pgtap/import/test_lifecycle_transitions.sql	515	rust-test finish_refuses_a_release_that_fails_verification
+test/pgtap/import/test_lifecycle_transitions.sql	523	not-ported leases and heartbeats: a run is live while its importer holds an OS file lock
+test/pgtap/import/test_lifecycle_transitions.sql	532	rust-test finish_requires_every_required_artifact_observed
+test/pgtap/import/test_lifecycle_transitions.sql	545	rust-test finish_requires_every_required_artifact_observed
+test/pgtap/import/test_lifecycle_transitions.sql	553	rust-test finish_completes_run_and_release_together
+test/pgtap/import/test_lifecycle_transitions.sql	562	rust-test finish_completes_run_and_release_together
+test/pgtap/import/test_lifecycle_transitions.sql	571	rust-test finish_completes_run_and_release_together
+test/pgtap/import/test_lifecycle_transitions.sql	581	rust-test finish_completes_run_and_release_together
+test/pgtap/import/test_lifecycle_transitions.sql	591	rust-test finish_completes_run_and_release_together
+test/pgtap/import/test_lifecycle_transitions.sql	600	rust-test finish_completes_run_and_release_together
+test/pgtap/import/test_lifecycle_transitions.sql	608	rust-test finish_completes_run_and_release_together
+test/pgtap/import/test_lifecycle_transitions.sql	617	rust-test finish_completes_run_and_release_together
+test/pgtap/import/test_staging.sql	5	not-ported checks that a Postgres table, column, view, function or index is installed
+test/pgtap/import/test_staging.sql	6	not-ported checks that a Postgres table, column, view, function or index is installed
+test/pgtap/import/test_staging.sql	7	not-ported checks that a Postgres table, column, view, function or index is installed
+test/pgtap/import/test_staging.sql	8	not-ported checks that a Postgres table, column, view, function or index is installed
+test/pgtap/import/test_staging.sql	9	not-ported checks that a Postgres table, column, view, function or index is installed
+test/pgtap/import/test_staging.sql	10	not-ported checks that a Postgres table, column, view, function or index is installed
+test/pgtap/import/test_staging.sql	11	not-ported checks that a Postgres table, column, view, function or index is installed
+test/pgtap/import/test_staging.sql	13	rust-test first_candidate_creates_collection_release_attempt_one_and_selection
+test/pgtap/import/test_staging.sql	56	not-ported staging is a private SQLite file of the run, not a named table in the catalog schema
+test/pgtap/import/test_staging.sql	62	not-ported a NULL argument: the Rust parameter is typed and cannot be absent
+test/pgtap/import/test_staging.sql	75	not-ported staging is a private SQLite file of the run, not a named table in the catalog schema
+test/pgtap/import/test_staging.sql	84	not-ported staging is a private SQLite file of the run, not a named table in the catalog schema
+test/pgtap/import/test_staging.sql	94	not-ported staging is a private SQLite file of the run, not a named table in the catalog schema
+test/pgtap/import/test_staging.sql	103	rust-test rows_round_trip_in_order_with_any_geometry_type
+test/pgtap/import/test_staging.sql	110	rust-test rows_round_trip_in_order_with_any_geometry_type
+test/pgtap/import/test_staging.sql	118	rust-test rows_round_trip_in_order_with_any_geometry_type
+test/pgtap/import/test_staging.sql	125	rust-test rows_round_trip_in_order_with_any_geometry_type
+test/pgtap/import/test_staging.sql	133	rust-test rows_round_trip_in_order_with_any_geometry_type
+test/pgtap/import/test_staging.sql	140	rust-test rows_round_trip_in_order_with_any_geometry_type
+test/pgtap/import/test_staging.sql	148	not-ported staging is a private SQLite file of the run, not a named table in the catalog schema
+test/pgtap/import/test_staging.sql	172	differs 5.2
+test/pgtap/import/test_staging.sql	181	differs 5.2
+test/pgtap/import/test_staging.sql	190	rust-test gc_skips_live_import_and_open_reader
+test/pgtap/import/test_staging.sql	197	not-ported a NULL argument: the Rust parameter is typed and cannot be absent
+test/pgtap/import/test_staging.sql	204	not-ported a NULL argument: the Rust parameter is typed and cannot be absent
+test/pgtap/import/test_staging.sql	214	not-ported staging is a private SQLite file of the run, not a named table in the catalog schema
+test/pgtap/import/test_staging.sql	231	rust-test gc_removes_failed_leftovers_and_keeps_lock_files
+test/pgtap/import/test_staging.sql	237	rust-test gc_removes_failed_leftovers_and_keeps_lock_files
+test/pgtap/import/test_staging.sql	261	rust-test gc_removes_failed_leftovers_and_keeps_lock_files
+test/pgtap/import/test_staging.sql	268	rust-test gc_removes_failed_leftovers_and_keeps_lock_files
+test/pgtap/import/test_staging.sql	274	not-ported gc takes no run id: it finds leftovers itself
+test/pgtap/import/test_staging.sql	280	rust-test finalized_file_opens_read_only_and_has_statistics
+test/pgtap/import/test_staging.sql	293	rust-test finalized_file_opens_read_only_and_has_statistics
+test/pgtap/import/test_staging.sql	311	not-ported partitions: every release is a file of its own
+test/pgtap/import/test_staging.sql	316	rust-test publish_requires_completed_and_not_retired
+test/pgtap/import/test_staging.sql	443	rust-test publish_reports_previous_and_event_sequence_increases
+test/pgtap/import/test_staging.sql	449	not-ported a NULL argument: the Rust parameter is typed and cannot be absent
+test/pgtap/import/test_state_machine.sql	5	not-ported checks that a Postgres table, column, view, function or index is installed
+test/pgtap/import/test_state_machine.sql	6	not-ported checks that a Postgres table, column, view, function or index is installed
+test/pgtap/import/test_state_machine.sql	15	rust-test first_candidate_creates_collection_release_attempt_one_and_selection
+test/pgtap/import/test_state_machine.sql	29	differs 5.3
+test/pgtap/import/test_state_machine.sql	39	differs 5.3
+test/pgtap/import/test_state_machine.sql	45	rust-test live_import_is_refused_while_lock_held
+test/pgtap/import/test_state_machine.sql	57	differs 5.3
+test/pgtap/import/test_state_machine.sql	65	rust-test dead_importer_is_reported_abandoned
+test/pgtap/import/test_state_machine.sql	71	rust-test dead_importer_is_reported_abandoned
+test/pgtap/import/test_state_machine.sql	77	rust-test dead_importer_is_reported_abandoned
+test/pgtap/import/test_state_machine.sql	93	rust-test statuses_round_trip_as_text
+test/pgtap/import/test_state_machine.sql	114	not-ported leases and heartbeats: a run is live while its importer holds an OS file lock
+test/pgtap/import/test_state_machine.sql	150	not-ported leases and heartbeats: a run is live while its importer holds an OS file lock
+test/pgtap/import/test_state_machine.sql	163	rust-test cancel_during_each_phase
+test/pgtap/import/test_state_machine.sql	177	not-ported no run id is passed to a write: it goes through the guard or the writer of an existing run
+test/pgtap/import/test_state_machine.sql	187	not-ported no run id is passed to a write: it goes through the guard or the writer of an existing run
+test/pgtap/import/test_state_machine.sql	200	rust-test fail_is_recorded_and_is_a_no_op_on_a_failed_run
+test/pgtap/import/test_state_machine.sql	216	not-ported leases and heartbeats: a run is live while its importer holds an OS file lock
+test/pgtap/import/test_state_machine.sql	223	not-ported leases and heartbeats: a run is live while its importer holds an OS file lock
+test/pgtap/import/test_state_machine.sql	256	rust-test fail_of_a_completed_run_is_an_error
+test/pgtap/import/test_state_machine.sql	272	rust-test fail_is_recorded_and_is_a_no_op_on_a_failed_run
+test/pgtap/invariants/test_error_contracts.sql	11	not-ported no run id is passed to a write: it goes through the guard or the writer of an existing run
+test/pgtap/invariants/test_error_contracts.sql	20	not-ported a release is verified by its file, not looked up by id
+test/pgtap/invariants/test_error_contracts.sql	31	not-ported a release file belongs to one collection, so an area write names none
+test/pgtap/invariants/test_error_contracts.sql	38	rust-test undeclared_authority_names_the_key
+test/pgtap/invariants/test_error_contracts.sql	45	rust-test undeclared_area_type_names_the_key
+test/pgtap/invariants/test_error_contracts.sql	52	rust-test name_for_unknown_area_names_the_key
+test/pgtap/invariants/test_error_contracts.sql	62	rust-test code_for_unknown_area_names_the_key
+test/pgtap/invariants/test_error_contracts.sql	72	not-ported an area and its place in the release are one row, written together
+test/pgtap/invariants/test_error_contracts.sql	82	not-ported no run id is passed to a write: it goes through the guard or the writer of an existing run
+test/pgtap/invariants/test_error_contracts.sql	103	rust-test relation_to_unknown_area_names_the_key
+test/pgtap/invariants/test_error_contracts.sql	115	not-ported a NULL argument: the Rust parameter is typed and cannot be absent
+test/pgtap/invariants/test_error_contracts.sql	122	not-ported a NULL argument: the Rust parameter is typed and cannot be absent
+test/pgtap/invariants/test_error_contracts.sql	131	rust-test rollback_without_previous_is_an_error
+test/pgtap/invariants/test_error_contracts.sql	138	rust-test rollback_of_unknown_collection_is_an_error
+test/pgtap/invariants/test_error_contracts.sql	178	rust-test release_with_no_source_releases_is_reported
+test/pgtap/invariants/test_error_contracts.sql	185	rust-test release_with_no_source_releases_is_reported
+test/pgtap/invariants/test_error_contracts.sql	198	rust-test verification_failure_fails_the_run_with_the_report
+test/pgtap/invariants/test_error_contracts.sql	227	rust-test gc_skips_live_import_and_open_reader
+test/pgtap/invariants/test_error_contracts.sql	241	rust-test invalid_boundary_geometry_is_reported
+test/pgtap/invariants/test_lifecycle_invariants.sql	27	rust-test second_collection_cannot_claim_an_owned_area_key
+test/pgtap/invariants/test_lifecycle_invariants.sql	37	rust-test second_collection_cannot_claim_an_owned_area_key
+test/pgtap/invariants/test_lifecycle_invariants.sql	56	vector
+test/pgtap/invariants/test_lifecycle_invariants.sql	73	rust-test unknown_source_ref_is_refused
+test/pgtap/invariants/test_lifecycle_invariants.sql	88	rust-test rejects_out_of_range_with_exact_message
+test/pgtap/invariants/test_lifecycle_invariants.sql	128	vector
+test/pgtap/invariants/test_lifecycle_invariants.sql	147	rust-test rebuild_deletes_measured_and_keeps_asserted
+test/pgtap/invariants/test_lifecycle_invariants.sql	156	rust-test rebuild_deletes_measured_and_keeps_asserted
+test/pgtap/invariants/test_lifecycle_invariants.sql	165	rust-test release_ddl_enforces_constraints
+test/pgtap/invariants/test_lifecycle_invariants.sql	184	not-ported a finished file has no writer: finalize consumes it, and every reader opens it read-only
+test/pgtap/invariants/test_lifecycle_invariants.sql	194	not-ported a finished file has no writer: finalize consumes it, and every reader opens it read-only
+test/pgtap/invariants/test_lifecycle_invariants.sql	206	not-ported a finished file has no writer: finalize consumes it, and every reader opens it read-only
+test/pgtap/invariants/test_lifecycle_invariants.sql	216	not-ported a finished file has no writer: finalize consumes it, and every reader opens it read-only
+test/pgtap/invariants/test_lifecycle_invariants.sql	273	vector
+test/pgtap/invariants/test_lifecycle_invariants.sql	281	vector
+test/pgtap/invariants/test_lifecycle_invariants.sql	290	vector
+test/pgtap/invariants/test_lifecycle_invariants.sql	302	vector
+test/pgtap/invariants/test_lifecycle_invariants.sql	308	vector
+test/pgtap/invariants/test_lifecycle_invariants.sql	313	vector
+test/pgtap/invariants/test_lifecycle_invariants.sql	320	vector
+test/pgtap/invariants/test_lifecycle_invariants.sql	326	vector
+test/pgtap/invariants/test_lifecycle_invariants.sql	336	vector
+test/pgtap/invariants/test_lifecycle_invariants.sql	347	vector
+test/pgtap/invariants/test_lifecycle_invariants.sql	353	vector
+test/pgtap/invariants/test_lifecycle_invariants.sql	363	not-ported no staleness window: a free lock says at once that an importer is gone
+test/pgtap/invariants/test_lifecycle_invariants.sql	373	not-ported no staleness window: a free lock says at once that an importer is gone
+test/pgtap/invariants/test_lifecycle_invariants.sql	405	rust-test a_completed_run_accepts_no_more_writes
+test/pgtap/invariants/test_required_arguments.sql	36	not-ported a NULL argument: the Rust parameter is typed and cannot be absent
+test/pgtap/invariants/test_required_arguments.sql	37	not-ported a NULL argument: the Rust parameter is typed and cannot be absent
+test/pgtap/invariants/test_required_arguments.sql	38	not-ported a NULL argument: the Rust parameter is typed and cannot be absent
+test/pgtap/invariants/test_required_arguments.sql	39	not-ported a NULL argument: the Rust parameter is typed and cannot be absent
+test/pgtap/invariants/test_required_arguments.sql	40	rust-test bad_arguments_are_refused
+test/pgtap/invariants/test_required_arguments.sql	41	rust-test blank_code_type_or_value_is_invalid_argument
+test/pgtap/invariants/test_required_arguments.sql	42	rust-test blank_code_type_or_value_is_invalid_argument
+test/pgtap/invariants/test_required_arguments.sql	43	not-ported a NULL argument: the Rust parameter is typed and cannot be absent
+test/pgtap/invariants/test_required_arguments.sql	44	not-ported a NULL argument: the Rust parameter is typed and cannot be absent
+test/pgtap/invariants/test_required_arguments.sql	45	not-ported a NULL argument: the Rust parameter is typed and cannot be absent
+test/pgtap/invariants/test_required_arguments.sql	46	not-ported a NULL argument: the Rust parameter is typed and cannot be absent
+test/pgtap/invariants/test_required_arguments.sql	47	not-ported a NULL argument: the Rust parameter is typed and cannot be absent
+test/pgtap/invariants/test_required_arguments.sql	48	not-ported a NULL argument: the Rust parameter is typed and cannot be absent
+test/pgtap/invariants/test_required_arguments.sql	49	not-ported a NULL argument: the Rust parameter is typed and cannot be absent
+test/pgtap/invariants/test_required_arguments.sql	50	not-ported a NULL argument: the Rust parameter is typed and cannot be absent
+test/pgtap/invariants/test_required_arguments.sql	51	not-ported a NULL argument: the Rust parameter is typed and cannot be absent
+test/pgtap/invariants/test_required_arguments.sql	52	not-ported a NULL argument: the Rust parameter is typed and cannot be absent
+test/pgtap/invariants/test_required_arguments.sql	53	not-ported a NULL argument: the Rust parameter is typed and cannot be absent
+test/pgtap/invariants/test_required_arguments.sql	54	rust-test bad_arguments_are_refused
+test/pgtap/invariants/test_required_arguments.sql	55	not-ported a NULL argument: the Rust parameter is typed and cannot be absent
+test/pgtap/invariants/test_required_arguments.sql	56	not-ported a NULL argument: the Rust parameter is typed and cannot be absent
+test/pgtap/invariants/test_required_arguments.sql	57	not-ported a NULL argument: the Rust parameter is typed and cannot be absent
+test/pgtap/invariants/test_required_arguments.sql	58	not-ported a NULL argument: the Rust parameter is typed and cannot be absent
+test/pgtap/invariants/test_required_arguments.sql	59	not-ported a NULL argument: the Rust parameter is typed and cannot be absent
+test/pgtap/invariants/test_required_arguments.sql	60	not-ported a NULL argument: the Rust parameter is typed and cannot be absent
+test/pgtap/invariants/test_required_arguments.sql	61	rust-test required_text_is_named_when_missing_blank_or_of_another_type
+test/pgtap/invariants/test_required_arguments.sql	62	rust-test required_text_is_named_when_missing_blank_or_of_another_type
+test/pgtap/invariants/test_required_arguments.sql	63	not-ported a NULL argument: the Rust parameter is typed and cannot be absent
+test/pgtap/invariants/test_required_arguments.sql	64	not-ported a NULL argument: the Rust parameter is typed and cannot be absent
+test/pgtap/invariants/test_required_arguments.sql	65	not-ported a NULL argument: the Rust parameter is typed and cannot be absent
+test/pgtap/invariants/test_required_arguments.sql	66	not-ported a NULL argument: the Rust parameter is typed and cannot be absent
+test/pgtap/invariants/test_required_arguments.sql	67	not-ported a NULL argument: the Rust parameter is typed and cannot be absent
+test/pgtap/invariants/test_required_arguments.sql	68	not-ported a NULL argument: the Rust parameter is typed and cannot be absent
+test/pgtap/invariants/test_required_arguments.sql	69	rust-test release_ddl_enforces_constraints
+test/pgtap/invariants/test_required_arguments.sql	70	not-ported a NULL argument: the Rust parameter is typed and cannot be absent
+test/pgtap/invariants/test_required_arguments.sql	71	not-ported a NULL argument: the Rust parameter is typed and cannot be absent
+test/pgtap/invariants/test_required_arguments.sql	72	not-ported a NULL argument: the Rust parameter is typed and cannot be absent
+test/pgtap/invariants/test_required_arguments.sql	73	not-ported a NULL argument: the Rust parameter is typed and cannot be absent
+test/pgtap/invariants/test_required_arguments.sql	74	not-ported a NULL argument: the Rust parameter is typed and cannot be absent
+test/pgtap/invariants/test_required_arguments.sql	75	not-ported a NULL argument: the Rust parameter is typed and cannot be absent
+test/pgtap/invariants/test_required_arguments.sql	76	rust-test blank_code_and_blank_name_are_refused
+test/pgtap/invariants/test_required_arguments.sql	77	not-ported a NULL argument: the Rust parameter is typed and cannot be absent
+test/pgtap/invariants/test_required_arguments.sql	78	not-ported a NULL argument: the Rust parameter is typed and cannot be absent
+test/pgtap/invariants/test_required_arguments.sql	79	rust-test required_text_is_named_when_missing_blank_or_of_another_type
+test/pgtap/invariants/test_required_arguments.sql	80	rust-test required_text_is_named_when_missing_blank_or_of_another_type
+test/pgtap/invariants/test_required_arguments.sql	81	rust-test required_text_is_named_when_missing_blank_or_of_another_type
+test/pgtap/invariants/test_required_arguments.sql	82	not-ported a NULL argument: the Rust parameter is typed and cannot be absent
+test/pgtap/invariants/test_required_arguments.sql	83	not-ported a NULL argument: the Rust parameter is typed and cannot be absent
+test/pgtap/invariants/test_required_arguments.sql	84	not-ported a NULL argument: the Rust parameter is typed and cannot be absent
+test/pgtap/invariants/test_required_arguments.sql	85	not-ported a NULL argument: the Rust parameter is typed and cannot be absent
+test/pgtap/invariants/test_required_arguments.sql	86	not-ported a NULL argument: the Rust parameter is typed and cannot be absent
+test/pgtap/invariants/test_required_arguments.sql	87	not-ported a NULL argument: the Rust parameter is typed and cannot be absent
+test/pgtap/invariants/test_required_arguments.sql	88	not-ported a NULL argument: the Rust parameter is typed and cannot be absent
+test/pgtap/invariants/test_required_arguments.sql	89	not-ported a NULL argument: the Rust parameter is typed and cannot be absent
+test/pgtap/invariants/test_required_arguments.sql	90	not-ported a NULL argument: the Rust parameter is typed and cannot be absent
+test/pgtap/invariants/test_required_arguments.sql	91	not-ported a NULL argument: the Rust parameter is typed and cannot be absent
+test/pgtap/invariants/test_required_arguments.sql	92	not-ported a NULL argument: the Rust parameter is typed and cannot be absent
+test/pgtap/invariants/test_required_arguments.sql	93	not-ported a NULL argument: the Rust parameter is typed and cannot be absent
+test/pgtap/invariants/test_required_arguments.sql	94	not-ported a NULL argument: the Rust parameter is typed and cannot be absent
+test/pgtap/invariants/test_required_arguments.sql	95	not-ported a NULL argument: the Rust parameter is typed and cannot be absent
+test/pgtap/invariants/test_required_arguments.sql	96	not-ported a NULL argument: the Rust parameter is typed and cannot be absent
+test/pgtap/invariants/test_required_arguments.sql	97	not-ported a NULL argument: the Rust parameter is typed and cannot be absent
+test/pgtap/invariants/test_required_arguments.sql	98	not-ported a NULL argument: the Rust parameter is typed and cannot be absent
+test/pgtap/invariants/test_required_arguments.sql	99	not-ported a NULL argument: the Rust parameter is typed and cannot be absent
+test/pgtap/invariants/test_required_arguments.sql	100	rust-test bad_arguments_are_refused
+test/pgtap/invariants/test_required_arguments.sql	101	not-ported a NULL argument: the Rust parameter is typed and cannot be absent
+test/pgtap/invariants/test_required_arguments.sql	102	not-ported a NULL argument: the Rust parameter is typed and cannot be absent
+test/pgtap/invariants/test_required_arguments.sql	103	not-ported a NULL argument: the Rust parameter is typed and cannot be absent
+test/pgtap/invariants/test_required_arguments.sql	104	not-ported a NULL argument: the Rust parameter is typed and cannot be absent
+test/pgtap/invariants/test_required_arguments.sql	105	not-ported a NULL argument: the Rust parameter is typed and cannot be absent
+test/pgtap/invariants/test_required_arguments.sql	106	rust-test blank_query_is_invalid_argument
+test/pgtap/invariants/test_required_arguments.sql	107	not-ported a NULL argument: the Rust parameter is typed and cannot be absent
+test/pgtap/invariants/test_required_arguments.sql	108	not-ported a NULL argument: the Rust parameter is typed and cannot be absent
+test/pgtap/invariants/test_required_arguments.sql	109	not-ported a NULL argument: the Rust parameter is typed and cannot be absent
+test/pgtap/invariants/test_required_arguments.sql	110	not-ported a NULL argument: the Rust parameter is typed and cannot be absent
+test/pgtap/invariants/test_required_arguments.sql	111	rust-test blank_code_and_blank_name_are_refused
+test/pgtap/invariants/test_required_arguments.sql	112	not-ported a NULL argument: the Rust parameter is typed and cannot be absent
+test/pgtap/invariants/test_required_arguments.sql	113	rust-test authorities_and_area_types_name_their_list
+test/pgtap/invariants/test_required_arguments.sql	114	rust-test authorities_and_area_types_name_their_list
+test/pgtap/invariants/test_required_arguments.sql	115	not-ported a NULL argument: the Rust parameter is typed and cannot be absent
+test/pgtap/invariants/test_required_arguments.sql	116	rust-test authorities_and_area_types_name_their_list
+test/pgtap/invariants/test_required_arguments.sql	117	rust-test authorities_and_area_types_name_their_list
+test/pgtap/invariants/test_required_arguments.sql	118	rust-test authorities_and_area_types_name_their_list
+test/pgtap/invariants/test_required_arguments.sql	119	not-ported a NULL argument: the Rust parameter is typed and cannot be absent
+test/pgtap/invariants/test_required_arguments.sql	120	rust-test authorities_and_area_types_name_their_list
+test/pgtap/invariants/test_required_arguments.sql	121	rust-test authorities_and_area_types_name_their_list
+test/pgtap/invariants/test_required_arguments.sql	122	rust-test required_text_is_named_when_missing_blank_or_of_another_type
+test/pgtap/invariants/test_required_arguments.sql	123	not-ported the name is optional here: begin_run falls back to the collection key
+test/pgtap/invariants/test_required_arguments.sql	124	not-ported a NULL argument: the Rust parameter is typed and cannot be absent
+test/pgtap/invariants/test_required_arguments.sql	125	rust-test required_text_is_named_when_missing_blank_or_of_another_type
+test/pgtap/invariants/test_required_arguments.sql	126	rust-test required_text_is_named_when_missing_blank_or_of_another_type
+test/pgtap/invariants/test_required_arguments.sql	127	rust-test required_text_is_named_when_missing_blank_or_of_another_type
+test/pgtap/invariants/test_required_arguments.sql	128	not-ported a NULL argument: the Rust parameter is typed and cannot be absent
+test/pgtap/invariants/test_required_arguments.sql	129	rust-test required_text_is_named_when_missing_blank_or_of_another_type
+test/pgtap/invariants/test_required_arguments.sql	130	rust-test required_text_is_named_when_missing_blank_or_of_another_type
+test/pgtap/invariants/test_required_arguments.sql	131	not-ported a NULL argument: the Rust parameter is typed and cannot be absent
+test/pgtap/invariants/test_required_arguments.sql	182	not-ported checks that this file's own table names callable Postgres signatures
+test/pgtap/publication/test_lifecycle.sql	24	vector
+test/pgtap/publication/test_lifecycle.sql	31	vector
+test/pgtap/publication/test_lifecycle.sql	64	vector
+test/pgtap/publication/test_lifecycle.sql	77	vector
+test/pgtap/publication/test_lifecycle.sql	84	vector
+test/pgtap/publication/test_lifecycle.sql	129	vector
+test/pgtap/publication/test_lifecycle.sql	138	vector
+test/pgtap/publication/test_lifecycle.sql	145	vector
+test/pgtap/publication/test_lifecycle.sql	154	vector
+test/pgtap/publication/test_lifecycle.sql	162	vector
+test/pgtap/read/test_hierarchy.sql	161	rust-test self_relation_is_refused
+test/pgtap/read/test_hierarchy.sql	173	vector
+test/pgtap/read/test_hierarchy.sql	180	vector
+test/pgtap/read/test_hierarchy.sql	187	vector
+test/pgtap/read/test_hierarchy.sql	194	vector
+test/pgtap/read/test_hierarchy.sql	201	vector
+test/pgtap/read/test_hierarchy.sql	208	vector
+test/pgtap/read/test_hierarchy.sql	215	vector
+test/pgtap/read/test_hierarchy.sql	222	vector
+test/pgtap/read/test_hierarchy.sql	237	vector
+test/pgtap/read/test_published_views.sql	5	not-ported checks that a Postgres table, column, view, function or index is installed
+test/pgtap/read/test_published_views.sql	6	not-ported checks that a Postgres table, column, view, function or index is installed
+test/pgtap/read/test_published_views.sql	7	not-ported checks that a Postgres table, column, view, function or index is installed
+test/pgtap/read/test_published_views.sql	8	not-ported checks that a Postgres table, column, view, function or index is installed
+test/pgtap/read/test_published_views.sql	9	not-ported checks that a Postgres table, column, view, function or index is installed
+test/pgtap/read/test_published_views.sql	152	rust-test snapshot_reads_published_releases_of_every_collection
+test/pgtap/read/test_published_views.sql	166	rust-test snapshot_reads_published_releases_of_every_collection
+test/pgtap/read/test_published_views.sql	173	differs 5.3
+test/pgtap/read/test_published_views.sql	180	rust-test official_name_follows_elixir_rule
+test/pgtap/read/test_published_views.sql	186	rust-test official_name_follows_elixir_rule
+test/pgtap/read/test_published_views.sql	192	rust-test every_read_answers_from_the_release_it_is_given
+test/pgtap/read/test_published_views.sql	199	rust-test every_read_answers_from_the_release_it_is_given
+test/pgtap/read/test_published_views.sql	206	differs 5.3
+test/pgtap/read/test_published_views.sql	213	rust-test boundary_returns_stored_and_display_geometry
+test/pgtap/read/test_published_views.sql	220	rust-test publishing_and_rolling_back_switch_every_read_at_once
+test/pgtap/read/test_published_views.sql	274	rust-test snapshot_reads_published_releases_of_every_collection
+test/pgtap/read/test_published_views.sql	319	rust-test snapshot_reads_published_releases_of_every_collection
+test/pgtap/read/test_published_views.sql	372	rust-test publishing_and_rolling_back_switch_every_read_at_once
+test/pgtap/read/test_published_views.sql	378	rust-test publishing_and_rolling_back_switch_every_read_at_once
+test/pgtap/read/test_published_views.sql	385	rust-test publishing_and_rolling_back_switch_every_read_at_once
+test/pgtap/read/test_published_views.sql	398	rust-test publishing_and_rolling_back_switch_every_read_at_once
+test/pgtap/read/test_published_views.sql	406	rust-test publishing_and_rolling_back_switch_every_read_at_once
+test/pgtap/read/test_published_views.sql	420	rust-test publishing_and_rolling_back_switch_every_read_at_once
+test/pgtap/read/test_release_views.sql	9	not-ported checks that a Postgres table, column, view, function or index is installed
+test/pgtap/read/test_release_views.sql	10	not-ported checks that a Postgres table, column, view, function or index is installed
+test/pgtap/read/test_release_views.sql	11	not-ported checks that a Postgres table, column, view, function or index is installed
+test/pgtap/read/test_release_views.sql	28	not-ported column lists of Postgres views: published and staged releases are the same tables in their own files
+test/pgtap/read/test_release_views.sql	34	not-ported column lists of Postgres views: published and staged releases are the same tables in their own files
+test/pgtap/read/test_release_views.sql	40	not-ported column lists of Postgres views: published and staged releases are the same tables in their own files
+test/pgtap/read/test_release_views.sql	46	not-ported column lists of Postgres views: published and staged releases are the same tables in their own files
+test/pgtap/read/test_release_views.sql	110	rust-test official_name_follows_elixir_rule
+test/pgtap/read/test_release_views.sql	118	rust-test every_read_answers_from_the_release_it_is_given
+test/pgtap/read/test_release_views.sql	142	rust-test every_read_answers_from_the_release_it_is_given
+test/pgtap/read/test_release_views.sql	149	rust-test every_read_answers_from_the_release_it_is_given
+test/pgtap/read/test_release_views.sql	156	rust-test every_read_answers_from_the_release_it_is_given
+test/pgtap/read/test_release_views.sql	163	rust-test every_read_answers_from_the_release_it_is_given
+test/pgtap/read/test_release_views.sql	170	rust-test every_read_answers_from_the_release_it_is_given
+test/pgtap/read/test_release_views.sql	177	rust-test every_read_answers_from_the_release_it_is_given
+test/pgtap/read/test_release_views.sql	184	rust-test every_read_answers_from_the_release_it_is_given
+test/pgtap/read/test_release_views.sql	191	rust-test every_read_answers_from_the_release_it_is_given
+test/pgtap/read/test_release_views.sql	202	rust-test every_read_answers_from_the_release_it_is_given
+test/pgtap/read/test_release_views.sql	209	rust-test code_lookup_returns_full_rows
+test/pgtap/read/test_release_views.sql	219	rust-test every_read_answers_from_the_release_it_is_given
+test/pgtap/read/test_release_views.sql	229	rust-test projection_join_on_release_id_and_area_key
+test/pgtap/read/test_release_views.sql	243	rust-test official_name_follows_elixir_rule
+test/pgtap/read/test_release_views.sql	250	rust-test every_read_answers_from_the_release_it_is_given
+test/pgtap/read/test_release_views.sql	258	rust-test each_release_keeps_its_own_declarations
+test/pgtap/read/test_release_views.sql	265	rust-test each_release_keeps_its_own_declarations
+test/pgtap/read/test_release_views.sql	276	rust-test each_release_keeps_its_own_declarations
+test/pgtap/read/test_release_views.sql	285	rust-test each_release_keeps_its_own_declarations
+test/pgtap/read/test_result_limit.sql	39	vector
+test/pgtap/read/test_result_limit.sql	45	vector
+test/pgtap/read/test_result_limit.sql	51	vector
+test/pgtap/read/test_result_limit.sql	57	vector
+test/pgtap/read/test_result_limit.sql	63	vector
+test/pgtap/read/test_result_limit.sql	69	vector
+test/pgtap/read/test_seeded_reads.sql	88	vector
+test/pgtap/read/test_seeded_reads.sql	99	vector
+test/pgtap/read/test_seeded_reads.sql	107	vector
+test/pgtap/read/test_seeded_reads.sql	114	not-ported a NULL argument: the Rust parameter is typed and cannot be absent
+test/pgtap/read/test_seeded_reads.sql	121	rust-test a_blank_seed_is_refused_not_skipped
+test/pgtap/read/test_seeded_reads.sql	129	vector
+test/pgtap/read/test_seeded_reads.sql	139	vector
+test/pgtap/read/test_seeded_reads.sql	155	vector
+test/pgtap/read/test_seeded_reads.sql	174	rust-test many_keeps_seed_order_and_attribution
+test/pgtap/read/test_seeded_reads.sql	183	vector
+test/pgtap/read/test_seeded_reads.sql	191	vector
+test/pgtap/read/test_seeded_reads.sql	201	vector
+test/pgtap/read/test_seeded_reads.sql	208	rust-test blank_code_type_or_value_is_invalid_argument
+test/pgtap/read/test_seeded_reads.sql	215	not-ported a NULL argument: the Rust parameter is typed and cannot be absent
+test/pgtap/resolution/test_cascade.sql	157	vector
+test/pgtap/resolution/test_cascade.sql	165	vector
+test/pgtap/resolution/test_cascade.sql	173	vector
+test/pgtap/resolution/test_cascade.sql	181	vector
+test/pgtap/resolution/test_cascade.sql	188	vector
+test/pgtap/resolution/test_cascade.sql	195	vector
+test/pgtap/resolution/test_cascade.sql	202	vector
+test/pgtap/resolution/test_cascade.sql	213	vector
+test/pgtap/resolution/test_cascade.sql	221	vector
+test/pgtap/resolution/test_cascade.sql	228	vector
+test/pgtap/resolution/test_cascade.sql	236	vector
+test/pgtap/resolution/test_cascade.sql	244	vector
+test/pgtap/resolution/test_cascade.sql	259	vector
+test/pgtap/resolution/test_cascade.sql	267	vector
+test/pgtap/resolution/test_cascade.sql	275	vector
+test/pgtap/resolution/test_cascade.sql	282	vector
+test/pgtap/resolution/test_lookup.sql	66	vector
+test/pgtap/resolution/test_lookup.sql	72	vector
+test/pgtap/resolution/test_lookup.sql	78	vector
+test/pgtap/resolution/test_lookup.sql	84	vector
+test/pgtap/resolution/test_lookup.sql	90	vector
+test/pgtap/resolution/test_lookup.sql	97	vector
+test/pgtap/resolution/test_lookup.sql	103	vector
+test/pgtap/resolution/test_lookup.sql	111	vector
+test/pgtap/resolution/test_lookup.sql	120	vector
+test/pgtap/resolution/test_lookup.sql	129	vector
+test/pgtap/resolution/test_parent_scoping.sql	65	vector
+test/pgtap/resolution/test_parent_scoping.sql	73	vector
+test/pgtap/resolution/test_parent_scoping.sql	79	vector
+test/pgtap/resolution/test_parent_scoping.sql	87	vector
+test/pgtap/resolution/test_parent_scoping.sql	97	vector
+test/pgtap/resolution/test_spatial.sql	7	vector
+test/pgtap/resolution/test_spatial.sql	13	vector
+test/pgtap/resolution/test_spatial.sql	19	vector
+test/pgtap/resolution/test_spatial.sql	25	vector
+test/pgtap/resolution/test_spatial.sql	32	vector
+test/pgtap/resolution/test_spatial.sql	38	vector
+test/pgtap/resolution/test_spatial.sql	46	vector
+test/pgtap/resolution/test_spatial.sql	54	vector
+test/pgtap/resolution/test_spatial.sql	64	vector
+test/pgtap/resolution/test_spatial.sql	70	vector
+test/pgtap/resolution/test_spatial.sql	127	vector
+test/pgtap/resolution/test_spatial.sql	136	vector
+test/pgtap/resolution/test_spatial.sql	144	vector
+test/pgtap/resolution/test_spatial.sql	150	vector
+test/pgtap/resolution/test_spatial.sql	159	vector
+test/pgtap/resolution/test_spatial.sql	168	vector
+test/pgtap/resolution/test_spatial.sql	226	vector
+test/pgtap/resolution/test_spatial.sql	234	vector
+test/pgtap/schema/test_install.sql	5	not-ported checks that a Postgres table, column, view, function or index is installed
+test/pgtap/schema/test_install.sql	6	not-ported checks that a Postgres table, column, view, function or index is installed
+test/pgtap/schema/test_install.sql	7	not-ported checks that a Postgres table, column, view, function or index is installed
+test/pgtap/schema/test_install.sql	8	not-ported checks that a Postgres table, column, view, function or index is installed
+test/pgtap/schema/test_install.sql	9	not-ported EctoEvolver contract marker: a file states its format by application_id and user_version
+test/pgtap/schema/test_install.sql	14	not-ported EctoEvolver contract marker: a file states its format by application_id and user_version
+test/pgtap/schema/test_install.sql	19	not-ported EctoEvolver contract marker: a file states its format by application_id and user_version
+test/pgtap/schema/test_install.sql	37	not-ported checks that a Postgres table, column, view, function or index is installed
+test/pgtap/schema/test_install.sql	43	not-ported checks that a Postgres table, column, view, function or index is installed
+test/pgtap/schema/test_install.sql	49	not-ported checks that a Postgres table, column, view, function or index is installed
+test/pgtap/schema/test_install.sql	55	not-ported checks that a Postgres table, column, view, function or index is installed
+test/pgtap/schema/test_install.sql	61	not-ported checks that a Postgres table, column, view, function or index is installed
+test/pgtap/schema/test_install.sql	67	not-ported checks that a Postgres table, column, view, function or index is installed
+test/pgtap/schema/test_install.sql	73	not-ported checks that a Postgres table, column, view, function or index is installed
+test/pgtap/schema/test_install.sql	80	not-ported checks that a Postgres table, column, view, function or index is installed
+test/pgtap/schema/test_install.sql	86	not-ported checks that a Postgres table, column, view, function or index is installed
+test/pgtap/schema/test_install.sql	92	not-ported checks that a Postgres table, column, view, function or index is installed
+test/pgtap/schema/test_install.sql	98	not-ported checks that a Postgres table, column, view, function or index is installed
+test/pgtap/schema/test_install.sql	104	not-ported column order of a Postgres view or row type: Rust returns structs
+test/pgtap/schema/test_install.sql	118	not-ported no separate executor claim: begin_run returns the guard that holds the lock
+test/pgtap/schema/test_install.sql	128	not-ported Postgres advisory lock order: the registry has one writer at a time
+test/pgtap/schema/test_install.sql	139	not-ported checks that a Postgres table, column, view, function or index is installed
+test/pgtap/schema/test_install.sql	146	not-ported checks that a Postgres table, column, view, function or index is installed
+test/pgtap/schema/test_install.sql	151	not-ported checks that a Postgres table, column, view, function or index is installed
+test/pgtap/schema/test_install.sql	156	not-ported checks that a Postgres table, column, view, function or index is installed
+test/pgtap/schema/test_install.sql	161	not-ported checks that a Postgres table, column, view, function or index is installed
+test/pgtap/schema/test_install.sql	167	rust-test malformed_candidates_are_invalid_arguments
+test/pgtap/schema/test_install.sql	181	not-ported Postgres foreign keys: a run's selection holds its own copy of each definition
+test/pgtap/schema/test_install.sql	197	not-ported column order of a Postgres view or row type: Rust returns structs
+test/pgtap/schema/test_install.sql	212	not-ported column order of a Postgres view or row type: Rust returns structs
+test/pgtap/schema/test_install.sql	231	not-ported column order of a Postgres view or row type: Rust returns structs
+test/pgtap/schema/test_install.sql	243	not-ported column order of a Postgres view or row type: Rust returns structs
+test/pgtap/schema/test_install.sql	255	not-ported column order of a Postgres view or row type: Rust returns structs
+test/pgtap/schema/test_install.sql	275	not-ported column order of a Postgres view or row type: Rust returns structs
+test/pgtap/schema/test_install.sql	297	not-ported Postgres function attributes: SECURITY DEFINER, search_path, volatility, PARALLEL SAFE
+test/pgtap/schema/test_install.sql	306	not-ported Postgres function attributes: SECURITY DEFINER, search_path, volatility, PARALLEL SAFE
+test/pgtap/schema/test_install.sql	321	not-ported checks that a Postgres table, column, view, function or index is installed
+test/pgtap/schema/test_install.sql	334	not-ported Postgres function attributes: SECURITY DEFINER, search_path, volatility, PARALLEL SAFE
+test/pgtap/schema/test_install.sql	345	not-ported Postgres function attributes: SECURITY DEFINER, search_path, volatility, PARALLEL SAFE
+test/pgtap/schema/test_install.sql	358	not-ported Postgres function attributes: SECURITY DEFINER, search_path, volatility, PARALLEL SAFE
+test/pgtap/write/test_boundary_display_geometry.sql	49	rust-test repairing_the_display_leaves_the_canonical_geometry_alone
+test/pgtap/write/test_boundary_display_geometry.sql	56	rust-test display_falls_back_to_canonical
+test/pgtap/write/test_boundary_display_geometry.sql	65	rust-test repairing_the_display_leaves_the_canonical_geometry_alone
+test/pgtap/write/test_boundary_display_geometry.sql	77	rust-test repairing_the_display_leaves_the_canonical_geometry_alone
+test/pgtap/write/test_boundary_display_geometry.sql	87	rust-test repairing_the_display_leaves_the_canonical_geometry_alone
+test/pgtap/write/test_boundary_display_geometry.sql	97	differs 8.1
+test/pgtap/write/test_boundary_display_geometry.sql	106	rust-test stats_count_repairs_and_display_outcomes
+test/pgtap/write/test_boundary_display_geometry.sql	117	rust-test display_falls_back_to_canonical
+test/pgtap/write/test_boundary_display_geometry.sql	125	rust-test display_falls_back_to_canonical
+test/pgtap/write/test_boundary_display_geometry.sql	133	differs 5.3
+test/pgtap/write/test_boundary_display_geometry.sql	144	differs 5.3
+test/pgtap/write/test_set_boundary_writes.sql	11	rust-test stats_count_repairs_and_display_outcomes
+test/pgtap/write/test_set_boundary_writes.sql	32	rust-test only_the_last_boundary_of_an_area_in_a_batch_counts
+test/pgtap/write/test_set_boundary_writes.sql	41	rust-test only_the_last_boundary_of_an_area_in_a_batch_counts
+test/pgtap/write/test_set_boundary_writes.sql	50	rust-test bowtie_is_repaired_into_valid_polygons
+test/pgtap/write/test_set_boundary_writes.sql	58	not-ported a batch is one slice of structs, so there are no parallel arrays
+test/pgtap/write/test_set_boundary_writes.sql	71	rust-test rejects_non_polygonal_with_exact_message
+test/pgtap/write/test_set_boundary_writes.sql	84	rust-test rejects_out_of_range_with_exact_message
+test/pgtap/write/test_set_boundary_writes.sql	104	rust-test unknown_area_names_the_key
+test/pgtap/write/test_set_boundary_writes.sql	117	rust-test only_the_last_boundary_of_an_area_in_a_batch_counts
+test/pgtap/write/test_set_boundary_writes.sql	143	rust-test unknown_source_ref_is_refused
+test/pgtap/write/test_set_boundary_writes.sql	158	rust-test unknown_source_ref_is_refused
+test/pgtap/write/test_set_boundary_writes.sql	175	not-ported a finished file has no writer: finalize consumes it, and every reader opens it read-only
+test/pgtap/write/test_set_writes.sql	49	not-ported batch writes return no ids: row ids do not leave a release file
+test/pgtap/write/test_set_writes.sql	58	rust-test repeated_area_in_one_batch_converges
+test/pgtap/write/test_set_writes.sql	70	rust-test one_batch_leaves_the_same_rows_as_single_writes
+test/pgtap/write/test_set_writes.sql	77	rust-test undeclared_authority_names_the_key
+test/pgtap/write/test_set_writes.sql	85	rust-test undeclared_area_type_names_the_key
+test/pgtap/write/test_set_writes.sql	95	not-ported a batch is one slice of structs, so there are no parallel arrays
+test/pgtap/write/test_set_writes.sql	103	not-ported a NULL argument: the Rust parameter is typed and cannot be absent
+test/pgtap/write/test_set_writes.sql	114	rust-test code_for_unknown_area_names_the_key
+test/pgtap/write/test_set_writes.sql	135	not-ported batch writes return no ids: row ids do not leave a release file
+test/pgtap/write/test_set_writes.sql	148	rust-test one_batch_leaves_the_same_rows_as_single_writes
+test/pgtap/write/test_set_writes.sql	158	rust-test one_batch_leaves_the_same_rows_as_single_writes
+test/pgtap/write/test_set_writes.sql	168	not-ported batch writes return no ids: row ids do not leave a release file
+test/pgtap/write/test_set_writes.sql	193	rust-test one_batch_leaves_the_same_rows_as_single_writes
+test/pgtap/write/test_set_writes.sql	203	rust-test one_batch_leaves_the_same_rows_as_single_writes
+test/pgtap/write/test_set_writes.sql	225	rust-test a_pair_asserted_twice_in_one_batch_keeps_the_last_type
+test/pgtap/write/test_set_writes.sql	232	rust-test release_ddl_enforces_constraints
+test/pgtap/write/test_set_writes.sql	290	rust-test one_batch_leaves_the_same_rows_as_single_writes
+test/pgtap/write/test_set_writes.sql	312	rust-test one_batch_leaves_the_same_rows_as_single_writes
+test/pgtap/write/test_set_writes.sql	334	rust-test one_batch_leaves_the_same_rows_as_single_writes
+test/pgtap/write/test_set_writes.sql	356	rust-test one_batch_leaves_the_same_rows_as_single_writes
+test/pgtap/write/test_set_writes.sql	380	rust-test one_batch_leaves_the_same_rows_as_single_writes
+test/pgtap/write/test_upsert.sql	10	not-ported no separate source writes: begin_run registers a whole candidate, collection included
+test/pgtap/write/test_upsert.sql	17	not-ported no separate source writes: begin_run registers a whole candidate, collection included
+test/pgtap/write/test_upsert.sql	24	rust-test area_key_is_composed_and_unique
+test/pgtap/write/test_upsert.sql	30	rust-test area_key_is_composed_and_unique
+test/pgtap/write/test_upsert.sql	89	rust-test boundary_row_and_envelope_are_written
+test/pgtap/write/test_upsert.sql	95	differs 5.3
+test/pgtap/write/test_upsert.sql	100	rust-test area_without_given_centroid_gets_an_interior_point
+test/pgtap/write/test_upsert.sql	107	rust-test rejects_non_polygonal_with_exact_message
+test/pgtap/write/test_upsert.sql	127	rust-test engine_matches_measure_pair_on_scaled_fixture
+test/pgtap/write/test_upsert.sql	136	rust-test covered_child_is_contains_by_definition

@@ -1,0 +1,83 @@
+{
+  "source": "test/pgtap/publication/test_lifecycle.sql",
+  "cases": [
+    {
+      "line": 24,
+      "name": "a release with no boundaries fails verification",
+      "steps": [
+        {"op": "complete", "collection": "demo", "release": "r0", "fixture": "nothing"}
+      ],
+      "expect": {"error_contains": "verification failed"}
+    },
+    {
+      "line": 31,
+      "name": "direct publication refuses a release whose import is still active",
+      "steps": [
+        {"op": "begin", "collection": "demo", "release": "r1", "fixture": "square"},
+        {"op": "publish", "collection": "demo", "release": "r1"}
+      ],
+      "expect": {"error_contains": "is pending, not completed"}
+    },
+    {
+      "line": 64,
+      "name": "a release with boundaries verifies",
+      "steps": [
+        {"op": "complete", "collection": "demo", "release": "r1", "fixture": "square"}
+      ],
+      "call": {"lifecycle": "inspect_release", "collection": "demo", "release": "r1"},
+      "expect": {"failures": []}
+    },
+    {
+      "line": 77,
+      "name": "r1 publishes",
+      "steps": [
+        {"op": "publish", "collection": "demo", "release": "r1"}
+      ],
+      "expect": {"release": "r1", "previous": null}
+    },
+    {
+      "line": 84,
+      "name": "publication emits an event",
+      "call": {"lifecycle": "published_release", "collection": "demo"},
+      "expect": {"events": ["published r1"]}
+    },
+    {
+      "line": 129,
+      "name": "r2 is now published",
+      "steps": [
+        {"op": "complete", "collection": "demo", "release": "r2", "fixture": "wide_square", "publish": true}
+      ],
+      "call": {"lifecycle": "published_release", "collection": "demo"},
+      "expect": {"release": "r2"}
+    },
+    {
+      "line": 138,
+      "name": "rollback restores the previous release",
+      "steps": [
+        {"op": "rollback", "collection": "demo"}
+      ],
+      "call": {"lifecycle": "published_release", "collection": "demo"},
+      "expect": {"release": "r1"}
+    },
+    {
+      "line": 145,
+      "name": "publication_event.sequence increases monotonically from publish to rollback",
+      "call": {"lifecycle": "published_release", "collection": "demo"},
+      "expect": {"events": ["published r1", "published r2", "rolled_back r1"]}
+    },
+    {
+      "line": 154,
+      "name": "retiring keeps the active release and drops the rest",
+      "steps": [
+        {"op": "retire", "collection": "demo", "keep": 1}
+      ],
+      "expect": {"retired": ["r2"]}
+    },
+    {
+      "line": 162,
+      "name": "release_at returns NULL for a collection key the catalog does not carry",
+      "call": {"lifecycle": "release_at", "collection": "no_such_collection", "as_of": "9999-01-01T00:00:00Z"},
+      "expect": {"release": null}
+    }
+  ]
+}

@@ -232,3 +232,120 @@ fn resolve_looks_only_at_direct_children_of_the_parent() {
     assert_eq!(rows.len(), 1);
     assert_eq!(rows[0].area_key, PLACE);
 }
+
+#[test]
+fn publishing_and_rolling_back_switch_every_read_at_once() {
+    let (_dir, catalog) = catalog();
+    let mut second = Spec::empty();
+    second.shape("state", "G", "Gamma", rect(30.0, 30.0, 31.0, 31.0));
+    let first = version(0.0, "Dorne", "11111");
+    let r1 = complete(&catalog, "demo", "r1", &first, true).release_id;
+    // What is served: areas by search, a shape and a relation of r1, and a shape of r2.
+    let served = || {
+        let snapshot = catalog.snapshot().unwrap();
+        let (walk, all) = (TraverseOptions::default(), Filter::default());
+        (
+            snapshot
+                .search_areas("Alpha", Limit::Default, &all)
+                .unwrap()
+                .len(),
+            snapshot.boundary(STATE, &all).unwrap().is_some(),
+            snapshot.children_of(STATE, &walk, &all).unwrap().len(),
+            snapshot.boundary("census:state:G", &all).unwrap().is_some(),
+        )
+    };
+    let (of_first, of_second) = ((1, true, 1, false), (0, false, 0, true));
+    assert_eq!(served(), of_first);
+    let r2 = complete(&catalog, "demo", "r2", &second, false).release_id;
+    assert_eq!(served(), of_first);
+    catalog.publish(&r2).unwrap();
+    assert_eq!(served(), of_second);
+    assert_eq!(catalog.rollback("demo").unwrap().now.id, r1);
+    assert_eq!(served(), of_first);
+    // Retiring the release that was rolled away from changes nothing that is served.
+    assert_eq!(catalog.retire_releases("demo", 1).unwrap().retired.len(), 1);
+    assert_eq!(served(), of_first);
+}
+
+#[test]
+fn each_release_keeps_its_own_declarations() {
+    let (_dir, catalog) = catalog();
+    let mut first = version(0.0, "Dorne", "11111");
+    first.types[0].requires_geometry = Some(false);
+    let mut staged = first.clone();
+    staged.authorities[0].name = "Candidate".into();
+    staged.types[0].rank = 5;
+    staged.requires_geometry = true;
+    let r1 = complete(&catalog, "demo", "r1", &first, true);
+    let r2 = complete(&catalog, "demo", "r2", &staged, false);
+    let declared = |run| {
+        support::registry::release_texts(
+            &catalog.layout().data_path(run),
+            "SELECT (SELECT name FROM authority) || ' ' || rank || ' ' ||
+                (SELECT requires_geometry FROM policy) AS v FROM area_type WHERE key = 'state'",
+        )
+    };
+    assert_eq!(declared(&r1.run_id), ["Census 10 0"]);
+    assert_eq!(declared(&r2.run_id), ["Candidate 5 1"]);
+    let snapshot = catalog.snapshot().unwrap();
+    let rank = |filter: &Filter| {
+        snapshot
+            .search_areas("Alpha", Limit::Default, filter)
+            .unwrap()[0]
+            .type_rank
+    };
+    assert_eq!(rank(&Filter::default()), 10);
+    assert_eq!(rank(&only(r2.release_id)), 5);
+    let file = catalog.layout().data_path(&r1.run_id);
+    assert!(geogenius::verify::inspect_release(&file).unwrap().report.ok);
+}
+
+#[test]
+fn a_release_without_boundaries_answers_every_read_that_needs_none() {
+    let mut spec = Spec::empty();
+    for declared in &mut spec.types {
+        declared.requires_geometry = Some(false);
+    }
+    spec.area("state", "GA", "Georgia");
+    spec.area("place", "atlanta", "Atlanta").centroid = Some((-84.388, 33.749));
+    spec.code("place", "atlanta", "postal", "30301");
+    spec.relate("state:GA", "place:atlanta", RelationType::Contains);
+    let (_dir, catalog) = catalog();
+    let done = complete(&catalog, "demo", "r1", &spec, true);
+    let file = catalog.layout().data_path(&done.run_id);
+    let report = geogenius::verify::inspect_release(&file).unwrap().report;
+    assert!(report.ok, "{:?}", report.failures);
+    assert_eq!((report.area_count, report.boundary_count), (2, 0));
+
+    let snapshot = catalog.snapshot().unwrap();
+    let (walk, all) = (TraverseOptions::default(), Filter::default());
+    let (state, city) = ("census:state:GA", "census:place:atlanta");
+    for area in [state, city] {
+        assert_eq!(snapshot.boundary(area, &all).unwrap(), None);
+    }
+    let (lon, lat) = (-84.388, 33.749);
+    assert!(snapshot.areas_for_point(lon, lat, &all).unwrap().is_empty());
+    for (read, rows, expected) in [
+        (
+            "near",
+            snapshot.areas_near(lon, lat, 1_000.0, Limit::Default, &all),
+            city,
+        ),
+        (
+            "code",
+            snapshot.areas_by_code("postal", "30301", &CodeOptions::default(), &all),
+            city,
+        ),
+        (
+            "name",
+            snapshot.search_areas("Atl", Limit::Default, &all),
+            city,
+        ),
+        ("children", snapshot.children_of(state, &walk, &all), city),
+        ("ancestors", snapshot.ancestors_of(city, &walk, &all), state),
+    ] {
+        let rows = rows.unwrap();
+        assert_eq!(rows.len(), 1, "{read}");
+        assert_eq!(rows[0].area_key, expected, "{read}");
+    }
+}

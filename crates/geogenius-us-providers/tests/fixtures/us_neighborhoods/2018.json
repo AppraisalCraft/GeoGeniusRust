@@ -1,0 +1,406 @@
+{
+  "collection": "us_neighborhoods",
+  "release": "2018",
+  "provider": "zillow_neighborhoods",
+  "requires_geometry": true,
+  "authorities": [
+    {
+      "key": "zillow",
+      "name": "Zillow"
+    }
+  ],
+  "area_types": [
+    {
+      "key": "neighborhood",
+      "rank": 50
+    }
+  ],
+  "sources": [
+    {
+      "source_key": "zillow:neighborhoods_2018",
+      "release_key": "2018-03",
+      "license": "CC-BY-SA-3.0",
+      "attribution": "Zillow Neighborhood Boundaries (https://www.zillow.com), CC BY-SA 3.0, via https://github.com/greyvugrin/zillow-neighborhood-boundaries-archive",
+      "artifacts": [
+        {
+          "logical_name": "ak",
+          "format": "shapefile",
+          "operator_supplied": false,
+          "required": true,
+          "url": "https://raw.githubusercontent.com/greyvugrin/zillow-neighborhood-boundaries-archive/main/files/ZillowNeighborhoods-AK.zip",
+          "bytes": 253493,
+          "sha256": "61d5a8539767056c84216f3b82351388232f11fb19d5a5b2f7301e3c69fd7670"
+        },
+        {
+          "logical_name": "al",
+          "format": "shapefile",
+          "operator_supplied": false,
+          "required": true,
+          "url": "https://raw.githubusercontent.com/greyvugrin/zillow-neighborhood-boundaries-archive/main/files/ZillowNeighborhoods-AL.zip",
+          "bytes": 751111,
+          "sha256": "3e5bf86d5add1ee2ed49ebbc4534a37305d6a511d2023d67570582f5a9aed15d"
+        },
+        {
+          "logical_name": "ar",
+          "format": "shapefile",
+          "operator_supplied": false,
+          "required": true,
+          "url": "https://raw.githubusercontent.com/greyvugrin/zillow-neighborhood-boundaries-archive/main/files/ZillowNeighborhoods-AR.zip",
+          "bytes": 127269,
+          "sha256": "863d8059000ce120a8589a73d05fb39f27aa281551500709edfe44b41dd065b0"
+        },
+        {
+          "logical_name": "az",
+          "format": "shapefile",
+          "operator_supplied": false,
+          "required": true,
+          "url": "https://raw.githubusercontent.com/greyvugrin/zillow-neighborhood-boundaries-archive/main/files/ZillowNeighborhoods-AZ.zip",
+          "bytes": 531364,
+          "sha256": "e06e0c8b8d087ae396912ad518085a82ad9044003138442cc7236b19675da0b7"
+        },
+        {
+          "logical_name": "ca",
+          "format": "shapefile",
+          "operator_supplied": false,
+          "required": true,
+          "url": "https://raw.githubusercontent.com/greyvugrin/zillow-neighborhood-boundaries-archive/main/files/ZillowNeighborhoods-CA.zip",
+          "bytes": 2467550,
+          "sha256": "1e763bf807d3b7c412936b5723efa864ae2aa135f81580887532fe196d181efa"
+        },
+        {
+          "logical_name": "co",
+          "format": "shapefile",
+          "operator_supplied": false,
+          "required": true,
+          "url": "https://raw.githubusercontent.com/greyvugrin/zillow-neighborhood-boundaries-archive/main/files/ZillowNeighborhoods-CO.zip",
+          "bytes": 482904,
+          "sha256": "aee28b5b24294cedef9e5163184f019eda8b5aaff9fd1e9777a4afcbe5044964"
+        },
+        {
+          "logical_name": "ct",
+          "format": "shapefile",
+          "operator_supplied": false,
+          "required": true,
+          "url": "https://raw.githubusercontent.com/greyvugrin/zillow-neighborhood-boundaries-archive/main/files/ZillowNeighborhoods-CT.zip",
+          "bytes": 249644,
+          "sha256": "95fe265fde1c80f3e91ed64020dc36ec068f2312af4f108a0bc04085bd412bd7"
+        },
+        {
+          "logical_name": "dc",
+          "format": "shapefile",
+          "operator_supplied": false,
+          "required": true,
+          "url": "https://raw.githubusercontent.com/greyvugrin/zillow-neighborhood-boundaries-archive/main/files/ZillowNeighborhoods-DC.zip",
+          "bytes": 275935,
+          "sha256": "f17464495f31b6a809d4eeb6d4b874bd1ec957d1773cef910a621f924224db9c"
+        },
+        {
+          "logical_name": "fl",
+          "format": "shapefile",
+          "operator_supplied": false,
+          "required": true,
+          "url": "https://raw.githubusercontent.com/greyvugrin/zillow-neighborhood-boundaries-archive/main/files/ZillowNeighborhoods-FL.zip",
+          "bytes": 1544815,
+          "sha256": "8cf4dca0130e19e6170355f06d10a72a4dcc0aafe98bfe9b7b4e6404807a2db4"
+        },
+        {
+          "logical_name": "ga",
+          "format": "shapefile",
+          "operator_supplied": false,
+          "required": true,
+          "url": "https://raw.githubusercontent.com/greyvugrin/zillow-neighborhood-boundaries-archive/main/files/ZillowNeighborhoods-GA.zip",
+          "bytes": 436691,
+          "sha256": "40b0c32520baca0bdfb36039951c273dfa1f836ced6c8ab247ab44dbb46137a5"
+        },
+        {
+          "logical_name": "hi",
+          "format": "shapefile",
+          "operator_supplied": false,
+          "required": true,
+          "url": "https://raw.githubusercontent.com/greyvugrin/zillow-neighborhood-boundaries-archive/main/files/ZillowNeighborhoods-HI.zip",
+          "bytes": 143632,
+          "sha256": "7fd98b0f50a6bd4b5e0259136ba3514410e4f0c6a0136a84aa201413d9d279e9"
+        },
+        {
+          "logical_name": "ia",
+          "format": "shapefile",
+          "operator_supplied": false,
+          "required": true,
+          "url": "https://raw.githubusercontent.com/greyvugrin/zillow-neighborhood-boundaries-archive/main/files/ZillowNeighborhoods-IA.zip",
+          "bytes": 98465,
+          "sha256": "e4376491296388d4838f3a210212a0f77bdfc527d3de905d1b372d198a5193b2"
+        },
+        {
+          "logical_name": "id",
+          "format": "shapefile",
+          "operator_supplied": false,
+          "required": true,
+          "url": "https://raw.githubusercontent.com/greyvugrin/zillow-neighborhood-boundaries-archive/main/files/ZillowNeighborhoods-ID.zip",
+          "bytes": 66570,
+          "sha256": "bff0e51f433f2badf8727e413745364a8ca76bd9f2aa3eb5d2410e1e15865333"
+        },
+        {
+          "logical_name": "il",
+          "format": "shapefile",
+          "operator_supplied": false,
+          "required": true,
+          "url": "https://raw.githubusercontent.com/greyvugrin/zillow-neighborhood-boundaries-archive/main/files/ZillowNeighborhoods-IL.zip",
+          "bytes": 280729,
+          "sha256": "f41b47236d702684fcea9310673d82c3088b35d6599f478cb391f799cc9eb810"
+        },
+        {
+          "logical_name": "in",
+          "format": "shapefile",
+          "operator_supplied": false,
+          "required": true,
+          "url": "https://raw.githubusercontent.com/greyvugrin/zillow-neighborhood-boundaries-archive/main/files/ZillowNeighborhoods-IN.zip",
+          "bytes": 252891,
+          "sha256": "a21aa9f6a3a4866ddda2993283fefbdc034190a1ffb20e13d70f326258211817"
+        },
+        {
+          "logical_name": "ks",
+          "format": "shapefile",
+          "operator_supplied": false,
+          "required": true,
+          "url": "https://raw.githubusercontent.com/greyvugrin/zillow-neighborhood-boundaries-archive/main/files/ZillowNeighborhoods-KS.zip",
+          "bytes": 89373,
+          "sha256": "570f4b553c3842d7c2f74d249db29e616613cd38fd745367e06f2a645c1ea217"
+        },
+        {
+          "logical_name": "ky",
+          "format": "shapefile",
+          "operator_supplied": false,
+          "required": true,
+          "url": "https://raw.githubusercontent.com/greyvugrin/zillow-neighborhood-boundaries-archive/main/files/ZillowNeighborhoods-KY.zip",
+          "bytes": 100375,
+          "sha256": "c3e96faa5ddf31736867341b217cdf1248a593f6ecd2025abd378db245df48d9"
+        },
+        {
+          "logical_name": "la",
+          "format": "shapefile",
+          "operator_supplied": false,
+          "required": true,
+          "url": "https://raw.githubusercontent.com/greyvugrin/zillow-neighborhood-boundaries-archive/main/files/ZillowNeighborhoods-LA.zip",
+          "bytes": 286883,
+          "sha256": "03713dec194e40edd6faad94ea5214a7492a87bc858f9f6b0cb17bf0d46cc031"
+        },
+        {
+          "logical_name": "ma",
+          "format": "shapefile",
+          "operator_supplied": false,
+          "required": true,
+          "url": "https://raw.githubusercontent.com/greyvugrin/zillow-neighborhood-boundaries-archive/main/files/ZillowNeighborhoods-MA.zip",
+          "bytes": 559526,
+          "sha256": "3a2c5fc79f0fa0a514e3c46c6e59f42bfa8632e57fd423c6ba582eed1d31cf05"
+        },
+        {
+          "logical_name": "md",
+          "format": "shapefile",
+          "operator_supplied": false,
+          "required": true,
+          "url": "https://raw.githubusercontent.com/greyvugrin/zillow-neighborhood-boundaries-archive/main/files/ZillowNeighborhoods-MD.zip",
+          "bytes": 614528,
+          "sha256": "18642183d3ba96e9f3c5f878a962d70675a4361e3f27dc11200bdb8b8f1eafb5"
+        },
+        {
+          "logical_name": "me",
+          "format": "shapefile",
+          "operator_supplied": false,
+          "required": true,
+          "url": "https://raw.githubusercontent.com/greyvugrin/zillow-neighborhood-boundaries-archive/main/files/ZillowNeighborhoods-ME.zip",
+          "bytes": 114968,
+          "sha256": "5d36631dff2dc49b169fa0ae51b040ce3bd16b66d666d6ca61a18e401738324c"
+        },
+        {
+          "logical_name": "mi",
+          "format": "shapefile",
+          "operator_supplied": false,
+          "required": true,
+          "url": "https://raw.githubusercontent.com/greyvugrin/zillow-neighborhood-boundaries-archive/main/files/ZillowNeighborhoods-MI.zip",
+          "bytes": 250565,
+          "sha256": "2ec15a0baca360757cb9d59d46a16fdebad05b121d10e001bdf4291664c8c6b3"
+        },
+        {
+          "logical_name": "mn",
+          "format": "shapefile",
+          "operator_supplied": false,
+          "required": true,
+          "url": "https://raw.githubusercontent.com/greyvugrin/zillow-neighborhood-boundaries-archive/main/files/ZillowNeighborhoods-MN.zip",
+          "bytes": 220430,
+          "sha256": "065aa366ebd07a86b82cbe2f6633204e05a5b8614aa003d7996944fca7ac95b8"
+        },
+        {
+          "logical_name": "mo",
+          "format": "shapefile",
+          "operator_supplied": false,
+          "required": true,
+          "url": "https://raw.githubusercontent.com/greyvugrin/zillow-neighborhood-boundaries-archive/main/files/ZillowNeighborhoods-MO.zip",
+          "bytes": 316623,
+          "sha256": "00f26efa37b490d28b9dff17a149ec1eaed3d3b3c7a4a0bf3fa6c1e3177c5422"
+        },
+        {
+          "logical_name": "ms",
+          "format": "shapefile",
+          "operator_supplied": false,
+          "required": true,
+          "url": "https://raw.githubusercontent.com/greyvugrin/zillow-neighborhood-boundaries-archive/main/files/ZillowNeighborhoods-MS.zip",
+          "bytes": 99534,
+          "sha256": "367228bd2b1ad67380f9959810f853afa58e3601da0cfd184247fcfdc998e584"
+        },
+        {
+          "logical_name": "mt",
+          "format": "shapefile",
+          "operator_supplied": false,
+          "required": true,
+          "url": "https://raw.githubusercontent.com/greyvugrin/zillow-neighborhood-boundaries-archive/main/files/ZillowNeighborhoods-MT.zip",
+          "bytes": 162311,
+          "sha256": "638115139d5ffb17d184ac4b4a105062a76ba617a4a75527cf37c5eac34b5a93"
+        },
+        {
+          "logical_name": "nc",
+          "format": "shapefile",
+          "operator_supplied": false,
+          "required": true,
+          "url": "https://raw.githubusercontent.com/greyvugrin/zillow-neighborhood-boundaries-archive/main/files/ZillowNeighborhoods-NC.zip",
+          "bytes": 816682,
+          "sha256": "50b387122230dbd960d0bef37da11ac271f2237bf2abda0a5fa04e30ce654dd2"
+        },
+        {
+          "logical_name": "ne",
+          "format": "shapefile",
+          "operator_supplied": false,
+          "required": true,
+          "url": "https://raw.githubusercontent.com/greyvugrin/zillow-neighborhood-boundaries-archive/main/files/ZillowNeighborhoods-NE.zip",
+          "bytes": 22793,
+          "sha256": "0e48b909b62df5f14280f05068d28566b7d54c942dabba7f7fed740b51347cda"
+        },
+        {
+          "logical_name": "nj",
+          "format": "shapefile",
+          "operator_supplied": false,
+          "required": true,
+          "url": "https://raw.githubusercontent.com/greyvugrin/zillow-neighborhood-boundaries-archive/main/files/ZillowNeighborhoods-NJ.zip",
+          "bytes": 258899,
+          "sha256": "2254c4ae32bc2d6040c7029c5eadc71ca50e8c1265991baa50992b512f07d7f3"
+        },
+        {
+          "logical_name": "nm",
+          "format": "shapefile",
+          "operator_supplied": false,
+          "required": true,
+          "url": "https://raw.githubusercontent.com/greyvugrin/zillow-neighborhood-boundaries-archive/main/files/ZillowNeighborhoods-NM.zip",
+          "bytes": 203483,
+          "sha256": "20c79616f0f51ca9aee5b6b3d313ce43e2dac7d8d22cb588cd6ae9c12768c5cc"
+        },
+        {
+          "logical_name": "nv",
+          "format": "shapefile",
+          "operator_supplied": false,
+          "required": true,
+          "url": "https://raw.githubusercontent.com/greyvugrin/zillow-neighborhood-boundaries-archive/main/files/ZillowNeighborhoods-NV.zip",
+          "bytes": 184741,
+          "sha256": "416c3a525a0a24ee8f5c2768e59595bef65e5ca2d8e886598e87627e7848e741"
+        },
+        {
+          "logical_name": "ny",
+          "format": "shapefile",
+          "operator_supplied": false,
+          "required": true,
+          "url": "https://raw.githubusercontent.com/greyvugrin/zillow-neighborhood-boundaries-archive/main/files/ZillowNeighborhoods-NY.zip",
+          "bytes": 1074605,
+          "sha256": "05825c7449fd8c747a52ee2a7ea69aa9da2ee683b2415e3c140da557347a429b"
+        },
+        {
+          "logical_name": "oh",
+          "format": "shapefile",
+          "operator_supplied": false,
+          "required": true,
+          "url": "https://raw.githubusercontent.com/greyvugrin/zillow-neighborhood-boundaries-archive/main/files/ZillowNeighborhoods-OH.zip",
+          "bytes": 865688,
+          "sha256": "acfb01ff5285a964cd1f4898300217b4306d7376ec845db43471530648eae8d4"
+        },
+        {
+          "logical_name": "or",
+          "format": "shapefile",
+          "operator_supplied": false,
+          "required": true,
+          "url": "https://raw.githubusercontent.com/greyvugrin/zillow-neighborhood-boundaries-archive/main/files/ZillowNeighborhoods-OR.zip",
+          "bytes": 381040,
+          "sha256": "7f931cbae927dff00cf4be674dc85b2b55ce773a2784f3e202a2e75a7d15cf5d"
+        },
+        {
+          "logical_name": "pa",
+          "format": "shapefile",
+          "operator_supplied": false,
+          "required": true,
+          "url": "https://raw.githubusercontent.com/greyvugrin/zillow-neighborhood-boundaries-archive/main/files/ZillowNeighborhoods-PA.zip",
+          "bytes": 411424,
+          "sha256": "95b4a889a08402ed4a79cb67ed62e58e0187e408d0a500b67c466cb5d4055701"
+        },
+        {
+          "logical_name": "ri",
+          "format": "shapefile",
+          "operator_supplied": false,
+          "required": true,
+          "url": "https://raw.githubusercontent.com/greyvugrin/zillow-neighborhood-boundaries-archive/main/files/ZillowNeighborhoods-RI.zip",
+          "bytes": 122278,
+          "sha256": "8ac0b90a865e0345a9ff0559a075cfdcd1b05629627a954261fabbb9b53d277a"
+        },
+        {
+          "logical_name": "tn",
+          "format": "shapefile",
+          "operator_supplied": false,
+          "required": true,
+          "url": "https://raw.githubusercontent.com/greyvugrin/zillow-neighborhood-boundaries-archive/main/files/ZillowNeighborhoods-TN.zip",
+          "bytes": 1272855,
+          "sha256": "c4c6c0b6c5aea330caf293085064106629720d4e6b642e18faa38f5e617c28e5"
+        },
+        {
+          "logical_name": "tx",
+          "format": "shapefile",
+          "operator_supplied": false,
+          "required": true,
+          "url": "https://raw.githubusercontent.com/greyvugrin/zillow-neighborhood-boundaries-archive/main/files/ZillowNeighborhoods-TX.zip",
+          "bytes": 2602089,
+          "sha256": "6540bb6c02418513578d89aef98f66664def377debade9fa2918f9db001cbcb7"
+        },
+        {
+          "logical_name": "ut",
+          "format": "shapefile",
+          "operator_supplied": false,
+          "required": true,
+          "url": "https://raw.githubusercontent.com/greyvugrin/zillow-neighborhood-boundaries-archive/main/files/ZillowNeighborhoods-UT.zip",
+          "bytes": 79554,
+          "sha256": "b149f56a8f2fd567fe5307092c2e5d19ca5202fb00889dddfd5ca2951c366c0e"
+        },
+        {
+          "logical_name": "va",
+          "format": "shapefile",
+          "operator_supplied": false,
+          "required": true,
+          "url": "https://raw.githubusercontent.com/greyvugrin/zillow-neighborhood-boundaries-archive/main/files/ZillowNeighborhoods-VA.zip",
+          "bytes": 653324,
+          "sha256": "4855840616979431a77ceccd7c52bbcb5cee35fdfe35cee0f2f1d50a9954fd9e"
+        },
+        {
+          "logical_name": "wa",
+          "format": "shapefile",
+          "operator_supplied": false,
+          "required": true,
+          "url": "https://raw.githubusercontent.com/greyvugrin/zillow-neighborhood-boundaries-archive/main/files/ZillowNeighborhoods-WA.zip",
+          "bytes": 767943,
+          "sha256": "a5c7b5687c0dd0b8287f6067b9a6d9797d7156cf9e9cb7b58bc4c2302e284a61"
+        },
+        {
+          "logical_name": "wi",
+          "format": "shapefile",
+          "operator_supplied": false,
+          "required": true,
+          "url": "https://raw.githubusercontent.com/greyvugrin/zillow-neighborhood-boundaries-archive/main/files/ZillowNeighborhoods-WI.zip",
+          "bytes": 287147,
+          "sha256": "d396db87da79d783cc2a22d4945beece27a2f58a59cd0ec8fd4185c8132d3793"
+        }
+      ]
+    }
+  ]
+}

@@ -2,10 +2,8 @@
 
 > A versioned catalog of named geographic areas for Rust and SQLite.
 
-> **Status: in design.** The [design](docs/superpowers/specs/2026-12-26-geogenius-rust-design.md)
-> and [implementation plans](docs/superpowers/plans) are written, but the library is not built
-> yet and nothing is published to crates.io. This README describes the planned 0.1 behavior, and
-> the names in its examples may still change.
+> **Status: 0.1, not released yet.** The library and the command are built and tested, but not
+> published to crates.io, and names may still change before the first release.
 
 GeoGenius owns the geographic reference domain: collections of named areas (states,
 counties, ZIP codes, school districts, or any other hierarchy you define), versioned
@@ -54,8 +52,8 @@ PostgreSQL/PostGIS. See [how the two compare](#elixir-and-rust-versions).
 - **Geometry is optional, not assumed** — a hierarchy with no polygons at all, such as postal
   codes with no boundary data, is a first-class citizen.
 - **Pure-Rust geometry** — no GEOS, PROJ, GDAL, or SpatiaLite to install.
-- **Windows, Linux, and macOS** — all three are first-class targets, tested in CI from the
-  first task.
+- **Windows, Linux, and macOS** — all three are first-class targets, tested in CI on
+  every change.
 
 ## Architecture
 
@@ -88,12 +86,14 @@ JSON support.
 
 ## Installation
 
-Not on crates.io yet. Once released:
+Not on crates.io yet, so depend on the repository:
 
 ```toml
 [dependencies]
-geogenius = "0.1"
+geogenius = { git = "https://github.com/AppraisalCraft/GeoGeniusRust" }
 ```
+
+The command comes from a checkout: `cargo install --locked --path crates/geogenius-cli`.
 
 | Feature               | Default | Adds                                                       |
 |-----------------------|---------|------------------------------------------------------------|
@@ -105,7 +105,7 @@ geogenius = "0.1"
 An app that only reads a catalog can leave importing out:
 
 ```toml
-geogenius = { version = "0.1", default-features = false, features = ["bundled"] }
+geogenius = { git = "https://github.com/AppraisalCraft/GeoGeniusRust", default-features = false, features = ["bundled"] }
 ```
 
 GeoGenius uses Diesel 2.4 and accepts `libsqlite3-sys` from 0.38.2 up to, but not including,
@@ -146,7 +146,8 @@ every file it is built from, at `<manifest_dir>/<collection>/<release>.json`:
       ]
     }
   ],
-  "options": { "code_property": "GEOID", "name_property": "NAME", "area_type": "county" }
+  "options": { "code_property": "GEOID", "name_property": "NAME", "area_type": "county",
+    "code_properties": [{ "type": "fips", "property": "GEOID" }] }
 }
 ```
 
@@ -161,36 +162,43 @@ geogenius --root ./geo publish --collection us_counties --release 2026 --yes
 An import produces a verified candidate; publishing is a separate act, so nothing readers
 see changes until you make that call.
 
-The same import from Rust, inside a Tokio runtime:
+The same in Rust, with a read at the end:
 
 ```rust
-use geogenius::import::{ImportRequest, Importer, ManifestSource};
+use geogenius::catalog::Catalog;
+use geogenius::import::{CancellationToken, ImportRequest, Importer, ManifestSource};
+use geogenius::read::Filter;
+use geogenius::store::layout::Layout;
 
-let importer = Importer::builder(layout)
-    .manifest_dirs(vec!["./manifests".into()])
+// Import what manifests/demo/r1.json describes, and publish it.
+let importer = Importer::builder(Layout::new(&root)?)
+    .manifest_dirs(vec![manifests])
     .build()?;
+let request = ImportRequest {
+    manifest: ManifestSource::Named {
+        collection: "demo".into(),
+        release: "r1".into(),
+    },
+    publish: true,
+};
+importer.import_blocking(request, &CancellationToken::new())?;
 
-let mut import = importer
-    .start(ImportRequest {
-        manifest: ManifestSource::Named {
-            collection: "us_counties".into(),
-            release: "2026".into(),
-        },
-        publish: false,
-    })
-    .await?;
-
-let run = import.wait().await?;
+// Which areas is this point in?
+let snapshot = Catalog::open(&root)?.snapshot()?;
+for area in snapshot.areas_for_point(-97.5, 30.5, &Filter::default())? {
+    println!("{} {}", area.area_key, area.name.unwrap_or_default());
+}
 ```
 
-Dropping the handle cancels the import; call `detach()` to let it continue in the background.
-Apps without an async runtime use `import_blocking`. A failed or abandoned import is never
-retried automatically; retrying is an explicit call that starts a new attempt.
+In an async program, `importer.start(request).await` returns a handle that reports progress.
+Dropping the handle cancels the import; call `detach()` to let it go on in the background. A
+failed or abandoned import is never retried automatically; retrying is an explicit call that
+starts a new attempt.
 
 ### Reading the catalog
 
-A snapshot reads what is published at the moment you take it, and keeps those files in place
-until you drop it:
+A snapshot fixes the published release of each collection when you take it, and keeps those
+files in place until you drop it:
 
 ```rust
 use geogenius::read::{CodeOptions, Filter};
@@ -267,13 +275,14 @@ PostGIS can report slightly less along long edges.
 
 ## Documentation
 
-- [Design](docs/superpowers/specs/2026-12-26-geogenius-rust-design.md) — what the catalog
-  stores, how releases, imports, and geometry work, and why
-- Implementation plans, built and reviewed one at a time:
-  1. [Foundation and geometry](docs/superpowers/plans/2026-12-26-plan-1-foundation-and-geometry.md)
-  2. [Lifecycle and reads](docs/superpowers/plans/2026-12-26-plan-2-lifecycle-and-reads.md)
-  3. [Import](docs/superpowers/plans/2026-12-26-plan-3-import.md)
-  4. [Command line and conformance](docs/superpowers/plans/2026-12-26-plan-4-cli-and-conformance.md)
+- [Getting started](docs/guide/getting-started.md)
+- [Importing](docs/guide/importing.md) — manifests, providers, and what an import does
+- [Querying](docs/guide/querying.md) — every read, with its defaults and errors
+- [Joins with your own tables](docs/guide/diesel-joins.md)
+- [Operations](docs/guide/operations.md) — publishing, rolling back, cleaning up, known limits
+- [Differences from the Elixir version](docs/guide/differences-from-elixir.md)
+- [Design](docs/superpowers/specs/2026-12-26-geogenius-rust-design.md) and
+  [implementation plans](docs/superpowers/plans)
 
 ## License
 

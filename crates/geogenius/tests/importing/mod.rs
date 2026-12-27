@@ -2,10 +2,12 @@
 //! lines of its artifacts say.
 #![allow(dead_code)]
 
+#[path = "../support/cached.rs"]
+mod cached;
+
 use diesel::prelude::*;
 use diesel::sql_types::Text;
 use geo_types::{Rect, coord};
-use geogenius::artifact::{Cache, DirCache};
 use geogenius::catalog::{Catalog, RunInfo, RunStatus};
 use geogenius::ids::RunId;
 use geogenius::import::{
@@ -277,14 +279,7 @@ impl Site {
 
     /// Put a file in the cache and describe it.
     pub fn artifact(&self, name: &str, format: &str, bytes: &[u8]) -> Value {
-        let file = self.dir.path().join("incoming");
-        std::fs::write(&file, bytes).unwrap();
-        let cache = DirCache::new(self.layout.cache.clone());
-        let added = cache.add(&file, &|| false).unwrap();
-        json!({
-            "logical_name": name, "format": format, "operator_supplied": true,
-            "sha256": added.sha256, "bytes": added.bytes,
-        })
+        cached::cached_artifact(&self.layout, name, format, bytes)
     }
 
     pub fn script_source(&self, name: &str, rows: &[Value]) -> Value {
@@ -358,8 +353,7 @@ impl Site {
 
     /// Whether nothing is left of a run's scratch files and its lock can be taken.
     pub fn is_let_go(&self, run_id: &RunId) -> bool {
-        !self.layout.work_dir(run_id).exists()
-            && geogenius::store::lock::is_free(&self.layout.lock_path(run_id)).unwrap()
+        crate::support::is_let_go(&self.layout, run_id)
     }
 
     /// For runs that nobody waits for: once this is over, so is the run.
@@ -392,6 +386,7 @@ impl Site {
             ImportEvent::Published { .. } => "published".into(),
             ImportEvent::Completed { .. } => "completed".into(),
             ImportEvent::Failed { error, .. } => format!("failed: {error}"),
+            other => panic!("{other:?}"),
         };
         events.iter().map(short).collect()
     }

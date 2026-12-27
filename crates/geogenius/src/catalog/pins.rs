@@ -2,7 +2,7 @@
 
 use super::publication::{ReleaseInfo, load_release, published};
 use super::runs::{RunStatus, load_run, parse_id, record_failure};
-use super::{Catalog, invalid};
+use super::{Catalog, display_all, display_one};
 use crate::error::{Error, Result};
 use crate::ids::{ReleaseId, RunId};
 use crate::store::lock::{
@@ -12,6 +12,8 @@ use crate::test_hooks::{crash_point, point};
 use crate::writer::ArtifactOrigin;
 use diesel::prelude::*;
 use diesel::sql_types::{BigInt, Integer, Nullable, Text};
+use serde::Serialize;
+use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
 /// What an importer that died is recorded as having failed with.
@@ -36,9 +38,11 @@ impl ReleasePin {
 }
 
 /// What garbage collection did, or would do.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
 pub struct GcPlan {
+    #[serde(serialize_with = "display_all")]
     pub release_files: Vec<PathBuf>,
+    #[serde(serialize_with = "display_all")]
     pub work_dirs: Vec<PathBuf>,
     /// Runs whose importer died, recorded as failed.
     pub abandoned_runs: Vec<RunId>,
@@ -55,7 +59,8 @@ pub enum ReleaseSelector {
 }
 
 /// One source file of a release.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[non_exhaustive]
 pub struct ReleaseArtifact {
     pub logical_name: String,
     pub source_key: String,
@@ -72,6 +77,7 @@ pub struct ReleaseArtifact {
     pub validated_at: Option<String>,
     pub origin: Option<ArtifactOrigin>,
     /// Where the cache keeps the file, or would.
+    #[serde(serialize_with = "display_one")]
     pub path: PathBuf,
     pub present: bool,
 }
@@ -157,8 +163,15 @@ impl Catalog {
     /// What `gc` would do now.
     pub fn plan_gc(&self) -> Result<GcPlan> {
         let mut plan = GcPlan::default();
+        let mut free = HashSet::new();
+        for (run_id, _) in self.leftovers()? {
+            if is_free(&self.layout().lock_path(&run_id))? {
+                free.insert(run_id);
+            }
+        }
+        // Read again, because a run may have finished between the first look and its lock.
         for (run_id, run) in self.leftovers()? {
-            if !is_free(&self.layout().lock_path(&run_id))? {
+            if !free.contains(&run_id) {
                 plan.in_use.push(run_id);
                 continue;
             }
@@ -250,9 +263,10 @@ impl Catalog {
         Ok(!is_live(&self.layout().lock_path(run_id))?)
     }
 
-    /// The source files of a release, by logical name.
+    /// The source files of a release, by logical name. What was observed of them is shown only
+    /// once the release is completed, because until then it belongs to an attempt.
     pub fn release_artifacts(&self, release: &ReleaseSelector) -> Result<Vec<ReleaseArtifact>> {
-        let rows: Vec<ArtifactRow> = self.read(|conn| {
+        let (completed, rows): (bool, Vec<ArtifactRow>) = self.read(|conn| {
             let release = match release {
                 ReleaseSelector::Release(id) => load_release(conn, id)?,
                 ReleaseSelector::Published(collection) => {
@@ -262,17 +276,24 @@ impl Catalog {
                 }
             };
             // A release that is not completed has no run of its own yet.
-            Ok(diesel::sql_query(
+            let rows = diesel::sql_query(
                 "SELECT * FROM import_run_artifact WHERE run_id = ifnull(
                     (SELECT run_id FROM release WHERE id = ?1),
                     (SELECT id FROM import_run WHERE release_id = ?1 ORDER BY attempt DESC LIMIT 1))
                  ORDER BY logical_name",
             )
             .bind::<Text, _>(release.id.to_string())
-            .load(conn)?)
+            .load(conn)?;
+            Ok((release.run_id.is_some(), rows))
         })?;
         rows.into_iter()
-            .map(|row| {
+            .map(|mut row| {
+                if !completed {
+                    row.observed_sha256 = None;
+                    row.observed_bytes = None;
+                    row.validated_at = None;
+                    row.origin = None;
+                }
                 let path = self.layout().cache_object_path(&row.expected_sha256);
                 Ok(ReleaseArtifact {
                     logical_name: row.logical_name,
@@ -288,14 +309,7 @@ impl Catalog {
                     observed_sha256: row.observed_sha256,
                     observed_bytes: row.observed_bytes,
                     validated_at: row.validated_at,
-                    origin: row
-                        .origin
-                        .map(|origin| {
-                            origin
-                                .parse()
-                                .map_err(|()| invalid(format!("unknown artifact origin {origin}")))
-                        })
-                        .transpose()?,
+                    origin: row.origin.map(|origin| origin.parse()).transpose()?,
                     present: path.is_file(),
                     path,
                 })

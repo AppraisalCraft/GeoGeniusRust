@@ -10,6 +10,11 @@ pub(crate) fn cache_object(cache: &Path, sha256: &str) -> PathBuf {
     cache.join("sha256").join(sha256)
 }
 
+/// The error with the path it is about, which the system's own message leaves out.
+pub(crate) fn at(path: &Path, error: std::io::Error) -> std::io::Error {
+    std::io::Error::new(error.kind(), format!("{}: {error}", path.display()))
+}
+
 /// A catalog directory and its artifact cache.
 #[derive(Clone, Debug)]
 pub struct Layout {
@@ -68,7 +73,7 @@ impl Layout {
             self.root.join("locks"),
             self.cache.join("sha256"),
         ] {
-            std::fs::create_dir_all(dir)?;
+            std::fs::create_dir_all(&dir).map_err(|error| at(&dir, error))?;
         }
         Ok(())
     }

@@ -90,6 +90,10 @@ impl Cache for DirCache {
     }
 
     fn add(&self, file: &Path, cancelled: &(dyn Fn() -> bool + Sync)) -> Result<Observed> {
+        // A pipe or a device might never end.
+        if !std::fs::metadata(file)?.is_file() {
+            return Err(Error::InvalidArgument("it is not a regular file".into()));
+        }
         let mut source = File::open(file)?;
         std::fs::create_dir_all(self.dir.join("sha256"))?;
         let mut builder = tempfile::Builder::new();
@@ -317,23 +321,38 @@ pub fn resolve_all(
         }
     }
     if !missing.is_empty() {
-        let downloaded = runtime.block_on(download_all(request, missing, on_verified))?;
-        for (position, resolved) in downloaded {
-            let added = request.cache.add(&resolved.path, &cancelled)?;
-            if added.sha256 != resolved.observation.sha256 {
-                return Err(Error::Artifact {
-                    logical_name: resolved.logical_name,
-                    reason: "its file changed while it was added to the cache".into(),
-                });
+        let (downloaded, result) = runtime.block_on(download_all(request, missing, on_verified));
+        // Outside the runtime, where it would hold up the other downloads. And before a failure
+        // is reported, so that another attempt has what this one got.
+        let added = add_all(request, &downloaded);
+        if result.is_err() {
+            for (_, resolved) in &downloaded {
+                let _ = std::fs::remove_file(&resolved.path);
             }
-            metrics.downloaded += 1;
-            found.push((position, resolved));
         }
+        result?;
+        added?;
+        metrics.downloaded = downloaded.len() as u64;
+        found.extend(downloaded);
     }
     found.sort_by_key(|(position, _)| *position);
     let found: Vec<Resolved> = found.into_iter().map(|(_, resolved)| resolved).collect();
     metrics.bytes = found.iter().map(|r| r.observation.bytes as u64).sum();
     Ok((found, metrics))
+}
+
+fn add_all(request: &ResolveRequest<'_>, downloaded: &[(usize, Resolved)]) -> Result<()> {
+    for (_, resolved) in downloaded {
+        // Not cancelled either: it takes a copy, and saves a download.
+        let added = request.cache.add(&resolved.path, &|| false)?;
+        if added.sha256 != resolved.observation.sha256 {
+            return Err(Error::Artifact {
+                logical_name: resolved.logical_name.clone(),
+                reason: "its file changed while it was added to the cache".into(),
+            });
+        }
+    }
+    Ok(())
 }
 
 fn from_cache(request: &ResolveRequest<'_>, wanted: &Wanted<'_>) -> Result<Option<Resolved>> {
@@ -365,21 +384,23 @@ fn from_cache(request: &ResolveRequest<'_>, wanted: &Wanted<'_>) -> Result<Optio
     wanted.verified(observed, origin, &corrupt).map(Some)
 }
 
-/// Download at most `max_concurrent` at a time. The first failure stops the others.
+/// Download at most `max_concurrent` at a time. The first failure stops the others. Returns what
+/// was downloaded and verified in either case.
 async fn download_all(
     request: &ResolveRequest<'_>,
     missing: Vec<Wanted<'_>>,
     on_verified: &mut dyn FnMut(&Resolved) -> Result<()>,
-) -> Result<Vec<(usize, Resolved)>> {
+) -> (Vec<(usize, Resolved)>, Result<()>) {
     let Some(downloader) = &request.downloader else {
-        return Err(missing[0].error(
+        let error = missing[0].error(
             "it is not in the cache and there is nothing to download it with: turn on the \
              `download` or `download-native-tls` feature, or supply a downloader",
-        ));
+        );
+        return (Vec::new(), Err(error));
     };
     let cancel = request.cancel.child_token();
     let mut running = JoinSet::new();
-    let mut done = Vec::new();
+    let mut done: Vec<(usize, Resolved)> = Vec::new();
     let mut next = 0;
     let result = loop {
         while next < missing.len() && running.len() < request.max_concurrent {
@@ -433,8 +454,13 @@ async fn download_all(
         cancel.cancel();
         running.shutdown().await;
         for wanted in &missing[..next] {
-            let _ = std::fs::remove_file(&wanted.path);
+            if !done
+                .iter()
+                .any(|(position, _)| *position == wanted.position)
+            {
+                let _ = std::fs::remove_file(&wanted.path);
+            }
         }
     }
-    result.map(|()| done)
+    (done, result)
 }

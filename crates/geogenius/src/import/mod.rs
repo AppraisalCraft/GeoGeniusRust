@@ -100,6 +100,7 @@ impl ImportOptions {
 
 /// What happens to an import, in the order it happens.
 #[derive(Clone, Debug, PartialEq)]
+#[non_exhaustive]
 pub enum ImportEvent {
     Started {
         run_id: RunId,
@@ -129,6 +130,7 @@ pub enum ImportEvent {
 
 /// How far a run is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct Progress {
     pub run_id: RunId,
     pub phase: RunStatus,

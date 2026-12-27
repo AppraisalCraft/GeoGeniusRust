@@ -1,0 +1,36 @@
+{
+  "source": "test/pgtap/catalog/test_identity.sql",
+  "setup": [
+    {"op": "complete", "collection": "demo", "release": "r1", "fixture": "region", "publish": true}
+  ],
+  "cases": [
+    {
+      "line": 28,
+      "name": "area carries its portable key",
+      "call": {"read": "areas_by_code", "code_type": "postal", "code_value": "30309"},
+      "expect": {"keys": ["demo_auth:region:01"]}
+    },
+    {
+      "line": 34,
+      "name": "collection key must be a lowercase identifier",
+      "steps": [
+        {"op": "begin", "collection": "Bad Key", "release": "r1", "fixture": "region"}
+      ],
+      "expect": {"error_contains": "collection key"}
+    },
+    {
+      "line": 41,
+      "name": "area_key is globally unique",
+      "steps": [
+        {"op": "complete", "collection": "second", "release": "r1", "fixture": "region", "publish": true}
+      ],
+      "expect": {"error_contains": "1 area keys belong to another collection (first: demo_auth:region:01, owned by demo)"}
+    },
+    {
+      "line": 74,
+      "name": "official name stored",
+      "call": {"read": "search_areas", "query": "Region One"},
+      "expect": {"rows": [{"area_key": "demo_auth:region:01", "name": "Region One"}]}
+    }
+  ]
+}

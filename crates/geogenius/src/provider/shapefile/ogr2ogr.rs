@@ -21,6 +21,8 @@ pub(super) fn convert(
     let file = File::create(&log).map_err(|error| error.to_string())?;
     let errors = file.try_clone().map_err(|error| error.to_string())?;
     let child = Command::new(program)
+        // Or else GDAL goes by the content, and some formats can name other files to read.
+        .args(["-if", "ESRI Shapefile"])
         .args(["-f", "GeoJSONSeq", "-t_srs", "EPSG:4326", "-lco", "RS=NO"])
         .args([output, input])
         .stdin(Stdio::null())
@@ -104,12 +106,13 @@ mod tests {
     }
 
     #[test]
-    fn runs_the_command_of_the_elixir_version() {
+    fn runs_the_command_of_the_elixir_version_for_shapefiles_only() {
         let dir = TempDir::new().unwrap();
         let program = program(
             &dir,
             r#"for last; do :; done; printf '%s\n' "$@" > "$last""#,
-            "(for %%a in (%*) do @echo %%~a) > %8",
+            // The tenth argument can only be reached by shifting, which leaves %* alone.
+            "shift\r\nshift\r\n(for %%a in (%*) do @echo %%~a) > %8",
         );
         let (input, output) = (dir.path().join("in.shp"), dir.path().join("out"));
         convert(&program, &input, &output, &|| false).unwrap();
@@ -117,6 +120,8 @@ mod tests {
         let said = std::fs::read_to_string(&input).unwrap();
         let (output, input) = (output.to_str().unwrap(), input.to_str().unwrap());
         let expected = [
+            "-if",
+            "ESRI Shapefile",
             "-f",
             "GeoJSONSeq",
             "-t_srs",

@@ -218,7 +218,7 @@ fn artifact_origins_round_trip_as_text() {
         (ArtifactOrigin::OperatorSupplied, "operator_supplied"),
     ] {
         assert_eq!(origin.as_str(), text);
-        assert_eq!(text.parse::<ArtifactOrigin>(), Ok(origin));
+        assert_eq!(text.parse::<ArtifactOrigin>().unwrap(), origin);
     }
     assert!("elsewhere".parse::<ArtifactOrigin>().is_err());
 }
@@ -314,15 +314,28 @@ fn delete_measured_leaves_asserted() {
 #[test]
 fn relation_to_unknown_area_names_the_key() {
     let (_dir, mut writer) = ready();
-    let err = writer
-        .put_asserted_relations(&[AssertedRelation {
-            parent_area_key: "census:state:TX".into(),
-            child_area_key: "census:county:missing".into(),
-            relation_type: RelationType::Contains,
-        }])
-        .unwrap_err()
-        .to_string();
-    assert!(err.contains("census:county:missing"), "{err}");
+    for (parent, child, unknown) in [
+        (
+            "census:state:TX",
+            "census:county:missing",
+            "census:county:missing",
+        ),
+        (
+            "census:state:missing",
+            "census:county:201",
+            "census:state:missing",
+        ),
+    ] {
+        let err = writer
+            .put_asserted_relations(&[AssertedRelation {
+                parent_area_key: parent.into(),
+                child_area_key: child.into(),
+                relation_type: RelationType::Contains,
+            }])
+            .unwrap_err()
+            .to_string();
+        assert!(err.contains(unknown), "{err}");
+    }
 }
 
 #[test]

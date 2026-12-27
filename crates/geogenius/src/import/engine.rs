@@ -24,7 +24,6 @@ use std::cell::Cell;
 use std::collections::HashMap;
 use std::collections::hash_map::Entry;
 use std::fs::File;
-use std::hash::{DefaultHasher, Hash, Hasher};
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
@@ -200,7 +199,7 @@ struct Described {
 struct Shapes(HashMap<String, FirstShape>);
 
 struct FirstShape {
-    digest: u64,
+    shape: u64,
     /// Of the row that gave it.
     position: u64,
 }
@@ -209,17 +208,15 @@ impl Shapes {
     /// The same shape can come again: a source can have a record for each county that an area
     /// is in.
     fn check(&mut self, about: &About, position: u64, boundary: &PreparedBoundary) -> Result<()> {
-        let mut hasher = DefaultHasher::new();
-        boundary.geom().hash(&mut hasher);
-        let digest = hasher.finish();
+        let shape = boundary.shape();
         let first = match self.0.entry(boundary.area_key().to_string()) {
             Entry::Vacant(entry) => {
-                entry.insert(FirstShape { digest, position });
+                entry.insert(FirstShape { shape, position });
                 return Ok(());
             }
             Entry::Occupied(entry) => entry.into_mut(),
         };
-        if first.digest == digest {
+        if first.shape == shape {
             return Ok(());
         }
         Err(Error::Constraint(format!(

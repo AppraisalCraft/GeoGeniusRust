@@ -133,6 +133,22 @@ fn output_goes_to_a_new_file() {
 }
 
 #[test]
+fn two_columns_with_one_name_stay_two() {
+    let site = serving();
+    let text = "id,id,longitude,latitude\n7,8,0.7,0.7\n";
+    let ran = points(&site, text, "--type place").exits(0);
+    assert!(
+        ran.out.contains("\n7,8,0.7,0.7,Springfield,"),
+        "{}",
+        ran.out
+    );
+    // An object has only one value for a name.
+    points(&site, text, "--json")
+        .exits(2)
+        .complains("there are several columns id, which --json cannot show");
+}
+
+#[test]
 fn json_has_the_whole_answer_for_each_row() {
     let site = serving();
     let text = "id,longitude,latitude\n7,0.7,0.7\n8,,\n";

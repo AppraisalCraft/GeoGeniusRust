@@ -493,6 +493,45 @@ fn two_shapes_with_the_same_key_fail_the_import() {
 }
 
 #[test]
+fn the_same_shape_written_another_way_is_no_conflict() {
+    let site = Site::new();
+    let feature = |polygons: Value| {
+        json!({
+            "type": "Feature", "properties": {"id": "AE"},
+            "geometry": {"type": "MultiPolygon", "coordinates": polygons},
+        })
+    };
+    let hole = json!([[1, 1], [1, 2], [2, 2], [2, 1], [1, 1]]);
+    let other_hole = json!([[3, 3], [3, 4], [4, 4], [4, 3], [3, 3]]);
+    let far = json!([[[8, 0], [9, 0], [9, 1], [8, 1], [8, 0]]]);
+    let first = json!([[[0, 0], [5, 0], [5, 5], [0, 5], [0, 0]], hole, other_hole]);
+    // Another start, the other direction, and the holes and parts in another order.
+    let again = json!([[[5, 5], [5, 0], [0, 0], [0, 5], [5, 5]], other_hole, hole]);
+    let import = |release: &str, features: Value| {
+        let text = json!({"type": "FeatureCollection", "features": features}).to_string();
+        let artifact = site.artifact("zones", "geojson", text.as_bytes());
+        let mut named = source("s", "geojson", vec![artifact]);
+        named["release_key"] = json!(release);
+        let mut document = document(release, vec![named]);
+        document["provider"] = json!("geojson");
+        document["options"] = json!({"area_type": "county", "code_property": "id"});
+        let manifest = geogenius::manifest::Manifest::from_value(
+            document,
+            &geogenius::provider::ProviderRegistry::with_builtins(),
+        );
+        let importer = site.builder().build().unwrap();
+        go(&importer, request(manifest.unwrap()))
+    };
+    let whole = feature(json!([first, far]));
+    let run = import("r1", json!([whole, feature(json!([far, again]))])).unwrap();
+    assert_eq!(run.stage_metrics["verifying"]["boundary_count"], 1);
+    // One without a hole is another shape.
+    let filled = json!([first[0], hole]);
+    let error = reason(import("r2", json!([whole, feature(json!([far, filled]))])));
+    assert!(error.contains("have different boundaries"), "{error}");
+}
+
+#[test]
 fn relations_rebuild_when_any_provider_asks() {
     let site = Site::with(Script {
         relations: Relations::None,

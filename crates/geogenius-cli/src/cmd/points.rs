@@ -86,6 +86,15 @@ impl Points {
         let longitude = column(&header, &self.lon_column).map_err(wrong)?;
         let latitude = column(&header, &self.lat_column).map_err(wrong)?;
 
+        if ctx.output.json {
+            let mut seen = BTreeSet::new();
+            if let Some(name) = header.iter().find(|name| !seen.insert(*name)) {
+                return Err(wrong(format!(
+                    "there are several columns {name}, which --json cannot show"
+                )));
+            }
+        }
+
         let mut tagged = Vec::new();
         let mut unusable = Vec::new();
         let mut count = 0;

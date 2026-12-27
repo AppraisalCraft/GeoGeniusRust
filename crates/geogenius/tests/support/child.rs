@@ -48,27 +48,22 @@ pub fn run_until_crash(job: &str) {
 // The caller owns the child and kills or waits it; spawn only waits for readiness.
 #[allow(clippy::zombie_processes)]
 pub fn spawn(job: &str) -> Child {
-    let ready_path = std::env::temp_dir().join(format!(
-        "gg-child-ready-{}-{}",
-        std::process::id(),
-        std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .unwrap()
-            .as_nanos()
-    ));
-    let _ = std::fs::remove_file(&ready_path);
+    // A name made of the time would not do: two children can start in the same microsecond.
+    let dir = tempfile::tempdir().unwrap();
+    let ready_path = dir.path().join("ready");
     let mut child = command(job)
         .env("GG_CHILD_READY", &ready_path)
         .spawn()
         .expect("spawn child test process");
     let start = Instant::now();
     while start.elapsed() < Duration::from_secs(60) {
+        // In this order, because a child can be ready and end between the two.
+        let ended = child.try_wait().unwrap();
         if ready_path.exists() {
-            let _ = std::fs::remove_file(&ready_path);
             return child;
         }
-        if child.try_wait().unwrap().is_some() {
-            panic!("child exited before signalling ready");
+        if let Some(status) = ended {
+            panic!("child exited before signalling ready: {status}");
         }
         std::thread::sleep(Duration::from_millis(20));
     }

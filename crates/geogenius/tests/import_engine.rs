@@ -462,6 +462,76 @@ fn many_areas_from_one_row_are_all_written() {
 }
 
 #[test]
+fn two_shapes_with_the_same_key_fail_the_import() {
+    let west = square("county", "AE", [0.0, 0.0, 1.0, 1.0]);
+    let east = square("county", "AE", [5.0, 0.0, 6.0, 1.0]);
+    // On one page, on two, and in two files.
+    let far: Vec<_> = std::iter::once(west.clone())
+        .chain((0..600).map(|n| dot(&format!("{n:04}"))))
+        .chain([east.clone()])
+        .collect();
+    let near = vec![west.clone(), west.clone(), east.clone()];
+    for (rows, second) in [(near, 3), (far, 602)] {
+        let site = Site::new();
+        assert_eq!(
+            reason(site.import(site.rows("r1", &rows))),
+            format!(
+                "record 1 of artifact world and record {second} of artifact world have different \
+                 boundaries but the same area key census:county:AE, and an area has only one. \
+                 Take the code from a field that is different for each of them"
+            )
+        );
+    }
+    let site = Site::new();
+    let sources = vec![
+        site.script_source("a", &[west]),
+        site.script_source("b", &[east]),
+    ];
+    let error = reason(site.import(request(site.manifest("r1", sources))));
+    let both = "record 1 of artifact a and record 1 of artifact b have different boundaries";
+    assert!(error.starts_with(both), "{error}");
+}
+
+#[test]
+fn the_same_shape_written_another_way_is_no_conflict() {
+    let site = Site::new();
+    let feature = |polygons: Value| {
+        json!({
+            "type": "Feature", "properties": {"id": "AE"},
+            "geometry": {"type": "MultiPolygon", "coordinates": polygons},
+        })
+    };
+    let hole = json!([[1, 1], [1, 2], [2, 2], [2, 1], [1, 1]]);
+    let other_hole = json!([[3, 3], [3, 4], [4, 4], [4, 3], [3, 3]]);
+    let far = json!([[[8, 0], [9, 0], [9, 1], [8, 1], [8, 0]]]);
+    let first = json!([[[0, 0], [5, 0], [5, 5], [0, 5], [0, 0]], hole, other_hole]);
+    // Another start, the other direction, and the holes and parts in another order.
+    let again = json!([[[5, 5], [5, 0], [0, 0], [0, 5], [5, 5]], other_hole, hole]);
+    let import = |release: &str, features: Value| {
+        let text = json!({"type": "FeatureCollection", "features": features}).to_string();
+        let artifact = site.artifact("zones", "geojson", text.as_bytes());
+        let mut named = source("s", "geojson", vec![artifact]);
+        named["release_key"] = json!(release);
+        let mut document = document(release, vec![named]);
+        document["provider"] = json!("geojson");
+        document["options"] = json!({"area_type": "county", "code_property": "id"});
+        let manifest = geogenius::manifest::Manifest::from_value(
+            document,
+            &geogenius::provider::ProviderRegistry::with_builtins(),
+        );
+        let importer = site.builder().build().unwrap();
+        go(&importer, request(manifest.unwrap()))
+    };
+    let whole = feature(json!([first, far]));
+    let run = import("r1", json!([whole, feature(json!([far, again]))])).unwrap();
+    assert_eq!(run.stage_metrics["verifying"]["boundary_count"], 1);
+    // One without a hole is another shape.
+    let filled = json!([first[0], hole]);
+    let error = reason(import("r2", json!([whole, feature(json!([far, filled]))])));
+    assert!(error.contains("have different boundaries"), "{error}");
+}
+
+#[test]
 fn relations_rebuild_when_any_provider_asks() {
     let site = Site::with(Script {
         relations: Relations::None,

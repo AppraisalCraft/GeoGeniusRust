@@ -44,6 +44,10 @@ has the reasons.
 - **No `boundary_part`.** Boundaries are not subdivided.
 - **Retiring an area** is possible only while its release is built.
 - **Importing a completed release again** is always refused, even with an identical manifest.
+- **Two different boundaries for one area** fail the import. The Elixir version keeps the last.
+  Repeating the same boundary is fine in both.
+- **`members`** picks the shapefile to read from an archive with several. The Elixir version only
+  records it, and refuses such an archive.
 - **No replay by owner token.** A repeated call gets `LiveImport` or `NotFailed`; look the run
   up with `Catalog::run`.
 

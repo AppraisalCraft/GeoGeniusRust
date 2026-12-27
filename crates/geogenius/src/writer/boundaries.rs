@@ -9,8 +9,9 @@ use crate::geom::wkb;
 use crate::store::cached::cached_sql;
 use diesel::prelude::*;
 use diesel::sql_types::{BigInt, Binary, Double, Integer, Nullable, Text};
-use geo_types::Geometry;
+use geo_types::{Geometry, LineString, MultiPolygon};
 use std::collections::BTreeMap;
+use std::hash::{DefaultHasher, Hash, Hasher};
 
 /// One boundary to prepare.
 #[derive(Clone, Debug)]
@@ -28,6 +29,7 @@ pub struct BoundaryInput {
 pub struct PreparedBoundary {
     area_key: String,
     geom: Vec<u8>,
+    shape: u64,
     display_geom: Vec<u8>,
     repaired: bool,
     display_repaired: bool,
@@ -42,6 +44,15 @@ pub struct PreparedBoundary {
 }
 
 impl PreparedBoundary {
+    pub(crate) fn area_key(&self) -> &str {
+        &self.area_key
+    }
+
+    /// The same for the same shape. Only this process can compare it.
+    pub(crate) fn shape(&self) -> u64 {
+        self.shape
+    }
+
     /// Bytes of the two stored geometries.
     pub fn bytes(&self) -> usize {
         self.geom.len() + self.display_geom.len()
@@ -64,6 +75,7 @@ pub fn prepare_boundary(input: &BoundaryInput) -> Result<PreparedBoundary> {
     Ok(PreparedBoundary {
         area_key: input.area_key.clone(),
         geom: wkb::encode(&accepted.geom),
+        shape: shape_digest(&accepted.geom),
         display_geom: wkb::encode(&accepted.display),
         repaired: accepted.repaired,
         display_repaired: accepted.display_repaired,
@@ -76,6 +88,41 @@ pub fn prepare_boundary(input: &BoundaryInput) -> Result<PreparedBoundary> {
         valid_to: input.valid_to.clone(),
         source_properties: input.source_properties.clone(),
     })
+}
+
+/// A digest of a shape whose rings already have the usual directions. Where a ring starts and
+/// the order of holes and polygons say nothing about the shape, so they make no difference.
+fn shape_digest(shape: &MultiPolygon<f64>) -> u64 {
+    fn of(value: impl Hash) -> u64 {
+        let mut hasher = DefaultHasher::new();
+        value.hash(&mut hasher);
+        hasher.finish()
+    }
+    fn sorted(digests: impl Iterator<Item = u64>) -> Vec<u64> {
+        let mut digests: Vec<u64> = digests.collect();
+        digests.sort_unstable();
+        digests
+    }
+    fn ring(ring: &LineString<f64>) -> u64 {
+        // The last point is the first again.
+        let points = ring.0.split_last().map_or(&[][..], |(_, points)| points);
+        let start = (0..points.len())
+            .min_by(|&a, &b| {
+                let (a, b) = (points[a], points[b]);
+                a.x.total_cmp(&b.x).then(a.y.total_cmp(&b.y))
+            })
+            .unwrap_or(0);
+        let mut hasher = DefaultHasher::new();
+        for point in points[start..].iter().chain(&points[..start]) {
+            // Adding zero makes -0 the same as 0.
+            ((point.x + 0.0).to_bits(), (point.y + 0.0).to_bits()).hash(&mut hasher);
+        }
+        hasher.finish()
+    }
+    of(sorted(shape.iter().map(|polygon| {
+        let holes = sorted(polygon.interiors().iter().map(ring));
+        of((ring(polygon.exterior()), holes))
+    })))
 }
 
 pub(crate) fn put_boundaries(

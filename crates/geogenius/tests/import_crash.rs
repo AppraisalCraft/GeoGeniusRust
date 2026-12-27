@@ -24,6 +24,9 @@ use support::{child, registry};
 #[test]
 fn child_entry() {
     let Some(job) = child::job() else { return };
+    if job == "ready" {
+        return child::ready();
+    }
     let parts: Vec<_> = job.split('|').collect();
     let site = Site::at(parts[1]);
     match parts[0] {
@@ -189,8 +192,17 @@ fn kill_after_the_finish_commit_is_a_completed_release() {
         ));
         // Its scratch files are all that is left to do.
         assert_eq!(site.catalog().gc().unwrap().work_dirs.len(), 1);
-        assert!(site.is_let_go(&run.id));
+        site.wait_until_let_go(&run.id);
     }
+}
+
+#[test]
+fn a_child_that_ends_as_soon_as_it_is_ready_counts_as_ready() {
+    std::thread::scope(|scope| {
+        for _ in 0..4 {
+            scope.spawn(|| (0..50).for_each(|_| succeeds(child::spawn("ready"))));
+        }
+    });
 }
 
 /// Kills spread over the time that an import takes, a little beyond it too.

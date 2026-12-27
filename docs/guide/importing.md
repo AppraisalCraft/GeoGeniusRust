@@ -38,7 +38,8 @@ A source has a `source_key`, `license`, `release_key` and `artifacts`, and optio
 | `format` | yes | Such as `geojson`, `geojsonseq`, `csv` or `shapefile` |
 | `sha256`, `bytes` | yes | What the file must be. Anything else fails the import |
 | `required` | | `false` lets the import go on without an operator-supplied file. A file with a URL is always fetched |
-| `members`, `cache_key` | | Recorded, and part of what a source is made of |
+| `members` | | Files in an archive. With several shapefiles in it, the `.shp` to read |
+| `cache_key` | | Recorded, and part of what a source is made of |
 
 **A URL is not a place for secrets.** It is stored in the registry and in every release file, and
 printed in errors. One with a user name or password is refused; a token or signature in its query
@@ -50,6 +51,18 @@ new manifest with a new `release_key` for the source.
 
 `con`, `nul` and the other names that Windows reserves cannot be looked up as a collection or
 release, on any platform. Hand such a manifest over in memory instead.
+
+## The digest and size of a file
+
+Download the file, look at what it is, and let the command work out both:
+
+```bash
+geogenius --root geo --json cache add tl_2025_48_unsd.zip
+```
+
+It prints the `sha256` and `bytes` for the manifest, and keeps a copy in the cache, so that the
+import need not download the file again. [`manifests`](../../manifests/README.md) has complete
+manifests of real files.
 
 ## Files you supply
 
@@ -108,7 +121,7 @@ skipped, unless noted otherwise.
 
 `geojson` reads the formats `geojson` (a `FeatureCollection`) and `geojsonseq` (a feature on
 each line, with or without the record separator of RFC 8142). `shapefile` reads zip archives
-with one shapefile each.
+with one shapefile each, or the one that the artifact's `members` name.
 
 | Option | |
 |---|---|
@@ -120,6 +133,35 @@ with one shapefile each.
 | `attribute_properties` | A list of properties to keep as `attributes` |
 | `authority` | Who assigns the codes. Needed when the manifest declares several |
 | `implied_areas` | See below |
+
+**The code must be different for every area.** Two records with the same code and the same
+shape are one area. With different shapes the import fails and names both records, because an
+area has one boundary and the other would be lost.
+
+#### One layer of several: FEMA's flood zones
+
+The flood map of a county, from FEMA's [Map Service Center](https://msc.fema.gov/portal/advanceSearch),
+is one archive with many shapefiles. The zones are in `S_FLD_HAZ_AR.shp`:
+
+```json
+{
+  "logical_name": "flood_48453c", "format": "shapefile", "operator_supplied": true,
+  "members": ["S_FLD_HAZ_AR.shp"],
+  "sha256": "...", "bytes": 135502793
+}
+```
+
+```json
+"options": {
+  "area_type": "flood_zone", "code_property": "FLD_AR_ID", "name_property": "FLD_ZONE",
+  "attribute_properties": ["FLD_ZONE", "ZONE_SUBTY", "SFHA_TF", "STATIC_BFE"]
+}
+```
+
+`FLD_AR_ID` is different for every polygon. `FLD_ZONE`, such as `AE`, is not: it is what the
+polygon is called, not its code. FEMA replaces these files when a map changes, so supply the
+file yourself instead of naming its address. The answers are good for screening; they are not an
+official flood determination.
 
 ### `csv`
 
@@ -243,7 +285,8 @@ let mut registry = ProviderRegistry::with_builtins();
 registry.register("wards", Arc::new(Wards));
 ```
 
-`normalize` can also return several areas for a record; areas with the same key become one.
+`normalize` can also return several areas for a record; areas with the same key become one,
+and must have the same boundary if they have any.
 `relations` says whether relations are to be measured from the boundaries, which is the
 default, and `asserted_relations` returns those that the source states itself. An asserted
 relation replaces a measured one of the same two areas. `validate_options` and
@@ -253,7 +296,8 @@ relation replaces a measured one of the same two areas. `validate_options` and
 
 - **Coordinates.** Longitude and latitude in WGS 84 or NAD83 are used as they are. A projected
   file, another datum or a missing `.prj` is an error that names the system.
-- **One shapefile in an archive.** Its `.shx`, `.dbf`, `.prj` and `.cpg` must be in the same
+- **One shapefile of an archive.** If there are several, the artifact's `members` must name the
+  `.shp` to read, with its path in the archive. Its `.shx`, `.dbf`, `.prj` and `.cpg` must be in the same
   directory and have the same name before the dot, in the same case.
 - **Deleted records.** An attribute table with records that are marked as deleted is an error,
   because every later row could end up with the wrong shape.

@@ -113,50 +113,90 @@ GeoGenius uses Diesel 2.4 and accepts `libsqlite3-sys` from 0.38.2 up to, but no
 
 ## Usage
 
+### Tag a spreadsheet with the areas its rows are in
+
+[`manifests`](manifests/README.md) has manifests of real, public files that import as they are.
+From a checkout, this downloads the school districts of Texas (17 MB) and publishes them:
+
+```bash
+geogenius --root geo --manifests manifests import --collection tx_school_districts --release 2025 --publish
+```
+
+Take a CSV file with a longitude and a latitude for each sale, `sales.csv`:
+
+```csv
+id,longitude,latitude
+1,-97.7404,30.2747
+2,-95.3693,29.7602
+```
+
+Every row gets the names and keys of the areas that it is in:
+
+```bash
+geogenius --root geo query points sales.csv --output tagged.csv
+```
+
+```csv
+id,longitude,latitude,geo_school_district,geo_school_district_key
+1,-97.7404,30.2747,Austin Independent School District,census:school_district:4808940
+2,-95.3693,29.7602,Houston Independent School District,census:school_district:4823640
+```
+
+And `--within` keeps only the rows inside one area:
+
+```bash
+geogenius --root geo query points sales.csv --within census:school_district:4808940
+```
+
+GeoGenius needs the coordinates; it does not look up addresses.
+
 ### Importing a collection
 
 Write a manifest naming the collection, the release, the provider that parses it, and
-every file it is built from, at `<manifest_dir>/<collection>/<release>.json`:
+every file it is built from, at `<manifest_dir>/<collection>/<release>.json`. This is the one
+used above:
 
 ```json
 {
-  "collection": "us_counties",
-  "collection_name": "US Counties",
-  "release": "2026",
-  "provider": "geojson",
+  "collection": "tx_school_districts",
+  "collection_name": "Texas School Districts",
+  "release": "2025",
+  "provider": "shapefile",
   "requires_geometry": true,
-  "authorities": [{ "key": "census", "name": "US Census Bureau" }],
-  "area_types": [{ "key": "county", "rank": 200 }],
+  "authorities": [{ "key": "census", "name": "U.S. Census Bureau" }],
+  "area_types": [{ "key": "school_district", "rank": 50 }],
   "sources": [
     {
-      "source_key": "census:counties",
-      "provider": "geojson",
+      "source_key": "census:tiger2025_unsd_48",
+      "release_key": "TIGER2025",
       "license": "public-domain",
-      "release_key": "2026",
+      "attribution": "U.S. Census Bureau TIGER/Line 2025 unified school districts",
       "artifacts": [
         {
-          "logical_name": "counties.geojson",
-          "url": "https://example.test/counties.geojson",
-          "operator_supplied": false,
-          "format": "geojson",
-          "required": true,
-          "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
-          "bytes": 4096
+          "logical_name": "districts",
+          "format": "shapefile",
+          "url": "https://www2.census.gov/geo/tiger/TIGER2025/UNSD/tl_2025_48_unsd.zip",
+          "bytes": 16906575,
+          "sha256": "eb09241316f0814abf4d015f5981dd0c20347dc813ee2d6e204bf01378d1c2ab"
         }
       ]
     }
   ],
-  "options": { "code_property": "GEOID", "name_property": "NAME", "area_type": "county",
-    "code_properties": [{ "type": "fips", "property": "GEOID" }] }
+  "options": {
+    "area_type": "school_district",
+    "code_property": "GEOID",
+    "name_property": "NAME"
+  }
 }
 ```
 
-Then import it, check it, and publish it:
+`geogenius --root geo --json cache add <file>` prints the `sha256` and `bytes` of a file. Then
+import it, check it, and publish it:
 
 ```bash
-geogenius --root ./geo --manifests ./manifests import --collection us_counties --release 2026
-geogenius --root ./geo status --collection us_counties
-geogenius --root ./geo publish --collection us_counties --release 2026 --yes
+geogenius --root geo --manifests manifests import --collection tx_school_districts --release 2025
+geogenius --root geo status --collection tx_school_districts
+geogenius --root geo publish --collection tx_school_districts --release 2025 --yes
 ```
 
 An import produces a verified candidate; publishing is a separate act, so nothing readers
@@ -250,6 +290,7 @@ with_attached(conn, &catalog, &[Attach::published("us_counties", "geo")], |conn,
 | `geogenius artifacts`  | List a release's artifacts with their digests and paths              |
 | `geogenius check`      | Check a catalog directory and its SQLite features                    |
 | `geogenius query`      | Run a read and print JSON                                            |
+| `geogenius query points` | Add the areas that each row of a CSV file is in                    |
 
 `publish`, `rollback`, `retire`, and `gc` only print what they would do until you pass `--yes`.
 

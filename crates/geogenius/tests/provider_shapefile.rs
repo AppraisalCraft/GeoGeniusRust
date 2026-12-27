@@ -87,6 +87,15 @@ const LIMITS: Limits = Limits {
 /// Stage an archive in a directory with something else in it, and see that this is all that is
 /// there afterwards.
 fn try_stage(bytes: Vec<u8>, limits: Limits) -> (Vec<StagedRow>, Result<(), String>) {
+    try_stage_layer(bytes, limits, &[])
+}
+
+/// The same for an artifact with these `members`.
+fn try_stage_layer(
+    bytes: Vec<u8>,
+    limits: Limits,
+    wanted: &[&str],
+) -> (Vec<StagedRow>, Result<(), String>) {
     let dir = TempDir::new().unwrap();
     std::fs::write(dir.path().join("mine"), b"mine").unwrap();
     let manifest = shapefiles();
@@ -97,8 +106,9 @@ fn try_stage(bytes: Vec<u8>, limits: Limits) -> (Vec<StagedRow>, Result<(), Stri
         max_extract_bytes: limits.extract,
         ..context(limits.feature)
     };
-    let artifact = &manifest.sources()[0].artifacts[0];
-    let result = stage_shapefile(artifact, &mut Cursor::new(bytes), &mut rows, &context);
+    let mut artifact = manifest.sources()[0].artifacts[0].clone();
+    artifact.members = wanted.iter().map(|name| name.to_string()).collect();
+    let result = stage_shapefile(&artifact, &mut Cursor::new(bytes), &mut rows, &context);
     let left: Vec<_> = std::fs::read_dir(dir.path())
         .unwrap()
         .map(|entry| entry.unwrap().file_name())
@@ -532,7 +542,7 @@ fn archive_must_have_exactly_one_shp_member() {
     assert_eq!(
         refused(&files),
         "artifact file contains more than one .shp member (a/roads.shp, __MACOSX/._x.shp); \
-         picking one would publish half a dataset"
+         name the one to read in the artifact's `members`"
     );
     assert_eq!(
         refused(&[("readme.txt".into(), b"x".to_vec())]),
@@ -542,6 +552,45 @@ fn archive_must_have_exactly_one_shp_member() {
         refused(&[("ROADS.SHP".into(), b"x".to_vec())]),
         "artifact file contains no .shp member; found ROADS.SHP, but the extension must be in \
          lower case"
+    );
+}
+
+#[test]
+fn members_of_the_artifact_name_the_layer_to_read() {
+    let zones = TestLayer {
+        dir: String::new(),
+        stem: "zones".into(),
+        ..layer(
+            &["ZONE"],
+            vec![record(vec![square(0.0, 0.0, 1.0)], &["AE"])],
+        )
+    };
+    let mut files = members(&three());
+    files.extend(members(&zones));
+    let bytes = zipped(&files);
+    let read = |wanted: &[&str]| {
+        let (rows, result) = try_stage_layer(bytes.clone(), LIMITS, wanted);
+        result.map(|()| payloads(&rows))
+    };
+    let zone = Ok(vec![json!({"ZONE": "AE"})]);
+    assert_eq!(read(&["zones.shp"]), zone);
+    // Its other files can be listed too.
+    assert_eq!(read(&["zones.dbf", "zones.shp", "zones.shx"]), zone);
+    assert_eq!(read(&["a/roads.shp"]).unwrap().len(), 3);
+    assert_eq!(
+        read(&["roads.shp"]).unwrap_err(),
+        "artifact file does not contain roads.shp, which `members` names; its .shp members are: \
+         a/roads.shp, zones.shp"
+    );
+    assert_eq!(
+        read(&["a/roads.shp", "zones.shp"]).unwrap_err(),
+        "artifact file names more than one .shp in `members` (a/roads.shp, zones.shp), but only \
+         one can be read"
+    );
+    assert!(
+        read(&["zones.dbf"])
+            .unwrap_err()
+            .contains("more than one .shp member")
     );
 }
 

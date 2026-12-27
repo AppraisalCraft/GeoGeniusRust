@@ -29,8 +29,8 @@ const HEADER: u64 = 100;
 const INDEX_ENTRY: u64 = 8;
 const FALLBACK: &str = "`ShapefileMode::Ogr2ogr` can read it if GDAL is installed";
 
-/// The provider `shapefile`: like `geojson`, for zip archives that hold one shapefile each. It
-/// has the same options.
+/// The provider `shapefile`: like `geojson`, for zip archives. It reads one shapefile of each,
+/// and has the same options.
 pub struct ShapefileProvider;
 
 impl Provider for ShapefileProvider {
@@ -66,8 +66,8 @@ impl Provider for ShapefileProvider {
     }
 }
 
-/// Emit the records of the only shapefile in an archive, each with its row of the attribute
-/// table.
+/// Emit the records of the only shapefile in an archive, or of the one that the artifact's
+/// `members` name, each with its row of the attribute table.
 ///
 /// It is extracted to a directory of its own in `ctx.work_dir`, which is removed again.
 pub fn stage_shapefile(
@@ -82,8 +82,14 @@ pub fn stage_shapefile(
         .prefix("shapefile-")
         .tempdir_in(ctx.work_dir)
         .map_err(|error| failed(format!("cannot be extracted: {error}")))?;
-    let found = archive::extract(source, dir.path(), ctx.max_extract_bytes, ctx.cancelled)
-        .map_err(failed)?;
+    let found = archive::extract(
+        source,
+        &artifact.members,
+        dir.path(),
+        ctx.max_extract_bytes,
+        ctx.cancelled,
+    )
+    .map_err(failed)?;
     let member = |extension: &str| dir.path().join(format!("layer.{extension}"));
     match ctx.shapefile_mode {
         ShapefileMode::Ogr2ogr => {

@@ -22,6 +22,7 @@ use rayon::prelude::*;
 use serde_json::{Map, Value, json};
 use std::cell::Cell;
 use std::collections::HashMap;
+use std::collections::hash_map::Entry;
 use std::fs::File;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::{Arc, Mutex, PoisonError};
@@ -190,6 +191,42 @@ struct Described {
     codes: Vec<CodeInput>,
     boundaries: Vec<PreparedBoundary>,
     skipped: u64,
+}
+
+/// The shape that each area has so far. The writer keeps the last one it gets, so two different
+/// ones would lose a part of the map without a word.
+#[derive(Default)]
+struct Shapes(HashMap<String, FirstShape>);
+
+struct FirstShape {
+    shape: u64,
+    /// Of the row that gave it.
+    position: u64,
+}
+
+impl Shapes {
+    /// The same shape can come again: a source can have a record for each county that an area
+    /// is in.
+    fn check(&mut self, about: &About, position: u64, boundary: &PreparedBoundary) -> Result<()> {
+        let shape = boundary.shape();
+        let first = match self.0.entry(boundary.area_key().to_string()) {
+            Entry::Vacant(entry) => {
+                entry.insert(FirstShape { shape, position });
+                return Ok(());
+            }
+            Entry::Occupied(entry) => entry.into_mut(),
+        };
+        if first.shape == shape {
+            return Ok(());
+        }
+        Err(Error::Constraint(format!(
+            "{} and {} have different boundaries but the same area key {}, and an area has only \
+             one. Take the code from a field that is different for each of them",
+            about.describe(first.position),
+            about.describe(position),
+            boundary.area_key()
+        )))
+    }
 }
 
 impl Engine<'_> {
@@ -471,6 +508,7 @@ impl Engine<'_> {
         let manifest = self.manifest;
         let (mut areas, mut boundaries, mut skipped) = (0, 0, 0);
         let mut stats = BoundaryStats::default();
+        let mut shapes = Shapes::default();
         let mut done = 0;
         for page in rows.pages(options.page_rows, options.page_bytes)? {
             let page = page?;
@@ -479,7 +517,10 @@ impl Engine<'_> {
                 describe(manifest, about, done + index, &row)
             })?;
             let mut page = Described::default();
-            for mut row in described {
+            for (position, mut row) in (done..).zip(described) {
+                for boundary in &row.boundaries {
+                    shapes.check(about, position, boundary)?;
+                }
                 page.areas.append(&mut row.areas);
                 page.names.append(&mut row.names);
                 page.codes.append(&mut row.codes);

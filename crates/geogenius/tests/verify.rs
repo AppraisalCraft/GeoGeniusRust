@@ -453,3 +453,29 @@ fn many_boundaries_are_checked_on_any_number_of_threads() {
         assert_eq!(report.failures, expected, "{threads} threads");
     }
 }
+
+/// A join leaves such a boundary out, so neither its shape nor the digest would show it.
+#[test]
+fn boundaries_outside_the_release_are_reported() {
+    for damage in [
+        "UPDATE boundary SET source_release_id = 999, display_tier = 1, geom = x'00'",
+        "UPDATE boundary SET area_id = 999",
+        "UPDATE source_release SET source_id = 999",
+    ] {
+        let dir = TempDir::new().unwrap();
+        let mut writer = started(&dir, false, Some(false));
+        with_area(&mut writer, "A", None);
+        with_boundary(&mut writer, "A", rect(0.0, 0.0, 1.0, 1.0));
+        assert!(report(&mut writer).ok);
+        writer
+            .connection()
+            .batch_execute(&format!(
+                "PRAGMA foreign_keys = OFF; {damage}; DELETE FROM boundary_rtree;"
+            ))
+            .unwrap();
+        assert_failure(
+            &mut writer,
+            "1 boundaries reference an area or source release outside the release",
+        );
+    }
+}

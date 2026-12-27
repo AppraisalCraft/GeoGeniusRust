@@ -423,17 +423,19 @@ the phase before it; `Published` if requested; then `Completed` — or `Failed` 
 ### 7.3 Verification
 
 Ports `SQL1:3071-3196`. The report is `{ ok, failures, area_count, boundary_count }`; failure
-strings are verbatim, except the two marked new:
+strings are verbatim, except the three marked new:
 
 - `release contains no areas`
 - `<n> areas lack a boundary`
 - `<n> boundaries have invalid geometry`
+- `<n> boundaries reference an area or source release outside the release` (new: the pass over the
+  boundaries joins these rows, and would leave such a boundary out unnoticed)
 - `<n> relations reference an area outside the release`
 - `release declares no source releases`
 - `<n> boundary spatial index entries are missing, extraneous or too small`
 - `<n> centroid spatial index entries are missing, extraneous or too small`
 
-The last two are new here, because a stale index would silently lose matches: ids must correspond
+The last two are also new, because a stale index would silently lose matches: ids must correspond
 one to one (tier-0 boundaries; areas with a centroid and no tier-0 boundary), and each stored box
 must contain the envelope recomputed from the stored geometry, or the centroid.
 

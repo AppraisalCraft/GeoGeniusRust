@@ -71,6 +71,12 @@ fn report(conn: &mut SqliteConnection, boundaries: &BoundaryFaults) -> Result<Ve
     if invalid > 0 {
         failures.push(format!("{invalid} boundaries have invalid geometry"));
     }
+    let unread = boundary_count - boundaries.checked;
+    if unread > 0 {
+        failures.push(format!(
+            "{unread} boundaries reference an area or source release outside the release"
+        ));
+    }
     let orphans = scalar(
         conn,
         "SELECT count(*) AS v FROM relation
@@ -158,6 +164,8 @@ pub fn inspect_release(path: &Path) -> Result<ReleaseSummary> {
 /// What is wrong with the boundaries of a release, and with their spatial index.
 #[derive(Default)]
 struct BoundaryFaults {
+    /// How many boundaries were checked. One that names a missing row is not among them.
+    checked: i64,
     invalid: i64,
     index: i64,
 }
@@ -244,11 +252,13 @@ fn check_boundaries(
         index_faults: AtomicI64::new(0),
     };
     let mut seen = BTreeSet::new();
+    let mut checked = 0;
     spread(&checks, |check| {
         each_boundary(conn, |row| {
             if let Some(hasher) = hasher.as_deref_mut() {
                 hash_boundary(hasher, &row);
             }
+            checked += 1;
             if row.display_tier == 0 {
                 seen.insert(row.area_id);
             }
@@ -261,6 +271,7 @@ fn check_boundaries(
     })?;
     let extraneous = checks.index.keys().filter(|id| !seen.contains(id)).count();
     Ok(BoundaryFaults {
+        checked,
         invalid: checks.invalid.into_inner(),
         index: checks.index_faults.into_inner() + extraneous as i64,
     })

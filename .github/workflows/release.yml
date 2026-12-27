@@ -83,8 +83,9 @@ jobs:
 
   publish:
     needs: build
-    # Only when every archive is there.
-    if: ${{ !failure() && !cancelled() && github.event_name == 'push' }}
+    # Only when every archive is there. A job that never got a machine has not failed, and the
+    # workflow is not cancelled either, so ask for success.
+    if: ${{ github.event_name == 'push' && needs.build.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write

@@ -1,4 +1,4 @@
-# GeoGenius for Rust
+# <img src="docs/assets/geogenius.png" alt="" width="48" height="48" align="left"> GeoGenius for Rust
 
 > A versioned catalog of named geographic areas for Rust and SQLite.
 

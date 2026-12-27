@@ -706,12 +706,25 @@ impl Catalog {
         &self,
         collection: Option<&str>,
     ) -> Result<(Vec<RunInfo>, Vec<ReleaseInfo>)> {
-        let (rows, published) = self.read(|conn| {
-            let rows = run_rows(conn, collection)?;
-            Ok((rows, super::publication::all_published(conn, collection)?))
-        })?;
-        let runs: Result<_> = rows.into_iter().map(|row| self.run_info(row)).collect();
-        Ok((runs?, published))
+        loop {
+            let (rows, published) = self.read(|conn| {
+                let rows = run_rows(conn, collection)?;
+                Ok((rows, super::publication::all_published(conn, collection)?))
+            })?;
+            let mut runs = Vec::with_capacity(rows.len());
+            let mut changed = false;
+            for row in rows {
+                let status: RunStatus = row.status.parse()?;
+                let run = self.run_info(row)?;
+                changed |= run.status != status;
+                runs.push(run);
+            }
+            // A run that ended meanwhile may have published its release. It cannot end twice, so
+            // this comes to an end.
+            if !changed {
+                return Ok((runs, published));
+            }
+        }
     }
 
     fn run_info(&self, mut row: RunRow) -> Result<RunInfo> {

@@ -10,7 +10,7 @@ use serde_json::json;
 use std::path::Path;
 use std::sync::Arc;
 use support::fixture::{Spec, advance_to, build, candidate, catalog, complete, small};
-use support::{child, registry};
+use support::{child, registry, wait_until_free};
 
 /// `operation|root|crash point|publish`
 #[test]
@@ -261,6 +261,7 @@ fn a_run_that_ends_while_it_is_looked_up_is_not_abandoned() {
         .begin_run(&candidate("demo", "r1", &small()))
         .unwrap();
     let run_id = *guard.run_id();
+    let lock = catalog.layout().lock_path(&run_id);
     let guard = std::sync::Mutex::new(Some(guard));
     let root = dir.path().to_path_buf();
     on(
@@ -271,10 +272,43 @@ fn a_run_that_ends_while_it_is_looked_up_is_not_abandoned() {
                 .unwrap()
                 .fail_run(&guard, "stopped")
                 .unwrap();
+            drop(guard);
+            wait_until_free(&lock);
         }),
     );
     let run = catalog.run(&run_id).unwrap().unwrap();
     assert_eq!((run.status, run.abandoned), (RunStatus::Failed, false));
+}
+
+#[test]
+fn runs_and_published_agree_when_an_import_ends_in_between() {
+    let (dir, catalog) = catalog();
+    let guard = catalog
+        .begin_run(&candidate("demo", "r1", &small()))
+        .unwrap();
+    let release_id = *guard.release_id();
+    std::fs::create_dir_all(guard.work_dir()).unwrap();
+    let finalized = build(&catalog, &guard, &small()).unwrap();
+    advance_to(&catalog, &guard, RunStatus::Publishing).unwrap();
+    let lock = catalog.layout().lock_path(guard.run_id());
+    let ending = std::sync::Mutex::new(Some((guard, finalized)));
+    let root = dir.path().to_path_buf();
+    on(
+        "run.after_read",
+        Box::new(move || {
+            let (guard, finalized) = ending.lock().unwrap().take().unwrap();
+            let other = Catalog::open(&root).unwrap();
+            other
+                .finish_run(&guard, finalized, json!({}), true)
+                .unwrap();
+            drop(guard);
+            wait_until_free(&lock);
+        }),
+    );
+    let (runs, published) = catalog.runs_and_published(None).unwrap();
+    assert_eq!(runs[0].status, RunStatus::Completed);
+    let published: Vec<_> = published.iter().map(|release| release.id).collect();
+    assert_eq!(published, [release_id]);
 }
 
 #[test]

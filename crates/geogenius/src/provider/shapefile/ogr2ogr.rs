@@ -95,12 +95,18 @@ mod tests {
             std::fs::write(&path, format!("@echo off\r\n{windows}\r\n")).unwrap();
         } else {
             path = dir.path().join("fake");
-            std::fs::write(&path, format!("#!/bin/sh\n{unix}\n")).unwrap();
-            #[cfg(unix)]
-            {
-                use std::os::unix::fs::PermissionsExt;
-                std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
-            }
+            // Written by another process. A file this one had open for writing could be inherited
+            // by what another test starts, and Linux runs no file that is open for writing.
+            let written = Command::new("sh")
+                .args([
+                    "-c",
+                    r#"printf '%s\n' '#!/bin/sh' "$1" > "$0" && chmod 755 "$0""#,
+                ])
+                .arg(&path)
+                .arg(unix)
+                .status()
+                .unwrap();
+            assert!(written.success());
         }
         path.to_str().unwrap().into()
     }

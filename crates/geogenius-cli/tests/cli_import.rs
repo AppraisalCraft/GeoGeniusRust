@@ -217,7 +217,6 @@ fn retry_loads_the_manifest_named_by_the_run() {
 #[cfg(unix)]
 #[test]
 fn retry_accepts_shapefile_mode() {
-    use std::os::unix::fs::PermissionsExt;
     let site = Site::new();
     let file = site.dir.path().join("areas.zip");
     let ring = vec![(0.0, 0.0), (0.0, 9.0), (9.0, 9.0), (9.0, 0.0), (0.0, 0.0)];
@@ -249,12 +248,18 @@ fn retry_accepts_shapefile_mode() {
     std::fs::create_dir(&bin).unwrap();
     // The output is the last argument but one.
     let feature = r#"{"type":"Feature","properties":{"id":"001"},"geometry":{"type":"Polygon","coordinates":[[[0,0],[1,0],[1,1],[0,1],[0,0]]]}}"#;
-    let script = format!(
-        "#!/bin/sh\nwhile [ $# -gt 2 ]; do shift; done\nprintf '%s\\n' '{feature}' > \"$1\"\n"
-    );
+    let script = format!("while [ $# -gt 2 ]; do shift; done\nprintf '%s\\n' '{feature}' > \"$1\"");
     let program = bin.join("ogr2ogr");
-    std::fs::write(&program, script).unwrap();
-    std::fs::set_permissions(&program, PermissionsExt::from_mode(0o755)).unwrap();
+    // By another process: Linux runs no file that is open for writing, and what another test
+    // starts could inherit one that this process has open.
+    let written = std::process::Command::new("sh")
+        .args([
+            "-c",
+            r#"printf '%s\n' '#!/bin/sh' "$1" > "$0" && chmod 755 "$0""#,
+        ])
+        .args([program.as_os_str(), script.as_ref()])
+        .status();
+    assert!(written.unwrap().success());
     let search = std::env::var_os("PATH").unwrap();
     let search = std::env::join_paths([bin].into_iter().chain(std::env::split_paths(&search)));
     let args = format!("retry --run {} --shapefile-mode ogr2ogr", site.run_id());

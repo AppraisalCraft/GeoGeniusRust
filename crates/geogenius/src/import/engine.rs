@@ -14,7 +14,6 @@ use crate::provider::{
 use crate::relate::rebuild_measured;
 use crate::staging::{Staging, StagingSink};
 use crate::test_hooks::{crash_point, point};
-use crate::verify::inspect_release;
 use crate::writer::{
     AreaInput, BoundaryInput, BoundaryStats, CodeInput, NameInput, PreparedBoundary, ReleaseWriter,
     SourceRef, prepare_boundary,
@@ -248,21 +247,20 @@ impl Engine<'_> {
         let finalized = self.phase(guard, RunStatus::Indexing, last, || {
             Ok((writer.finalize()?, json!({})))
         })?;
-        self.phase(guard, RunStatus::Verifying, last, || {
-            let report = inspect_release(finalized.path())?.report;
-            if !report.ok {
-                return Err(Error::Verification(report.failures));
-            }
+        let checked = self.phase(guard, RunStatus::Verifying, last, || {
+            let (catalog, pool) = (self.catalog, &self.shared.pool);
+            let checked = pool.install(|| catalog.check_finalized(guard, finalized))?;
+            let report = checked.report();
             let metrics = json!({
                 "area_count": report.area_count, "boundary_count": report.boundary_count,
             });
-            Ok(((), metrics))
+            Ok((checked, metrics))
         })?;
         self.check()?;
         let finish = |metrics, publish| {
             let cancelled = || self.cancel.is_cancelled();
             self.catalog
-                .finish_run_unless(guard, finalized, metrics, publish, &cancelled)
+                .finish_checked(guard, &checked, metrics, publish, &cancelled)
         };
         if !self.publish {
             finish(metrics, false)?;

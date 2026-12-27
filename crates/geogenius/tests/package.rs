@@ -111,7 +111,7 @@ fn differences_doc_lists_every_accepted_default() {
             .collect()
     };
     let defaults = numbers(section, "");
-    assert_eq!(defaults, (1..=20).collect::<Vec<_>>());
+    assert_eq!(defaults, (1..=21).collect::<Vec<_>>());
     let differences = text("docs/guide/differences-from-elixir.md");
     assert_eq!(numbers(&differences, "### "), defaults);
 }

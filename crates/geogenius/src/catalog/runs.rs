@@ -574,27 +574,24 @@ impl Catalog {
         final_metrics: serde_json::Value,
         publish: bool,
     ) -> Result<Finished> {
-        self.finish_run_unless(guard, finalized, final_metrics, publish, &|| false)
+        self.writable()?;
+        self.own(guard)?;
+        let expected = finishing(publish);
+        require_status(&mut self.registry(), guard.run_id(), &[expected])?;
+        // Slow, so it happens before the registry is locked.
+        let checked = self.check_finalized(guard, finalized)?;
+        self.finish_checked(guard, &checked, final_metrics, publish, &|| false)
     }
 
-    /// `finish_run`, given up when `cancelled` says so before the commit.
-    pub(crate) fn finish_run_unless(
+    /// Read the file of a run and make sure that it is this run's, whole and correct. The run's
+    /// lock keeps the file as it is for `finish_checked`.
+    pub(crate) fn check_finalized(
         &self,
         guard: &RunGuard,
         finalized: FinalizedRelease,
-        final_metrics: serde_json::Value,
-        publish: bool,
-        cancelled: &dyn Fn() -> bool,
-    ) -> Result<Finished> {
-        self.writable()?;
+    ) -> Result<CheckedRelease> {
         self.own(guard)?;
         let run_id = guard.run_id();
-        let expected = if publish {
-            RunStatus::Publishing
-        } else {
-            RunStatus::Verifying
-        };
-        require_status(&mut self.registry(), run_id, &[expected])?;
         let path = guard.release_path();
         if finalized.path() != path {
             return Err(invalid(format!(
@@ -603,7 +600,6 @@ impl Catalog {
             )));
         }
         check_meta(finalized.meta(), &guard.meta)?;
-        // Slow, so it happens before the registry is locked. The run's lock keeps the file.
         let summary = inspect_release(&path)?;
         check_meta(&summary.meta, &guard.meta)?;
         if !summary.has_statistics {
@@ -614,13 +610,29 @@ impl Catalog {
         if !summary.report.ok {
             return Err(Error::Verification(summary.report.failures));
         }
+        Ok(CheckedRelease(summary))
+    }
 
+    /// The rest of `finish_run`, given up when `cancelled` says so before the commit.
+    pub(crate) fn finish_checked(
+        &self,
+        guard: &RunGuard,
+        CheckedRelease(summary): &CheckedRelease,
+        final_metrics: serde_json::Value,
+        publish: bool,
+        cancelled: &dyn Fn() -> bool,
+    ) -> Result<Finished> {
+        self.writable()?;
+        self.own(guard)?;
+        let run_id = guard.run_id();
+        let expected = finishing(publish);
+        let path = guard.release_path();
         crash_point("finish.before_txn");
         point("finish.before_txn");
         let mut conn = self.registry();
         let result = with_release_attached(&mut conn, &path, |conn| {
             conn.immediate_transaction(|conn| {
-                let finished = complete(conn, guard, expected, &summary, final_metrics, publish)?;
+                let finished = complete(conn, guard, expected, summary, final_metrics, publish)?;
                 // The last moment, because the registry's lock may have been waited for.
                 if cancelled() {
                     return Err(Error::Cancelled);
@@ -930,6 +942,25 @@ pub(super) fn record_failure(
     .bind::<Text, _>(run_id.to_string())
     .execute(conn)?;
     Ok(())
+}
+
+/// What `check_finalized` found in the file of a run, and nothing else can make.
+pub(crate) struct CheckedRelease(ReleaseSummary);
+
+#[cfg(feature = "import")]
+impl CheckedRelease {
+    pub(crate) fn report(&self) -> &crate::verify::VerificationReport {
+        &self.0.report
+    }
+}
+
+/// The status that a run is finished from.
+fn finishing(publish: bool) -> RunStatus {
+    if publish {
+        RunStatus::Publishing
+    } else {
+        RunStatus::Verifying
+    }
 }
 
 fn run_rows(conn: &mut SqliteConnection, collection: Option<&str>) -> Result<Vec<RunRow>> {

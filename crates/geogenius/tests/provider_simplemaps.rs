@@ -595,3 +595,55 @@ fn fixtures_are_synthetic() {
         }
     }
 }
+
+/// A row of the free edition of the file, which has no columns for several counties.
+fn free_city(name: &str, changes: &[(&str, &str)]) -> StagedRow {
+    let mut row = city(name, changes);
+    for column in ["county_fips_all", "county_name_all"] {
+        row.payload.remove(column).unwrap();
+    }
+    row
+}
+
+#[test]
+fn a_city_of_the_free_file_is_mostly_in_its_main_county() {
+    let row = free_city("Millhaven", &[]);
+    let areas = described(&row);
+    assert_eq!(
+        keys(&areas),
+        [
+            "simplemaps:city:9900000002",
+            "census:county:29201",
+            "census:state:MO"
+        ]
+    );
+    assert_eq!(areas[1].names[0].name, "Journey County");
+    // Others may be missing, so nothing says that the county contains all of the city.
+    let expected = [
+        edge("census:state:MO", "census:county:29201", "contains"),
+        edge(
+            "census:county:29201",
+            "simplemaps:city:9900000002",
+            "mostly_contains",
+        ),
+    ];
+    assert_eq!(edges(&row), expected);
+}
+
+#[test]
+fn a_city_of_the_free_file_needs_a_county_and_its_name() {
+    assert_eq!(
+        refused(&free_city("Millhaven", &[("county_name", "")])),
+        "county_fips lists 1 county FIPS but county_name lists 0 county names \
+         (city=Millhaven, state_id=MO)"
+    );
+    let none = [("county_fips", ""), ("county_name", "")];
+    assert_eq!(
+        refused(&free_city("Millhaven", &none)),
+        "county_fips names no county (city=Millhaven, state_id=MO)"
+    );
+    // With only one of the two columns gone, the file is damaged.
+    let mut row = city("Millhaven", &[]);
+    row.payload.remove("county_fips_all").unwrap();
+    assert!(refused(&row).starts_with("county_fips 29201 is not among county_fips_all []"));
+}

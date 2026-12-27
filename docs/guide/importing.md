@@ -155,15 +155,15 @@ Reads the US cities and US ZIP codes files of SimpleMaps, which must have the lo
 `uscities` and `uszips`. You supply the files. Declare the authorities `simplemaps`, `census`
 and `usps`, and the area types `state`, `county`, `city` and `zip`.
 
-- **The free US cities file cannot be imported as it is.** It has each city's main county only, and
-  no `county_fips_all`. The free US ZIP codes file has all the columns. Both were tried with the
-  files of July 2026.
+- The free files work too. The free US cities file names only the main county of each city, so
+  that relation is `mostly_contains`: about 1 % of the cities in the full file are in several
+  counties, and the free file does not say which. The free US ZIP codes file has all the columns.
 - Cities and ZIPs are records and have centroids. Counties and states are made from the
   columns that name them. No area has a boundary, and the relations are read from the FIPS
   columns.
 - The county columns `county_fips_all` and `county_name_all` (`county_names_all` and
-  `county_weights` for ZIPs) must agree with each other. A row where they do not, or without a
-  code, fails the import.
+  `county_weights` for ZIPs) must agree with each other, and must not be blank for a city. A row
+  where they do not, or without a code, fails the import.
 - `AA`, `AE`, `AP`, `FM`, `MH` and `PW` are states only to the postal service. They belong to
   the authority `usps`, with the code type `usps_state` instead of `ansi_state`. If your
   states need a boundary, declare another type for these six and name it in the option
@@ -263,8 +263,10 @@ relation replaces a measured one of the same two areas. `validate_options` and
   ISO-8859-1.
 
 For a projected file or one with deleted records there is GDAL's `ogr2ogr`, if it is installed:
-`--shapefile-mode ogr2ogr`, or `ImportOptions::shapefile_mode`. It has to be GDAL 3.2 or later. It is the only program that
-the library can start.
+`--shapefile-mode ogr2ogr`, or `ImportOptions::shapefile_mode`. It has to be GDAL 3.2 or later.
+It is the only program that the library can start. It rounds coordinates to seven decimals, and
+moves NAD83 ones by up to 2 m if PROJ's grid files are installed, so the structural digest
+differs from that of the built-in reader and can differ between machines.
 
 ## Boundaries
 

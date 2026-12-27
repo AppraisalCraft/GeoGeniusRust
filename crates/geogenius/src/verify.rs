@@ -1,7 +1,7 @@
 //! Verification, inspection and the structural digest.
 
 use crate::error::{Error, Result};
-use crate::geom::envelope::geographic_envelope;
+use crate::geom::envelope::{BBox, geographic_envelope};
 use crate::geom::overlay::near_threshold;
 use crate::geom::wkb::decode;
 use crate::hex::hex;
@@ -12,8 +12,16 @@ use diesel::prelude::*;
 use diesel::sql_types::{BigInt, Binary, Double, Integer, Nullable, Text};
 use geo::Validation;
 use sha2::{Digest, Sha256};
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::str::FromStr;
+#[cfg(feature = "import")]
+use std::sync::atomic::AtomicUsize;
+use std::sync::atomic::{AtomicI64, Ordering};
+
+/// How many bytes of shapes may wait to be checked.
+#[cfg(feature = "import")]
+const WAITING_BYTES: usize = 64 << 20;
 
 /// Result of checking one release file.
 #[derive(Clone, Debug)]
@@ -35,6 +43,11 @@ pub struct ReleaseSummary {
 
 /// Check a release file. Failure strings follow spec 7.3.
 pub fn verify_release(conn: &mut SqliteConnection) -> Result<VerificationReport> {
+    let boundaries = check_boundaries(conn, None)?;
+    report(conn, &boundaries)
+}
+
+fn report(conn: &mut SqliteConnection, boundaries: &BoundaryFaults) -> Result<VerificationReport> {
     let area_count = scalar(conn, "SELECT count(*) AS v FROM area")?;
     let boundary_count = scalar(conn, "SELECT count(*) AS v FROM boundary")?;
     let mut failures = Vec::new();
@@ -54,9 +67,15 @@ pub fn verify_release(conn: &mut SqliteConnection) -> Result<VerificationReport>
     if lacks > 0 {
         failures.push(format!("{lacks} areas lack a boundary"));
     }
-    let invalid = invalid_boundaries(conn)?;
+    let invalid = boundaries.invalid;
     if invalid > 0 {
         failures.push(format!("{invalid} boundaries have invalid geometry"));
+    }
+    let unread = boundary_count - boundaries.checked;
+    if unread > 0 {
+        failures.push(format!(
+            "{unread} boundaries reference an area or source release outside the release"
+        ));
     }
     let orphans = scalar(
         conn,
@@ -73,7 +92,7 @@ pub fn verify_release(conn: &mut SqliteConnection) -> Result<VerificationReport>
     if sources == 0 {
         failures.push("release declares no source releases".into());
     }
-    let boundary_index = bad_boundary_index(conn)?;
+    let boundary_index = boundaries.index;
     if boundary_index > 0 {
         failures.push(format!(
             "{boundary_index} boundary spatial index entries are missing, extraneous or too small"
@@ -95,6 +114,16 @@ pub fn verify_release(conn: &mut SqliteConnection) -> Result<VerificationReport>
 
 /// Lowercase hex SHA-256 of the structural digest input.
 pub fn structural_digest(conn: &mut SqliteConnection) -> Result<String> {
+    digest(conn, |conn, hasher| {
+        each_boundary(conn, |row| hash_boundary(hasher, &row))
+    })
+}
+
+/// The digest, with the boundaries added by `boundaries`.
+fn digest(
+    conn: &mut SqliteConnection,
+    boundaries: impl FnOnce(&mut SqliteConnection, &mut Sha256) -> Result<()>,
+) -> Result<String> {
     let mut hasher = Sha256::new();
     hash_authorities(conn, &mut hasher)?;
     hash_area_types(conn, &mut hasher)?;
@@ -105,7 +134,7 @@ pub fn structural_digest(conn: &mut SqliteConnection) -> Result<String> {
     hash_areas(conn, &mut hasher)?;
     hash_names(conn, &mut hasher)?;
     hash_codes(conn, &mut hasher)?;
-    hash_boundaries(conn, &mut hasher)?;
+    boundaries(conn, &mut hasher)?;
     hash_relations(conn, &mut hasher)?;
     Ok(hex(&hasher.finalize()))
 }
@@ -114,8 +143,12 @@ pub fn structural_digest(conn: &mut SqliteConnection) -> Result<String> {
 pub fn inspect_release(path: &Path) -> Result<ReleaseSummary> {
     let mut conn = open_release_read(path)?;
     let meta = read_meta(&mut conn)?;
-    let report = verify_release(&mut conn)?;
-    let structural_digest = structural_digest(&mut conn)?;
+    let mut faults = BoundaryFaults::default();
+    let structural_digest = digest(&mut conn, |conn, hasher| {
+        faults = check_boundaries(conn, Some(hasher))?;
+        Ok(())
+    })?;
+    let report = report(&mut conn, &faults)?;
     let has_statistics = scalar(
         &mut conn,
         "SELECT count(*) AS v FROM sqlite_master WHERE name = 'sqlite_stat1'",
@@ -128,63 +161,151 @@ pub fn inspect_release(path: &Path) -> Result<ReleaseSummary> {
     })
 }
 
-fn invalid_boundaries(conn: &mut SqliteConnection) -> Result<i64> {
-    #[derive(QueryableByName)]
-    struct Row {
-        #[diesel(sql_type = Binary)]
-        geom: Vec<u8>,
-    }
-    let rows = diesel::sql_query("SELECT geom FROM boundary")
-        .load_iter::<Row, DefaultLoadingMode>(conn)?;
-    let mut invalid = 0;
-    for row in rows {
-        match decode(&row?.geom) {
-            Ok(geom) if geom.is_valid() => {}
-            _ => invalid += 1,
-        }
-    }
-    Ok(invalid)
+/// What is wrong with the boundaries of a release, and with their spatial index.
+#[derive(Default)]
+struct BoundaryFaults {
+    /// How many boundaries were checked. One that names a missing row is not among them.
+    checked: i64,
+    invalid: i64,
+    index: i64,
 }
 
-fn bad_boundary_index(conn: &mut SqliteConnection) -> Result<i64> {
-    #[derive(QueryableByName)]
-    struct Boundary {
-        #[diesel(sql_type = BigInt)]
-        area_id: i64,
-        #[diesel(sql_type = Binary)]
-        geom: Vec<u8>,
+#[derive(QueryableByName)]
+struct BoundaryRow {
+    #[diesel(sql_type = BigInt)]
+    area_id: i64,
+    #[diesel(sql_type = Text)]
+    area_key: String,
+    #[diesel(sql_type = Integer)]
+    display_tier: i32,
+    #[diesel(sql_type = Text)]
+    source_key: String,
+    #[diesel(sql_type = Text)]
+    release_key: String,
+    #[diesel(sql_type = Binary)]
+    geom: Vec<u8>,
+    #[diesel(sql_type = Binary)]
+    display_geom: Vec<u8>,
+    #[diesel(sql_type = Integer)]
+    repaired: i32,
+}
+
+/// Hand every boundary to `each`, in the order of the digest. A national release has gigabytes
+/// of them, so the join order is fixed: SQLite would otherwise sort the shapes themselves.
+fn each_boundary(conn: &mut SqliteConnection, mut each: impl FnMut(BoundaryRow)) -> Result<()> {
+    let rows = diesel::sql_query(
+        "SELECT boundary.area_id, area.area_key, boundary.display_tier, source.source_key,
+                source_release.release_key, boundary.geom, boundary.display_geom,
+                boundary.repaired
+         FROM area
+         CROSS JOIN boundary ON boundary.area_id = area.id
+         JOIN source_release ON source_release.id = boundary.source_release_id
+         JOIN source ON source.id = source_release.source_id
+         ORDER BY area.area_key, boundary.display_tier",
+    )
+    .load_iter::<BoundaryRow, DefaultLoadingMode>(conn)?;
+    for row in rows {
+        each(row?);
     }
-    let stored = load_rtree(conn, "boundary_rtree")?;
-    let boundaries = diesel::sql_query("SELECT area_id, geom FROM boundary WHERE display_tier = 0")
-        .load_iter::<Boundary, DefaultLoadingMode>(conn)?;
-    let mut bad = 0;
-    let mut seen = std::collections::BTreeSet::new();
-    for boundary in boundaries {
-        let boundary = boundary?;
-        seen.insert(boundary.area_id);
-        let Some(stored_box) = stored.get(&boundary.area_id) else {
-            bad += 1;
-            continue;
-        };
-        let Ok(geom) = decode(&boundary.geom) else {
-            bad += 1;
-            continue;
-        };
-        let envelope = geographic_envelope(&geom);
-        if stored_box.min_x > envelope.min_x
-            || stored_box.max_x < envelope.max_x
-            || stored_box.min_y > envelope.min_y
-            || stored_box.max_y < envelope.max_y
-        {
-            bad += 1;
+    Ok(())
+}
+
+/// One boundary to check.
+struct Shape {
+    area_id: i64,
+    display_tier: i32,
+    geom: Vec<u8>,
+}
+
+/// Checks boundaries, on any number of threads at once.
+struct BoundaryChecks {
+    index: BTreeMap<i64, IndexBox>,
+    invalid: AtomicI64,
+    index_faults: AtomicI64,
+}
+
+impl BoundaryChecks {
+    fn check(&self, shape: &Shape) {
+        let geom = decode(&shape.geom).ok();
+        if !geom.as_ref().is_some_and(|geom| geom.is_valid()) {
+            self.invalid.fetch_add(1, Ordering::Relaxed);
+        }
+        if shape.display_tier != 0 {
+            return;
+        }
+        let stored = self.index.get(&shape.area_id).zip(geom.as_ref());
+        if !stored.is_some_and(|(stored, geom)| stored.holds(&geographic_envelope(geom))) {
+            self.index_faults.fetch_add(1, Ordering::Relaxed);
         }
     }
-    for id in stored.keys() {
-        if !seen.contains(id) {
-            bad += 1;
-        }
-    }
-    Ok(bad)
+}
+
+/// Check every boundary, and add it to the digest when there is one. This thread reads the
+/// shapes, once and in order.
+fn check_boundaries(
+    conn: &mut SqliteConnection,
+    mut hasher: Option<&mut Sha256>,
+) -> Result<BoundaryFaults> {
+    let checks = BoundaryChecks {
+        index: load_rtree(conn, "boundary_rtree")?,
+        invalid: AtomicI64::new(0),
+        index_faults: AtomicI64::new(0),
+    };
+    let mut seen = BTreeSet::new();
+    let mut checked = 0;
+    spread(&checks, |check| {
+        each_boundary(conn, |row| {
+            if let Some(hasher) = hasher.as_deref_mut() {
+                hash_boundary(hasher, &row);
+            }
+            checked += 1;
+            if row.display_tier == 0 {
+                seen.insert(row.area_id);
+            }
+            check(Shape {
+                area_id: row.area_id,
+                display_tier: row.display_tier,
+                geom: row.geom,
+            });
+        })
+    })?;
+    let extraneous = checks.index.keys().filter(|id| !seen.contains(id)).count();
+    Ok(BoundaryFaults {
+        checked,
+        invalid: checks.invalid.into_inner(),
+        index: checks.index_faults.into_inner() + extraneous as i64,
+    })
+}
+
+/// Give `read` a function that has shapes checked on Rayon's threads: those of the pool that
+/// this is called in, or else of the one that the process shares. All are checked on return.
+///
+/// When enough is waiting, the reading thread checks a shape itself. So it never blocks, which
+/// could be for ever in a pool of one thread, and what is held in memory has a limit.
+#[cfg(feature = "import")]
+fn spread<T>(checks: &BoundaryChecks, read: impl FnOnce(&mut dyn FnMut(Shape)) -> T) -> T {
+    let waiting = AtomicUsize::new(0);
+    let waiting = &waiting;
+    rayon::in_place_scope(|scope| {
+        read(&mut |shape| {
+            let bytes = shape.geom.len();
+            if waiting.load(Ordering::Relaxed) + bytes > WAITING_BYTES {
+                return checks.check(&shape);
+            }
+            waiting.fetch_add(bytes, Ordering::Relaxed);
+            scope.spawn(move |_| {
+                checks.check(&shape);
+                drop(shape);
+                waiting.fetch_sub(bytes, Ordering::Relaxed);
+            });
+        })
+    })
+}
+
+/// A build that only reads has no thread pool.
+#[cfg(not(feature = "import"))]
+fn spread<T>(checks: &BoundaryChecks, read: impl FnOnce(&mut dyn FnMut(Shape)) -> T) -> T {
+    read(&mut |shape| checks.check(&shape))
 }
 
 fn bad_centroid_index(conn: &mut SqliteConnection) -> Result<i64> {
@@ -207,7 +328,7 @@ fn bad_centroid_index(conn: &mut SqliteConnection) -> Result<i64> {
     .load::<Area>(conn)?;
     let stored = load_rtree(conn, "centroid_rtree")?;
     let mut bad = 0;
-    let mut seen = std::collections::BTreeSet::new();
+    let mut seen = BTreeSet::new();
     for area in &areas {
         seen.insert(area.id);
         let Some(stored_box) = stored.get(&area.id) else {
@@ -237,10 +358,16 @@ struct IndexBox {
     max_y: f64,
 }
 
-fn load_rtree(
-    conn: &mut SqliteConnection,
-    table: &str,
-) -> Result<std::collections::BTreeMap<i64, IndexBox>> {
+impl IndexBox {
+    fn holds(&self, other: &BBox) -> bool {
+        self.min_x <= other.min_x
+            && self.max_x >= other.max_x
+            && self.min_y <= other.min_y
+            && self.max_y >= other.max_y
+    }
+}
+
+fn load_rtree(conn: &mut SqliteConnection, table: &str) -> Result<BTreeMap<i64, IndexBox>> {
     #[derive(QueryableByName)]
     struct Row {
         #[diesel(sql_type = BigInt)]
@@ -255,7 +382,7 @@ fn load_rtree(
         max_y: f64,
     }
     let sql = format!("SELECT id, min_x, max_x, min_y, max_y FROM {table}");
-    let mut map = std::collections::BTreeMap::new();
+    let mut map = BTreeMap::new();
     for row in diesel::sql_query(sql).load::<Row>(conn)? {
         map.insert(
             row.id,
@@ -637,51 +764,20 @@ fn hash_codes(conn: &mut SqliteConnection, hasher: &mut Sha256) -> Result<()> {
     Ok(())
 }
 
-fn hash_boundaries(conn: &mut SqliteConnection, hasher: &mut Sha256) -> Result<()> {
-    #[derive(QueryableByName)]
-    struct Row {
-        #[diesel(sql_type = Text)]
-        area_key: String,
-        #[diesel(sql_type = Integer)]
-        display_tier: i32,
-        #[diesel(sql_type = Text)]
-        source_key: String,
-        #[diesel(sql_type = Text)]
-        release_key: String,
-        #[diesel(sql_type = Binary)]
-        geom: Vec<u8>,
-        #[diesel(sql_type = Binary)]
-        display_geom: Vec<u8>,
-        #[diesel(sql_type = Integer)]
-        repaired: i32,
-    }
-    for row in diesel::sql_query(
-        "SELECT area.area_key, boundary.display_tier, source.source_key, source_release.release_key,
-                boundary.geom, boundary.display_geom, boundary.repaired
-         FROM boundary
-         JOIN area ON area.id = boundary.area_id
-         JOIN source_release ON source_release.id = boundary.source_release_id
-         JOIN source ON source.id = source_release.source_id
-         ORDER BY area.area_key, boundary.display_tier",
-    )
-    .load_iter::<Row, DefaultLoadingMode>(conn)?
-    {
-        let row = row?;
-        feed(
-            hasher,
-            "boundary",
-            &[
-                text(&row.area_key),
-                text(&row.display_tier.to_string()),
-                text(&row.source_key),
-                text(&row.release_key),
-                Some(&row.geom),
-                Some(&row.display_geom),
-                text(&row.repaired.to_string()),
-            ],
-        );
-    }
-    Ok(())
+fn hash_boundary(hasher: &mut Sha256, row: &BoundaryRow) {
+    feed(
+        hasher,
+        "boundary",
+        &[
+            text(&row.area_key),
+            text(&row.display_tier.to_string()),
+            text(&row.source_key),
+            text(&row.release_key),
+            Some(&row.geom),
+            Some(&row.display_geom),
+            text(&row.repaired.to_string()),
+        ],
+    );
 }
 
 fn hash_relations(conn: &mut SqliteConnection, hasher: &mut Sha256) -> Result<()> {

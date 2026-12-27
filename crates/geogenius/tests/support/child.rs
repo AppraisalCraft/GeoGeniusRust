@@ -2,10 +2,19 @@ use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
 use std::time::{Duration, Instant};
 
+/// Longer than any job takes, also on a slow machine.
+const LIFETIME: Duration = Duration::from_secs(300);
+
 pub fn job() -> Option<String> {
-    std::env::var("GG_CHILD")
+    let job = std::env::var("GG_CHILD")
         .ok()
-        .filter(|value| !value.is_empty())
+        .filter(|value| !value.is_empty())?;
+    // A test that fails tells its child nothing, and the child must not wait for ever.
+    std::thread::spawn(|| {
+        std::thread::sleep(LIFETIME);
+        std::process::exit(101);
+    });
+    Some(job)
 }
 
 pub fn ready() {
@@ -53,7 +62,7 @@ pub fn spawn(job: &str) -> Child {
         .spawn()
         .expect("spawn child test process");
     let start = Instant::now();
-    while start.elapsed() < Duration::from_secs(10) {
+    while start.elapsed() < Duration::from_secs(60) {
         if ready_path.exists() {
             let _ = std::fs::remove_file(&ready_path);
             return child;

@@ -124,16 +124,16 @@ take the times as upper bounds. [Measurements](../measurements.md) has the detai
 
 | | |
 |---|---|
-| Import of a synthetic national release (220,211 records and 69,711 boundaries from 348 MB of files) | 126 s, 716 MiB of memory |
+| Import of a national release from the real Census files of 2025 and SimpleMaps files (220,333 records and 69,711 boundaries from 853 MB of files), already downloaded | 234 to 336 s, 545 MiB of memory; the release file has 2.8 GiB, and the work directory 3.2 GiB at most |
+| Import of a synthetic national release (220,211 records and 69,711 boundaries from 348 MB of files) | 54 to 73 s, up to 1,011 MiB of memory |
+| `publish` of the real national release, which checks the whole file first | 22 to 42 s |
 | Import of the 42 neighborhood archives of Zillow (16,371 areas), downloads included | 26 s, 72 MB |
 | `areas_for_point` on the national release, 99th percentile | 2.0 to 3.1 ms; 6.5 ms in one run on a busy machine, above the goal of 5 ms |
 | Join of 10,000 rows with the national release | 3.1 s; 10.4 s in one run on a busy machine, above the goal of 10 s |
 | `search_areas` on the national release, median and 99th percentile | 151 and 280 ms, with names that are more alike than real ones |
 
-- Peak memory grows with the size of a release: 343 to 361 MiB while normalizing the national
-  release, against 191 to 208 MiB for half of it. Larger shapes are the likely cause; that is not
-  proven.
-- `simplemaps` needs the column `county_fips_all`, which the free US cities file lacks. See
-  [importing](importing.md#simplemaps).
+- Peak memory follows the limits on buffered bytes and the largest shapes, not the amount of
+  data: the real release is 2.7 times the size of the synthetic one and needed less. Smaller
+  `relate.wave_bytes` and `relate.chunk_bytes` lower it while relating.
 - SQLite attaches at most 10 databases to a connection by default, so at most 10 releases can
   take part in one join.

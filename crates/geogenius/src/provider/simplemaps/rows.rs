@@ -11,7 +11,8 @@ use std::collections::HashSet;
 
 pub(super) type Payload = Map<String, Value>;
 
-pub(super) const COUNTIES: &str = "county_fips_all";
+const COUNTIES: &str = "county_fips_all";
+const CITY_COUNTY_NAMES: &str = "county_name_all";
 
 /// The two files. Their county names are in columns that differ by one letter.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -29,10 +30,12 @@ impl File {
         }
     }
 
-    pub(super) fn county_names(self) -> &'static str {
+    /// The columns with the codes and the names of a row's counties.
+    pub(super) fn counties(self, payload: &Payload) -> (&'static str, &'static str) {
         match self {
-            File::Cities => "county_name_all",
-            File::Zips => "county_names_all",
+            File::Cities if main_county_only(payload) => ("county_fips", "county_name"),
+            File::Cities => (COUNTIES, CITY_COUNTY_NAMES),
+            File::Zips => (COUNTIES, "county_names_all"),
         }
     }
 
@@ -42,6 +45,12 @@ impl File {
             File::Zips => "zip",
         }
     }
+}
+
+/// The free edition of the cities file has neither column. A file that has them and leaves them
+/// blank is damaged, which is not the same.
+fn main_county_only(payload: &Payload) -> bool {
+    !payload.contains_key(COUNTIES) && !payload.contains_key(CITY_COUNTY_NAMES)
 }
 
 /// The city or ZIP of a row, its counties, its state, and any other states its counties are in.
@@ -77,7 +86,8 @@ pub(super) fn areas(row: &StagedRow, usps_state_type: &str) -> Result<Vec<Area>,
 /// The relations of a row, which are only between areas that `areas` gives for it.
 ///
 /// A county is in the state that its own code names, or in none that is known. Its relation to a
-/// row that names several counties is `overlaps`, because none of them contains it. A ZIP without
+/// row that names several counties is `overlaps`, because none of them contains it. Where a file
+/// names only the main county it is `mostly_contains`, because there may be others. A ZIP without
 /// a county is directly in its state. A ZIP's city is a mailing name and gives no relation.
 pub(super) fn relations(row: &StagedRow, usps_state_type: &str) -> Vec<AssertedRelation> {
     let payload = &row.payload;
@@ -102,6 +112,7 @@ pub(super) fn relations(row: &StagedRow, usps_state_type: &str) -> Vec<AssertedR
             .collect();
     }
     let to_own = match counties.len() {
+        1 if file == File::Cities && main_county_only(payload) => RelationType::MostlyContains,
         1 => RelationType::Contains,
         _ => RelationType::Overlaps,
     };
@@ -157,9 +168,10 @@ fn area(
 /// The nth code has the nth name. A code that is there twice keeps its first name.
 fn counties(file: File, payload: &Payload) -> Vec<Area> {
     let mut seen = HashSet::new();
-    list(payload, COUNTIES)
+    let (codes, names) = file.counties(payload);
+    list(payload, codes)
         .into_iter()
-        .zip(list(payload, file.county_names()))
+        .zip(list(payload, names))
         .filter(|(fips, _)| seen.insert(*fips))
         .map(|(fips, county)| {
             let names = vec![name(county.into(), NameKind::Official)];

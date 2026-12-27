@@ -92,7 +92,7 @@ fn cancel_during_each_phase() {
 
 /// The last moment before the commit, which is after the file was read once more.
 #[test]
-fn cancel_while_the_finished_file_is_checked_again() {
+fn cancel_after_the_finished_file_was_checked() {
     let site = serving();
     for (release, publish) in [("r2", false), ("r3", true)] {
         let cancel = CancellationToken::new();

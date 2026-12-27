@@ -7,19 +7,47 @@ mod providers;
 pub use providers::{Rows, codes, context, names, object};
 
 use geo_types::{Geometry, polygon};
+use geogenius::catalog::{Catalog, RunInfo, RunStatus};
+use geogenius::import::{CancellationToken, ImportRequest, Importer, ManifestSource};
 use geogenius::manifest::Manifest;
 use geogenius::provider::testing::{TestLayer, TestRecord, members, write_zip};
 use geogenius::provider::{
     Area, Normalized, Provider, ProviderRegistry, Relations, StageContext, StagedRow,
 };
+use geogenius::store::layout::Layout;
 use serde_json::{Value, json};
 use std::io::Cursor;
 use std::sync::Arc;
+use std::time::Instant;
+use tempfile::TempDir;
 
 pub fn registry() -> ProviderRegistry {
     let mut registry = ProviderRegistry::with_builtins();
     geogenius_us_providers::register(&mut registry);
     registry
+}
+
+/// Download, import and publish what a manifest names, in a directory of its own.
+pub fn network_import(manifest: &str) -> (TempDir, RunInfo, Catalog) {
+    let dir = TempDir::new().unwrap();
+    let layout = Layout::new(dir.path()).unwrap();
+    let importer = Importer::builder(layout.clone())
+        .providers(registry())
+        .build()
+        .unwrap();
+    let request = ImportRequest {
+        manifest: ManifestSource::Inline(Manifest::from_json(manifest, &registry()).unwrap()),
+        publish: true,
+    };
+    let start = Instant::now();
+    let run = importer
+        .import_blocking(request, &CancellationToken::new())
+        .unwrap();
+    println!("imported in {:.1?}", start.elapsed());
+    println!("{:#}", run.stage_metrics);
+    assert_eq!(run.status, RunStatus::Completed);
+    let catalog = Catalog::inspect(&layout.root).unwrap();
+    (dir, run, catalog)
 }
 
 pub struct Tested(pub &'static str);

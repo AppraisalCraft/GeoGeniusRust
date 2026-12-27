@@ -379,4 +379,63 @@ The free ("Basic") files, from the cache, with the release build of the command:
 - With a copy of the cities file that has `county_fips` as its only `county_fips_all`, the import took 10.8 s and 118 MB: 65,039 records staged, 68,328 areas, 156,992 asserted relations, published.
 - Texas has 254 counties and 1,836 cities two levels down. ZIP 78701 is below Travis County and Texas. `san fransisco` finds San Francisco first. The slowest query took 0.11 s, start of the process included.
 
-Not run: `census_tiger` on the real Census files.
+- Since then the free cities file is accepted: a city is `mostly_contains` in its main county.
+  Tested with synthetic rows, and with a copy of the full cities file without the two columns
+  that the free one lacks, in the import below. The free file itself was not imported again.
+
+## The real Census files
+
+The manifest of a production catalog of the Elixir version: 59 TIGER/Line files of 2025 from the
+Census Bureau and the full SimpleMaps files, 852,585,462 bytes. The licensed files are not in the
+repository. Same machine, **with other programs running** (one-minute load average 13 to 20).
+`cargo run --release -p geogenius-us-providers --example national -- import <dir>`, files cached.
+
+The counts equal those of the Elixir version's production import:
+
+| | |
+|---|---|
+| Records staged, skipped | 220,333 and 0 |
+| Areas written, areas in the release | 535,973 and 220,339 |
+| Boundaries; repaired; replaced for drawing | 69,711; 0; 0 |
+| Relations in the release | 371,260: 267,300 `contains`, 15,469 `mostly_contains`, 88,491 `overlaps` |
+| Release file | 2,911 MiB |
+
+| | Run 1 | Run 2 | Limits / 8 |
+|---|---|---|---|
+| Total | 336 s | 234 s | 290 s |
+| Staging | 21.9 s | 12.1 s | 15.1 s |
+| Normalizing | 86.2 s, 197 MiB | 92.2 s, 193 MiB | 80.6 s, 157 MiB |
+| Relating | 203.2 s, 495 MiB | 111.0 s, 543 MiB | 166.4 s, 277 MiB |
+| Verifying | 21.7 s, 545 MiB | 16.4 s, 485 MiB | 26.0 s, 514 MiB |
+| Transaction of `finish_run` | 0.05 s | 0.08 s | 0.11 s |
+
+- The structural digest is the same in all three, and before and after the change below:
+  `dbea3f747ed989008b2d6971eafc616156289cd2e89689daa3027c0adc7c41ed`. The largest work directory
+  had 3,216 MiB.
+- The first import, downloads included, took 330 s. No download was refused.
+- `network_census`, a test that is run by hand, imports the 59 public files alone: 278 s,
+  downloads included.
+- With the shapefile mode `ogr2ogr` the release has the same areas, pairs and types of relations.
+  In a seventh of the boundaries, every shape has the same number of points, and coordinates
+  differ by up to 2.03e-5 degrees. That is GDAL's shift from NAD83 to WGS 84, which it makes only
+  if PROJ's grid files are installed. The relative areas differ by up to 0.00024.
+- With the cities file cut down to the columns of the free one, all 109,071 cities are
+  `mostly_contains` in their main county, and the 1,378 relations to other counties are missing.
+
+### Checking the file
+
+`inspect_release` read every shape three times, on one thread, and an import called it twice. It
+now reads them once, spreads the checks over Rayon's threads, and an import calls it once.
+
+| | Before | After |
+|---|---|---|
+| Phase `verifying`, real files | 96.0 and 97.6 s | 16.4 and 21.7 s |
+| `publish`, real files | 52 s | 21.7 and 41.7 s |
+
+What is left is mostly reading: checking all shapes takes 4.1 s on 10 threads and 33.8 s on one.
+Reading through a memory map or with a larger page cache made no clear difference, and was not
+kept.
+
+The synthetic import of plan 3 took 73.4 and 54.0 s in this version, with peaks of 1,011 and
+981 MiB. **The timings of plans 1 to 3 on this machine may be too high:** for some of that time
+a test process that had been left behind used one core. Tests now end such processes themselves.

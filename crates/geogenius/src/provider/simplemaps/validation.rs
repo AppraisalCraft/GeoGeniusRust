@@ -2,27 +2,28 @@
 //!
 //! Only what a single row can show is checked. That the two files agree is not.
 
-use super::rows::{COUNTIES, File, Payload, capped, field, label, list};
+use super::rows::{File, Payload, capped, field, label, list};
 use serde_json::Value;
 use std::collections::BTreeSet;
 
 pub(super) fn check(file: File, payload: &Payload) -> Result<(), String> {
-    let counties = list(payload, COUNTIES);
-    let checked = primary(payload, &counties)
-        .and_then(|()| names(file, payload, &counties))
+    let (column, names_column) = file.counties(payload);
+    let counties = list(payload, column);
+    let checked = primary(payload, column, &counties)
+        .and_then(|()| names(payload, column, names_column, &counties))
         .and_then(|()| match file {
             // Every city is in a county. A military ZIP is in none.
-            File::Cities if counties.is_empty() => Err(format!("{COUNTIES} names no county")),
+            File::Cities if counties.is_empty() => Err(format!("{column} names no county")),
             File::Cities => Ok(()),
-            File::Zips => weights(payload, &counties),
+            File::Zips => weights(payload, column, &counties),
         });
     checked.map_err(|reason| format!("{reason} ({})", label(payload)))
 }
 
-fn primary(payload: &Payload, counties: &[&str]) -> Result<(), String> {
+fn primary(payload: &Payload, column: &str, counties: &[&str]) -> Result<(), String> {
     match field(payload, "county_fips") {
         Some(primary) if !counties.contains(&primary.as_str()) => Err(format!(
-            "county_fips {} is not among {COUNTIES} {}",
+            "county_fips {} is not among {column} {}",
             capped(&primary),
             shown(counties.iter().copied())
         )),
@@ -30,26 +31,30 @@ fn primary(payload: &Payload, counties: &[&str]) -> Result<(), String> {
     }
 }
 
-fn names(file: File, payload: &Payload, counties: &[&str]) -> Result<(), String> {
-    let column = file.county_names();
-    let names = list(payload, column).len();
+fn names(
+    payload: &Payload,
+    column: &str,
+    names_column: &str,
+    counties: &[&str],
+) -> Result<(), String> {
+    let names = list(payload, names_column).len();
     if names == counties.len() {
         return Ok(());
     }
     Err(format!(
-        "{COUNTIES} lists {} county FIPS but {column} lists {names} county name{}",
+        "{column} lists {} county FIPS but {names_column} lists {names} county name{}",
         counties.len(),
         if names == 1 { "" } else { "s" }
     ))
 }
 
-fn weights(payload: &Payload, counties: &[&str]) -> Result<(), String> {
+fn weights(payload: &Payload, column: &str, counties: &[&str]) -> Result<(), String> {
     let Some(text) = field(payload, "county_weights") else {
         if counties.is_empty() {
             return Ok(());
         }
         return Err(format!(
-            "county_weights is blank but {COUNTIES} names {}",
+            "county_weights is blank but {column} names {}",
             shown(counties.iter().copied())
         ));
     };
@@ -69,7 +74,7 @@ fn weights(payload: &Payload, counties: &[&str]) -> Result<(), String> {
         return Ok(());
     }
     Err(format!(
-        "county_weights keys {} do not match {COUNTIES} {}",
+        "county_weights keys {} do not match {column} {}",
         shown(weighted),
         shown(named)
     ))

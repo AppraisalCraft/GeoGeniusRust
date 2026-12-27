@@ -6,13 +6,9 @@
 mod support;
 
 use geo::Validation;
-use geogenius::catalog::{Catalog, RunStatus};
-use geogenius::import::{CancellationToken, ImportRequest, Importer, ManifestSource};
 use geogenius::manifest::Manifest;
 use geogenius::read::{CodeOptions, Filter};
-use geogenius::store::layout::Layout;
-use std::time::Instant;
-use support::registry;
+use support::{network_import, registry};
 
 const MANIFEST: &str = include_str!("fixtures/us_neighborhoods/2018.json");
 
@@ -28,26 +24,9 @@ fn network_manifest_is_accepted() {
 #[test]
 #[ignore = "downloads 20.8 MB"]
 fn network_neighborhoods_import() {
-    let dir = tempfile::TempDir::new().unwrap();
-    let layout = Layout::new(dir.path()).unwrap();
-    let importer = Importer::builder(layout.clone())
-        .providers(registry())
-        .build()
-        .unwrap();
-    let request = ImportRequest {
-        manifest: ManifestSource::Inline(Manifest::from_json(MANIFEST, &registry()).unwrap()),
-        publish: true,
-    };
-    let start = Instant::now();
-    let run = importer
-        .import_blocking(request, &CancellationToken::new())
-        .unwrap();
-    println!("imported in {:.1?}", start.elapsed());
-    println!("{:#}", run.stage_metrics);
-    assert_eq!(run.status, RunStatus::Completed);
+    let (_dir, run, catalog) = network_import(MANIFEST);
     assert_eq!(run.stage_metrics["normalizing"]["skipped"], 0);
 
-    let catalog = Catalog::inspect(&layout.root).unwrap();
     let release = catalog
         .published_release("us_neighborhoods")
         .unwrap()

@@ -421,3 +421,35 @@ fn only_types_that_require_a_boundary_must_have_one() {
     let report = report(&mut writer);
     assert!(report.ok, "{:?}", report.failures);
 }
+
+/// Every shape is checked, whatever the number of threads, and the caller's pool may have one.
+#[test]
+fn many_boundaries_are_checked_on_any_number_of_threads() {
+    let dir = TempDir::new().unwrap();
+    let mut writer = started(&dir, true, Some(true));
+    for code in 0..200 {
+        let code = format!("{code:03}");
+        with_area(&mut writer, &code, None);
+        with_boundary(&mut writer, &code, rect(0.0, 0.0, 1.0, 1.0));
+    }
+    writer
+        .connection()
+        .batch_execute(
+            "UPDATE boundary SET geom = x'00' WHERE area_id % 50 = 1;
+             DELETE FROM boundary_rtree WHERE id % 40 = 2;",
+        )
+        .unwrap();
+    for threads in [1, 4] {
+        let pool = rayon::ThreadPoolBuilder::new()
+            .num_threads(threads)
+            .build()
+            .unwrap();
+        let report = pool.install(|| report(&mut writer));
+        // A shape that cannot be read has no place in the index either.
+        let expected = [
+            "4 boundaries have invalid geometry",
+            "9 boundary spatial index entries are missing, extraneous or too small",
+        ];
+        assert_eq!(report.failures, expected, "{threads} threads");
+    }
+}

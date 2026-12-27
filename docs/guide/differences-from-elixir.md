@@ -99,7 +99,11 @@ about a centimetre. *To change it:* round in the shapefile reader, or use the sh
 
 ### 2. NAD83 is used as WGS 84, without a shift
 
-`ogr2ogr` does the same for these files. A projected shapefile is an error. *To change it:* use
+What `ogr2ogr` does with NAD83 depends on the machine. Where PROJ's grid files for the United
+States are installed, it moves each point, by up to 2 m in the Census files; where they are not,
+it moves none. So one import by the Elixir version can give other coordinates than the next.
+Here they are always those of the file. In the Census files the shift changed no relation's
+type. A projected shapefile is an error. *To change it:* use
 the shapefile mode `ogr2ogr`, or reproject the files first.
 
 ### 3. An area inside its parent is `contains` with coverage 1
@@ -190,3 +194,9 @@ See [Dropped or changed](#dropped-or-changed).
 
 When nothing is published yet, the Elixir version keeps one fewer, so keeping one release retires
 them all. *To change it:* subtract one from `keep` in the query of `retire_releases`.
+
+### 21. The free SimpleMaps cities file can be imported
+
+The Elixir version refuses it, because it has no `county_fips_all`. Here a city from it is
+`mostly_contains` in its main county, the only one the file names. *To change it:* remove
+`main_county_only` from `provider/simplemaps/rows.rs`.

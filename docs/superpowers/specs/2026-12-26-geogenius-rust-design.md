@@ -449,6 +449,10 @@ collection-level `true`.
 verification report, counts and structural digest. Finishing and publishing both use it, so the
 registry never records a number it did not read from the file itself.
 
+It reads the boundaries once, in the order of the digest, on the calling thread. Decoding a shape
+and checking it is spread over Rayon's threads (section 10), or done by the calling thread in a
+build without `import`. The result does not depend on the number of threads.
+
 ### 7.4 Finishing: one transaction, and what a crash leaves
 
 `finish_run(&guard, finalized, metrics, publish)` is the only way a run completes. The guard is borrowed,
@@ -462,6 +466,9 @@ can then call `fail_run(&guard, ...)`. Steps:
    `meta` must name this run, release, collection, release key and manifest digest, its
    statistics must exist, and its report must be `ok` (else `Error::Verification`). Counts and
    digests are never taken from the caller. This is the slow part and it holds no registry lock.
+   An import does this step as its `verifying` phase and keeps what it found, in a type that
+   nothing else can make, for the steps below. So it reads the file once; the run's lock and the
+   closed writer keep the file as it was.
 2. The registry connection attaches the file read-only.
 3. **One `BEGIN IMMEDIATE` transaction:**
    - re-check that the run is its release's latest attempt and still in the expected status;
@@ -837,10 +844,12 @@ use `geojsonseq` files.
 
 Coordinate systems: the neighborhood archives' `.prj` is
 `GEOGCS["GCS_North_American_1983",DATUM["D_North_American_1983",SPHEROID["GRS_1980",6378137,298.257222101]],PRIMEM["Greenwich",0],UNIT["Degree",0.017453292519943295]]`
-(verified by downloading one). TIGER/Line is NAD83 too (believed). Elixir's exact command,
-`ogr2ogr -f GeoJSONSeq -t_srs EPSG:4326 -lco RS=NO`, run on that file with GDAL 3.13.4 gave output
-byte-identical to the same command without `-t_srs` (verified): for geographic NAD83 it changes
-no coordinate.
+(verified by downloading one). All 59 TIGER/Line files of 2025 have the same one (verified).
+Elixir's exact command is `ogr2ogr -f GeoJSONSeq -t_srs EPSG:4326 -lco RS=NO`. **Corrected on
+2026-12-27:** this section said that it changes no NAD83 coordinate. It does when PROJ's grid
+files for the United States are installed: up to 2.03e-5 degrees, about 2 m, in the TIGER/Line
+files. With PROJ's database alone it changes none. So its result depends on the machine, and
+the decision to use NAD83 as it is stands.
 
 - `.shp`/`.dbf` are read with the `shapefile` crate (0.9.0, MIT): `shapefile::ShapeReader` for
   shapes and `shapefile::dbase::Reader` for records, never the combined reader.
@@ -1024,7 +1033,7 @@ runtime. The model, stated once:
 |---|---|---|
 | Caller's async task | An `ImportHandle` | `Importer::start(request).await` resolves when the candidate is accepted or refused. Then `handle.progress()`, `handle.cancel()`, `handle.wait().await`, `handle.detach()` |
 | **Import thread** (one OS thread per import) | The run's lock, all registry access for the run, the staging database, **the only connection to the release file**, and a private current-thread Tokio runtime | Drives the phases; runs downloads on its own runtime; parses artifacts; reads pages; writes every batch |
-| **Importer's Rayon pool** (`threads`, default = available parallelism) | Nothing persistent | `provider.normalize`, boundary preparation, relation measurement — handed a page or a wave, returns results in input order |
+| **Importer's Rayon pool** (`threads`, default = available parallelism) | Nothing persistent | `provider.normalize`, boundary preparation, relation measurement — handed a page or a wave, returns results in input order. Checking the finished file, once the import thread has closed it — one thread of the pool reads it, and each shape is a task; at most 64 MiB of shapes wait, and beyond that the reading thread checks a shape itself. `publish` and `rollback` do the same in the pool they are called in, or in Rayon's global one |
 
 - The host's runtime is never used for work and never blocked: nothing in the import runs on it
   except the small futures above. The import thread has its own runtime because a handle to a
@@ -1365,7 +1374,8 @@ literal reading of the original brief, so the owner can reverse it later. Most i
 
 1. **Shapefile coordinates keep full precision;** Elixir's were rounded to seven decimals by
    `ogr2ogr`. Alternative: round on read.
-2. **NAD83 is used as WGS 84 with no shift,** exactly as `ogr2ogr` does for these files; a
+2. **NAD83 is used as WGS 84 with no shift,** as `ogr2ogr` does only where PROJ has no grid files
+   (8.7); a
    projected shapefile is an error unless the `ogr2ogr` fallback is on.
 3. **A child wholly inside its parent is `contains` with coverage 1** (8.4), where PostGIS can
    report less after adding a vertex to a long edge.
@@ -1397,6 +1407,9 @@ literal reading of the original brief, so the owner can reverse it later. Most i
 19. The remaining items of section 5.3.
 20. **Retention keeps as many releases as asked, published or not** (7.5); Elixir keeps one fewer
     when nothing is published, so `keep = 1` retires every release. Alternative: as Elixir does.
+21. **The free SimpleMaps cities file is accepted.** It has `county_fips` and no `county_fips_all`,
+    and Elixir refuses it. Its cities are `mostly_contains` in that county, since others may be
+    missing. A column that is there and blank is still an error. Alternative: as Elixir does.
 
 ## 16. Left to the builder
 
@@ -1418,7 +1431,7 @@ introduced.
 
 Still open:
 
-- TIGER's `.prj`, and that `ogr2ogr -t_srs` fails on a shapefile with no `.prj`.
+- That `ogr2ogr -t_srs` fails on a shapefile with no `.prj`.
 - What OGR does with a deleted DBF record or a hole outside every exterior (believed: skips the
   feature; treats the ring as an exterior).
 - That `geo::MakeValid`, `InteriorPoint` and the `i_overlay` integer engine give bit-identical

@@ -301,6 +301,35 @@ fn each_release_keeps_its_own_declarations() {
 }
 
 #[test]
+fn a_release_file_that_is_another_ones_is_refused() {
+    let (_dir, catalog) = catalog();
+    let r1 = complete(&catalog, "demo", "r1", &version(0.0, "Old", "1"), false);
+    let r2 = complete(&catalog, "demo", "r2", &version(5.0, "New", "2"), true);
+    let path = |run_id| catalog.layout().data_path(run_id);
+    std::fs::copy(path(&r1.run_id), path(&r2.run_id)).unwrap();
+    let wrong = format!(
+        "the release file names run {}, expected {}",
+        r1.run_id, r2.run_id
+    );
+    let error = catalog.snapshot().err().unwrap();
+    assert!(
+        matches!(&error, Error::Constraint(said) if *said == wrong),
+        "{error}"
+    );
+
+    // One that is asked for by its id too.
+    complete(&catalog, "demo", "r3", &version(9.0, "Newest", "3"), true);
+    let snapshot = catalog.snapshot().unwrap();
+    let all = |release| snapshot.areas_for_point(0.5, 0.5, &only(release));
+    assert!(all(r1.release_id).is_ok());
+    let error = all(r2.release_id).unwrap_err();
+    assert!(
+        matches!(&error, Error::Constraint(said) if *said == wrong),
+        "{error}"
+    );
+}
+
+#[test]
 fn a_release_without_boundaries_answers_every_read_that_needs_none() {
     let mut spec = Spec::empty();
     for declared in &mut spec.types {

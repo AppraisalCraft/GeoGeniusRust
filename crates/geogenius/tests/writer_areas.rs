@@ -262,6 +262,24 @@ fn centroid_is_not_removed_by_a_later_row_without_one() {
 }
 
 #[test]
+fn an_area_without_attributes_keeps_those_it_has() {
+    let dir = TempDir::new().unwrap();
+    let (mut writer, _) = open_writer(&dir);
+    declare(&mut writer);
+    let full = area("A", None, serde_json::json!({"a": 1}));
+    let implied = area("A", None, serde_json::json!({}));
+    let kept = |writer: &mut ReleaseWriter| {
+        scalar_text(writer.connection(), "SELECT attributes AS v FROM area")
+    };
+    writer
+        .upsert_areas(&[full.clone(), implied.clone()])
+        .unwrap();
+    assert_eq!(kept(&mut writer), "{\"a\":1}");
+    writer.upsert_areas(&[implied]).unwrap();
+    assert_eq!(kept(&mut writer), "{\"a\":1}");
+}
+
+#[test]
 fn attributes_last_write_wins() {
     let dir = TempDir::new().unwrap();
     let (mut writer, _) = open_writer(&dir);

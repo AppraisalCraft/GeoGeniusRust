@@ -46,6 +46,9 @@ has the reasons.
 - **Importing a completed release again** is always refused, even with an identical manifest.
 - **Two different boundaries for one area** fail the import. The Elixir version keeps the last.
   Repeating the same boundary is fine in both.
+- **An area without attributes** leaves those that another source gave it, as it does with
+  centroids. In the Elixir version it removes them: a county of the Census Bureau loses its
+  attributes when a SimpleMaps file that names it is imported after it.
 - **`members`** picks the shapefile to read from an archive with several. The Elixir version only
   records it, and refuses such an archive.
 - **No replay by owner token.** A repeated call gets `LiveImport` or `NotFailed`; look the run

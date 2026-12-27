@@ -2,8 +2,8 @@
 
 > A versioned catalog of named geographic areas for Rust and SQLite.
 
-> **Status: 0.1, not released yet.** The library and the command are built and tested, but not
-> published to crates.io, and names may still change before the first release.
+> **Status: 0.1.** The library and the command are built and tested. The library is not on
+> crates.io yet, and names may still change.
 
 GeoGenius owns the geographic reference domain: collections of named areas (states,
 counties, ZIP codes, school districts, or any other hierarchy you define), versioned
@@ -86,14 +86,32 @@ JSON support.
 
 ## Installation
 
+### The command
+
+Each [release](https://github.com/AppraisalCraft/GeoGeniusRust/releases/latest) has the
+`geogenius` command ready to use, together with the manifests of this repository:
+
+| Computer | Download |
+|---|---|
+| Mac, Apple silicon or Intel | [`geogenius-universal-apple-darwin.tar.gz`](https://github.com/AppraisalCraft/GeoGeniusRust/releases/latest/download/geogenius-universal-apple-darwin.tar.gz) |
+| Windows | [`geogenius-x86_64-pc-windows-msvc.zip`](https://github.com/AppraisalCraft/GeoGeniusRust/releases/latest/download/geogenius-x86_64-pc-windows-msvc.zip) |
+| Linux, Intel or AMD | [`geogenius-x86_64-unknown-linux-musl.tar.gz`](https://github.com/AppraisalCraft/GeoGeniusRust/releases/latest/download/geogenius-x86_64-unknown-linux-musl.tar.gz) |
+| Linux, ARM | [`geogenius-aarch64-unknown-linux-musl.tar.gz`](https://github.com/AppraisalCraft/GeoGeniusRust/releases/latest/download/geogenius-aarch64-unknown-linux-musl.tar.gz) |
+
+Run it from its folder as `./geogenius`, or move it to a folder on your `PATH`.
+
+The downloads are not signed with an Apple or Microsoft certificate, so macOS and Windows may
+warn about them or block them. With Rust installed, you can build the command from a checkout
+instead: `cargo install --locked --path crates/geogenius-cli`.
+
+### The library
+
 Not on crates.io yet, so depend on the repository:
 
 ```toml
 [dependencies]
 geogenius = { git = "https://github.com/AppraisalCraft/GeoGeniusRust" }
 ```
-
-The command comes from a checkout: `cargo install --locked --path crates/geogenius-cli`.
 
 | Feature               | Default | Adds                                                       |
 |-----------------------|---------|------------------------------------------------------------|
@@ -116,7 +134,8 @@ GeoGenius uses Diesel 2.4 and accepts `libsqlite3-sys` from 0.38.2 up to, but no
 ### Tag a spreadsheet with the areas its rows are in
 
 [`manifests`](manifests/README.md) has manifests of real, public files that import as they are.
-From a checkout, this downloads the school districts of Texas (17 MB) and publishes them:
+In the folder of the download, or in a checkout, this downloads the school districts of Texas
+(17 MB) and publishes them:
 
 ```bash
 geogenius --root geo --manifests manifests import --collection tx_school_districts --release 2025 --publish

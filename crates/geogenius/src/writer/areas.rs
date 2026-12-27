@@ -9,7 +9,8 @@ use diesel::prelude::*;
 use diesel::sql_types::{BigInt, Double, Integer, Nullable, Text};
 use std::collections::BTreeMap;
 
-/// One area write.
+/// One area write. A later write of the same area replaces its centroid and its attributes, but
+/// one that has none leaves those already there, because its source says nothing about them.
 #[derive(Clone, Debug)]
 pub struct AreaInput {
     pub authority_key: String,
@@ -112,7 +113,9 @@ pub(crate) fn upsert_areas(writer: &mut ReleaseWriter, areas: &[AreaInput]) -> R
         if area.centroid.is_some() {
             entry.centroid = area.centroid;
         }
-        entry.attributes = area.attributes.clone();
+        if !area.attributes.is_empty() {
+            entry.attributes = area.attributes.clone();
+        }
     }
 
     for (area_key, area) in reduced {
@@ -158,14 +161,16 @@ pub(crate) fn upsert_areas(writer: &mut ReleaseWriter, areas: &[AreaInput]) -> R
                 } else {
                     (current.lon, current.lat, current.given)
                 };
+                let given_attributes = (attributes != "{}").then_some(attributes);
                 cached_sql(
-                    "UPDATE area SET centroid_lon = ?, centroid_lat = ?, centroid_given = ?, attributes = ?
+                    "UPDATE area SET centroid_lon = ?, centroid_lat = ?, centroid_given = ?,
+                        attributes = coalesce(?, attributes)
                      WHERE area_key = ?",
                 )
                 .bind::<Nullable<Double>, _>(lon)
                 .bind::<Nullable<Double>, _>(lat)
                 .bind::<Integer, _>(given)
-                .bind::<Text, _>(&attributes)
+                .bind::<Nullable<Text>, _>(given_attributes)
                 .bind::<Text, _>(&area_key)
                 .execute(writer.connection())?;
             }

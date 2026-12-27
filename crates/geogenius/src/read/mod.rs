@@ -14,7 +14,6 @@ pub use spatial::BoundaryGeometry;
 use crate::catalog::{Catalog, ReleaseInfo, ReleasePin};
 use crate::error::{Error, Result};
 use crate::ids::ReleaseId;
-use crate::store::conn::open_release_read;
 use diesel::prelude::*;
 use diesel::sql_types::{BigInt, Double, Integer, Nullable, Text};
 use diesel::sqlite::Sqlite;
@@ -189,7 +188,7 @@ impl Catalog {
         let mut open = Vec::new();
         for collection in self.published_collections()? {
             if let Some(pin) = self.pin_published(&collection)? {
-                open.push(Open::new(pin, true)?);
+                open.push(Open::new(self, pin, true)?);
             }
         }
         Ok(Snapshot {
@@ -221,7 +220,8 @@ impl Snapshot {
         if let Some(id) = &filter.release
             && !open.iter().any(|release| release.pin.info().id == *id)
         {
-            open.push(Open::new(self.catalog.pin_release(id)?, false)?);
+            let pin = self.catalog.pin_release(id)?;
+            open.push(Open::new(&self.catalog, pin, false)?);
         }
         let mut hits = Vec::new();
         for (position, release) in open.iter_mut().enumerate() {
@@ -299,7 +299,7 @@ fn seeded(
 }
 
 impl Open {
-    fn new(pin: ReleasePin, published: bool) -> Result<Open> {
+    fn new(catalog: &Catalog, pin: ReleasePin, published: bool) -> Result<Open> {
         #[derive(QueryableByName)]
         struct Row {
             #[diesel(sql_type = BigInt)]
@@ -309,7 +309,7 @@ impl Open {
             #[diesel(sql_type = Integer)]
             rank: i32,
         }
-        let mut conn = open_release_read(pin.path())?;
+        let mut conn = catalog.open_pinned(&pin)?;
         let types = diesel::sql_query("SELECT id, key, rank FROM area_type")
             .load::<Row>(&mut conn)?
             .into_iter()

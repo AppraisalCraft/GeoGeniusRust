@@ -1,0 +1,95 @@
+name: Release
+# Builds the `geogenius` command for each platform. A tag such as v0.1.0 publishes the archives
+# as a GitHub release. A pull request that changes this file builds and tries them only.
+
+on:
+  push:
+    tags: ["v[0-9]+.*"]
+  pull_request:
+    paths: [.github/workflows/release.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  draft:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: The tag matches the version of the command
+        run: test "$GITHUB_REF_NAME" = "v$(sed -n 's/^version = "\(.*\)"/\1/p' crates/geogenius-cli/Cargo.toml)"
+      - run: gh release create "$GITHUB_REF_NAME" --draft --verify-tag --generate-notes
+
+  build:
+    needs: draft
+    # Also when there is no draft, because nothing is to be published.
+    if: ${{ !failure() && !cancelled() }}
+    strategy:
+      matrix:
+        include:
+          - target: x86_64-pc-windows-msvc
+            os: windows-latest
+          - target: universal-apple-darwin
+            os: macos-latest
+          - target: x86_64-unknown-linux-musl
+            os: ubuntu-latest
+          - target: aarch64-unknown-linux-musl
+            os: ubuntu-24.04-arm
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: write
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.97.0
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y musl-tools
+      # Pinned to a commit, because it gets a token that can write to the repository.
+      - uses: taiki-e/upload-rust-binary-action@9c415d4c67bf4e6c1b9887d871740f1a1414200d # v1.31.0
+        id: archive
+        with:
+          bin: geogenius
+          package: geogenius-cli
+          target: ${{ matrix.target }}
+          build-tool: cargo
+          locked: true
+          leading-dir: true
+          include: LICENSE,manifests
+          checksum: sha256
+          dry-run: ${{ github.event_name != 'push' }}
+          dry-run-intended: true
+      - name: The archive works without the repository
+        env:
+          ARCHIVE: ${{ steps.archive.outputs.tar || steps.archive.outputs.zip }}
+          NAME: ${{ steps.archive.outputs.archive }}
+        run: |
+          demo="$PWD/docs/guide/demo"
+          mkdir try
+          case "$ARCHIVE" in *.zip) 7z x -otry "$ARCHIVE" ;; *) tar -xzf "$ARCHIVE" -C try ;; esac
+          cd "try/$NAME"
+          test -f LICENSE
+          test -f manifests/tx_school_districts/2025.json
+          ./geogenius --version
+          ./geogenius --root geo cache add "$demo/districts.geojson"
+          ./geogenius --root geo --manifests "$demo/manifests" import --collection demo --release r1 --publish
+          ./geogenius --root geo query point --lon -96.5 --lat 30.5 | grep 'demo:district:d-2'
+
+  publish:
+    needs: build
+    # Only when every archive is there.
+    if: ${{ !failure() && !cancelled() && github.event_name == 'push' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - run: gh release edit "$GITHUB_REF_NAME" --draft=false

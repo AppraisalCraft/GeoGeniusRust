@@ -1,6 +1,7 @@
 # Manifests to start from
 
-Each imports as it is, from a checkout of this repository. The files are downloaded from the
+Each imports as it is, from the folder that has `manifests` in it: a downloaded release or a
+checkout of this repository. The files are downloaded from the
 address in the manifest and checked against the digest in it.
 
 | Collection | Release | What it has | Download |

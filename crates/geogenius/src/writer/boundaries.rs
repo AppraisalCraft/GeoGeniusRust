@@ -68,6 +68,15 @@ pub struct BoundaryStats {
     pub display_fell_back: u64,
 }
 
+impl BoundaryStats {
+    pub(crate) fn count(&mut self, boundary: &PreparedBoundary) {
+        self.written += 1;
+        self.repaired += u64::from(boundary.repaired);
+        self.display_repaired += u64::from(boundary.display_repaired);
+        self.display_fell_back += u64::from(boundary.display_fell_back);
+    }
+}
+
 /// Accept, measure, envelope and encode one boundary.
 pub fn prepare_boundary(input: &BoundaryInput) -> Result<PreparedBoundary> {
     let accepted = accept(&input.geometry)
@@ -136,10 +145,7 @@ pub(crate) fn put_boundaries(
     let mut stats = BoundaryStats::default();
     for boundary in last.values() {
         write_one(writer, boundary)?;
-        stats.written += 1;
-        stats.repaired += u64::from(boundary.repaired);
-        stats.display_repaired += u64::from(boundary.display_repaired);
-        stats.display_fell_back += u64::from(boundary.display_fell_back);
+        stats.count(boundary);
     }
     Ok(stats)
 }
